@@ -50,3 +50,4 @@
 - [wifi via Bitwarden](wifi-bitwarden-sync.md) — user DROPPED it 2026-11-29 (bw login fails: no 2FA provider for CLI); TODO removed, actions still in sysup; don't raise
 - [sysup sudo once](sysup-sudo-once.md) — one password per run via run-only NOPASSWD drop-in; fingerprint skipped for sysup only (sudo-nofinger + sudo -A)
 - [desktop suspend](desktop-suspend-amdgpu.md) — RX 6700 XT SMU resume bug; user dropped it 2026-11-29 (shuts down instead), BIOS now 20.01
+- [Arctis USB -71](arctis-usb-71.md) — headphones missing = base station USB enumeration error -71; change port/cable
