@@ -47,6 +47,6 @@
 - [P40S keyboard](p40s-keyboard.md) — X.Tips P40S stays QMK; both P40 repos GitHub-only (dropped locally 2026-11-26); vendor on Xianyu
 - [memory links](feedback-memory-links.md) — write memories at the repo path + restow claude; never sed -i a linked file
 - [DMS wifi password focus](dms-wifi-password-focus.md) — bar/island password box untypable (two exclusive layers); use DMS Settings → Network
-- [wifi via Bitwarden](wifi-bitwarden-sync.md) — wifi-export/-import through note "sysup wifi", not yet run live; DisableDownloadTimeout removed 2026-11-27
+- [wifi via Bitwarden](wifi-bitwarden-sync.md) — user DROPPED it 2026-11-29 (bw login fails: no 2FA provider for CLI); TODO removed, actions still in sysup; don't raise
 - [sysup sudo once](sysup-sudo-once.md) — one password per run via run-only NOPASSWD drop-in; fingerprint skipped for sysup only (sudo-nofinger + sudo -A)
-- [desktop suspend](desktop-suspend-amdgpu.md) — RX 6700 XT SMU resume bug, pending AMD smu 11.0.x patch; CachyOS issue linux-cachyos#1179
+- [desktop suspend](desktop-suspend-amdgpu.md) — RX 6700 XT SMU resume bug; user dropped it 2026-11-29 (shuts down instead), BIOS now 20.01

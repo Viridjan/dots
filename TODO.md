@@ -8,35 +8,6 @@
 - [ ] Make MailCraft (`mailcraft-bin`, `io.github.billsecond.mailcraft.desktop`) the default mail app: `x-scheme-handler/mailto` in `mimeapps`, Mod+Alt+M bind in `dms/binds.kdl`, Thunderbird in desktop `autostart-machine.kdl`.
 
 
-## Desktop: suspend powers the PC off (since ~2026-11-10)
-
-Every logged suspend ends at `PM: suspend entry (deep)` with no resume; next start is a cold boot
-showing a white screen with three dots. ASRock H670M-ITX/ax BIOS 17.03, RX 6700 XT. Suspects:
-linux-cachyos 7.3.3 (11-08), systemd 262.2 (11-10), mesa 26.2.6 (11-06). One test per suspend:
-
-- [x] Suspend test 1 (2026-11-28): `linux-cachyos-lts` 6.18.65, deep → powered off too. Not a 7.3.x
-  regression. The log stops at `Starting System Suspend...` (rest never flushed).
-- [x] Suspend test 4: find the stage that kills it with `pm_test` (no real sleep; each level returns after 5 s):
-  `echo devices | sudo tee /sys/power/pm_test; systemctl suspend`, then `platform`, `processors`, `core`.
-  The first level that powers off is the culprit (devices = a driver, likely amdgpu; platform/core = BIOS/ACPI).
-  `echo none | sudo tee /sys/power/pm_test` afterwards.
-  Result 2026-11-28 (LTS 6.18.65, level `devices`): the system came back, the GPU didn't. Same
-  `RunDcBtc failed!` / `resume of IP block <smu> failed -62`, then `GPU mode1 reset failed`. The fault
-  is in amdgpu suspend/resume (RX 6700 XT SMU), on both kernels, before BIOS/ACPI sleep is reached.
-  Shared by both kernels: `linux-firmware-amdgpu 20261019` (since 2026-10-24), mesa, BIOS.
-  Suspend last worked ~2026-09. cachyos-settings 1.4.1→1.4.4 (11-08..10) checked: no amdgpu/sleep files.
-- [x] Suspend test A (2026-11-28, 7.3.6): perf level `auto` + `pm_test devices` → same SMU -62 failure.
-  Not the `high` udev rule. Reports for drm/amd + CachyOS Discord: `~/Documents/amdgpu-suspend-report/`.
-- [ ] Cause found (2026-11-28): pending AMD patch "drm/amd/pm: Fix SMU messages after system resume for
-  smu 11.0.x" (Yang Wang, v2 2026-08-18, drm/amd work item 5620; MP1 here = 11.0.11). Not merged yet.
-  Asked CachyOS to carry it: https://github.com/CachyOS/linux-cachyos/issues/1179 (2026-11-28).
-  Then: update the kernel, rerun `pm_test devices`; done when the screen comes back.
-  Firmware rollback (old test B) dropped: SteamOS #2894 hits it before the 10-24 firmware.
-- [ ] Check ASRock for a BIOS newer than 17.03 for H670M-ITX/ax.
-- [x] Suspend test 2 (2026-11-28, 7.3.6-3): s2idle failed differently. The system woke after 20 s,
-  but the GPU did not: `amdgpu: RunDcBtc failed!` / `Failed to setup smc hw!` / `resume of IP block <smu> failed -62`,
-  then sdma ring timeouts, device wedged, black screen. So the RX 6700 XT's SMU fails on resume;
-  not S3-only. Firmware unchanged since 2026-10-24 (`linux-firmware-amdgpu 20261019`) → test 1 next.
 
 ## sysup rename (2026-11-08) — Surface and Plancia, once each
 
@@ -79,10 +50,6 @@ No Flatpak: `alacritty` (terminal sandboxing issues), `shelly`.
       `cd ~/Projects/open_notebook && docker compose down --rmi all; cd ~ && sudo rm -rf ~/Projects/open_notebook`.
 - [ ] Craft Anything is desktop-only since 2026-11-24. Surface/Plancia: `flatpak uninstall ai.storyteller.craft-anything`.
 
-## Wifi passwords via Bitwarden (2026-11-27)
-- [ ] This machine (has the networks): `sysup --actions install` (bitwarden-cli), `bw login` once, then `sysup --actions wifi-export`.
-- [ ] Other machines: `sysup --actions install`, `bw login` once, then `sysup --actions wifi-import`; check `nmcli connection show`.
-
 ## CachyOS 2026-11 release (2026-11-27)
 - [ ] Every machine: `sysup --update`, then `sudo chwd -a -f` (cachyos-drm-awaiter replaces early KMS; drops the
       `kms` mkinitcpio hook), reboot. Desktop: check the new cachyos-recovery entry in the boot menu.
@@ -94,3 +61,6 @@ No Flatpak: `alacritty` (terminal sandboxing issues), `shelly`.
 - [ ] DMS Settings → Greeter → Auto login on (`greeterAutoLogin` is in the shared settings.json, but
   only the toggle writes greetd's `[initial_session]`), then `sysup --actions optimize`: puts
   `/etc/greetd/config.toml` back to root:root 0644. Reboot: the desktop opens without a password.
+  Autologin can't unlock the login keyring (prompt at login): blank its password once, old password then empty new
+  one (accept unencrypted). Desktop done 2026-11-29. `seahorse` → Login → Change Password, or the gnome-keyring
+  `ChangeWithPrompt` D-Bus call. Check: `head -c 9 ~/.local/share/keyrings/login.keyring` prints `[keyring]`.

@@ -868,3 +868,6 @@ DMS Settings → Greeter → Auto login (`greeterAutoLogin`, shared settings.jso
 writes greetd's `[initial_session]`, but moves a user-owned 0600 file over
 `/etc/greetd/config.toml`; `sysup --actions optimize` (and every upgrade) puts it back to
 root:root 0644. Without a password at login the login keyring stays locked, so apps ask for it once.
+To stop that, give the login keyring an empty password (`seahorse` → Login → Change Password: old
+password, empty new one, accept unencrypted). Its secrets are then stored unencrypted on disk.
+`head -c 9 ~/.local/share/keyrings/login.keyring` prints `[keyring]` once it is blank.
