@@ -43,7 +43,7 @@
 - [user commands in fish](feedback-user-commands-fish.md) — wrap POSIX one-liners in bash -c; user runs downloaded binaries
 - [no git pull hint](feedback-no-git-pull-hint.md) — sysup self-pulls in a terminal; give only the sysup command for other machines
 - [update does all](feedback-update-does-all.md) — --update runs the install action; no separate install hints; fewer merged actions preferred
-- [Vj logo](vj-logo.md) — fish fastfetch logo = exact flipped Arch logo + joined j; . → ', resize by dropping rows only
+- [Vj logo](vj-logo.md) — vj-logo.txt = user's pasted figlet Slant Relief "Vj" verbatim; hand-redrawn glyphs always rejected
 - [P40S keyboard](p40s-keyboard.md) — X.Tips P40S stays QMK; both P40 repos GitHub-only (dropped locally 2026-11-26); vendor on Xianyu
 - [memory links](feedback-memory-links.md) — write memories at the repo path + restow claude; never sed -i a linked file
 - [DMS wifi password focus](dms-wifi-password-focus.md) — bar/island password box untypable (two exclusive layers); use DMS Settings → Network

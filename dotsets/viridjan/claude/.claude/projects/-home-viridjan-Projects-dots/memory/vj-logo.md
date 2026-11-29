@@ -1,12 +1,12 @@
 ---
 name: vj-logo
-description: fastfetch Vj logo (fish vj-logo.txt) — how it is built and what the user rejected
+description: fastfetch Vj logo (fish vj-logo.txt) = user's pasted figlet Slant Relief "Vj", verbatim; don't redraw
 metadata:
   type: feedback
 ---
 
-`dotsets/viridjan/fish/.config/fish/vj-logo.txt` (first line starts `$1` = fastfetch colour 1, cyan): V = `fastfetch --logo arch --structure none --pipe true` flipped vertically, j joined to the V's right arm on row 5.
+`dotsets/viridjan/fish/.config/fish/vj-logo.txt` (first line starts `$1` = fastfetch colour 1, cyan) is "Vj" in the figlet font Slant Relief, exactly as the user pasted it (2026-11-29). It replaced the flipped-Arch-logo V.
 
-**Why:** user rejected a hand-redrawn V ("disfigured") and a nearest-neighbour downscale (bent the top concave notch). Accepted (2026-11-24, 9cadfa3): exact flip, made smaller only by dropping near-duplicate rows (flipped rows 10 and 14), top rows untouched.
+**Why:** user asked for the Slant Relief V reshaped like an upside-down Arch logo; my hand-redrawn version (thick tapering arms, flared tips) was "very bad", they said to use the paste as is. Earlier, a hand-redrawn Arch V was also rejected as "disfigured".
 
-**How to apply:** flip map `/`↔`\`, `` ` ``→`.`, `.`→`'` (upright top dot, not the slanted backtick — user asked to check `.='`). Resize by removing/duplicating rows, never by redrawing or resampling. Edit the txt directly; the generator script was scratchpad-only.
+**How to apply:** never hand-redraw logo glyphs; use the user's text or a figlet/fastfetch output verbatim. Changing the look → offer existing figlet fonts, not custom ASCII.
