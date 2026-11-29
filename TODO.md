@@ -68,3 +68,7 @@ No Flatpak: `alacritty` (terminal sandboxing issues), `shelly`.
   Autologin can't unlock the login keyring (prompt at login): blank its password once, old password then empty new
   one (accept unencrypted). Desktop done 2026-11-29. `seahorse` → Login → Change Password, or the gnome-keyring
   `ChangeWithPrompt` D-Bus call. Check: `head -c 9 ~/.local/share/keyrings/login.keyring` prints `[keyring]`.
+  Then reboot and check the daemon loads it: `journalctl --user -b -u gnome-keyring-daemon | grep invalid` must print
+  nothing. gnome-keyring 51.1 writes multi-line secrets (Proton's certificate) raw into the plaintext file, which
+  then fails to load ("invalid or unrecognized format", gh loses its token). Fix: replace that `secret=` value and
+  its continuation lines with `binary-secret=<hex of the value>`, then `systemctl --user restart gnome-keyring-daemon`.
