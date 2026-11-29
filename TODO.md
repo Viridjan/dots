@@ -59,16 +59,3 @@ No Flatpak: `alacritty` (terminal sandboxing issues), `shelly`.
       `kms` mkinitcpio hook), reboot. Desktop: check the new cachyos-recovery entry in the boot menu.
 - [ ] One sudo password per run: on the run after the first `--update` with this change, the prompt asks for the
       password only (no swipe); afterwards `bash -c 'sudo ls /etc/sudoers.d/'` lists no `zz-sysup-run`.
-
-## Autologin (2026-11-28) — Surface and Plancia, once each
-
-- [ ] DMS Settings → Greeter → Auto login on (`greeterAutoLogin` is in the shared settings.json, but
-  only the toggle writes greetd's `[initial_session]`), then `sysup --actions optimize`: puts
-  `/etc/greetd/config.toml` back to root:root 0644. Reboot: the desktop opens without a password.
-  Autologin can't unlock the login keyring (prompt at login): blank its password once, old password then empty new
-  one (accept unencrypted). Desktop done 2026-11-29. `seahorse` → Login → Change Password, or the gnome-keyring
-  `ChangeWithPrompt` D-Bus call. Check: `head -c 9 ~/.local/share/keyrings/login.keyring` prints `[keyring]`.
-  Then reboot and check the daemon loads it: `journalctl --user -b -u gnome-keyring-daemon | grep invalid` must print
-  nothing. gnome-keyring 51.1 writes multi-line secrets (Proton's certificate) raw into the plaintext file, which
-  then fails to load ("invalid or unrecognized format", gh loses its token). Fix: replace that `secret=` value and
-  its continuation lines with `binary-secret=<hex of the value>`, then `systemctl --user restart gnome-keyring-daemon`.

@@ -862,12 +862,11 @@ efibootmgr   # review the list
 sudo efibootmgr -b <XXXX> -B   # repeat for each duplicate
 ```
 
-### 8. Autologin
+### 8. No autologin
 
-DMS Settings → Greeter → Auto login (`greeterAutoLogin`, shared settings.json). The toggle
-writes greetd's `[initial_session]`, but moves a user-owned 0600 file over
-`/etc/greetd/config.toml`; `sysup --actions optimize` (and every upgrade) puts it back to
-root:root 0644. Without a password at login the login keyring stays locked, so apps ask for it once.
-To stop that, give the login keyring an empty password (`seahorse` → Login → Change Password: old
-password, empty new one, accept unencrypted). Its secrets are then stored unencrypted on disk.
-`head -c 9 ~/.local/share/keyrings/login.keyring` prints `[keyring]` once it is blank.
+Autologin stays off (`greeterAutoLogin` false in the shared DMS settings.json). The password typed at
+the greeter unlocks the login keyring through `pam_gnome_keyring` (`sysup --actions keyring-pam`), so
+no keyring prompt follows. With autologin the keyring stays locked and asks at every login; a blank
+keyring password stores secrets unencrypted and gnome-keyring 51.1 then corrupts the file on multi-line
+secrets (it fails to load at the next start). Toggling autologin in DMS moves a user-owned file over
+`/etc/greetd/config.toml`; `sysup --actions optimize` puts it back to root:root 0644.
