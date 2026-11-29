@@ -647,6 +647,6 @@
   "matugenTemplateGhostty": false,
   "matugenTemplateFoot": false,
   "matugenTemplateZed": false,
-  "greeterAutoLogin": true,
+  "greeterAutoLogin": false,
   "greeterEnableFprint": false
 }
