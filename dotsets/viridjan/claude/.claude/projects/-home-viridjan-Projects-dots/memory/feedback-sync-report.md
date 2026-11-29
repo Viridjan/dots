@@ -1,12 +1,12 @@
 ---
 name: feedback-sync-report
-description: /sync report: don't mention skipped steps (init not run, README unchanged)
+description: Reports list only what changed; never mention skipped steps or unchanged things (README unchanged, init not run)
 metadata:
   type: feedback
 ---
 
-When reporting a /sync, don't say that `init` wasn't run or which steps were skipped; report only what changed and the push result.
+In every report (/sync and otherwise), say only what changed and the outcome (commit, push). Don't mention skipped steps (`init` not run) or things left unchanged (README, files not touched).
 
-**Why:** user said "don't need to tell me you didn't run init" (2026-11-29).
+**Why:** user, 2026-11-29: "don't need to tell me you didn't run init" and "don't need to comunicate things that do not change".
 
-**How to apply:** /sync summary = edits made, memories saved, commit hash, push ok. Related: [[push-after-changes]].
+**How to apply:** /sync summary = edits made, memories saved, commit hash, push ok. Applies to all task summaries too. Related: [[push-after-changes]].
