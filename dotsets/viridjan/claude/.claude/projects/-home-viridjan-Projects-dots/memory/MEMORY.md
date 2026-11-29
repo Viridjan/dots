@@ -52,3 +52,4 @@
 - [desktop suspend](desktop-suspend-amdgpu.md) — RX 6700 XT SMU resume bug; user dropped it 2026-11-29 (shuts down instead), BIOS now 20.01
 - [Arctis USB -71](arctis-usb-71.md) — headphones missing = base station USB enumeration error -71; change port/cable
 - [no autologin / blank keyring](keyring-plaintext-multiline.md) — user decision 2026-11-29: autologin off, keyring = login password; blank keyring corrupts on multi-line secrets
+- [sync report](feedback-sync-report.md) — /sync summary: only changes + push; never mention skipped init/steps
