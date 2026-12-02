@@ -648,7 +648,7 @@ Stop Windows VM: `cd ~/Projects/dots/windows && docker compose down`
   shared settings.json) `mv`s a user-owned 0600 temp file over `/etc/greetd/config.toml`; greetd runs
   as root, so that is a user→root path. `_greetd_config_owner` (start of `_system_hardening`)
   restores root:root 0644. Only the toggle writes `[initial_session]`; the setting alone doesn't.
-  `fingerprint-reset` action: `fprintd-delete` then `fprintd-enroll` (terminal only).
+  `fingerprint-delete` action: `fprintd-delete` only; `fingerprint-reset`: delete then `fprintd-enroll` (terminal only).
 - **Guards added 2026-11-01 (Surface incidents).** `_warn_unfolded` (after each
   home package stows): warns when a target is a real dir instead of a folded
   link (stow then links file by file and new files never reach git; skips

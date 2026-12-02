@@ -59,6 +59,7 @@ entry checks first and does nothing when already done; one that needs you
 | Set Git name and email | only if unset (default `Viridjan` / noreply address) |
 | Create SSH key and add it to GitHub | `ssh-keygen` if missing, `gh ssh-key add` (after `gh auth login`) |
 | Enroll fingerprint | `fprintd-enroll` if there is a reader and nothing enrolled |
+| Delete fingerprint | deletes your enrolled fingerprints |
 | Reset fingerprint | deletes your enrolled fingerprints, then enrolls again (terminal only) |
 | Log in to Bitwarden | opens the app until it is logged in |
 | Set YubiKey FIDO PIN | `ykman fido access change-pin` if the key has no PIN |

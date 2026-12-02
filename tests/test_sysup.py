@@ -1359,6 +1359,18 @@ class RunPlanTests(FixtureCase):
         self.assertEqual(log.read_text().split("\n")[1], "enroll")
         self.assertTrue(log.read_text().startswith("delete "))
 
+    def test_fingerprint_delete_only_deletes(self):
+        log = self.home / "fp.log"
+        self.mock("fprintd-list", 'echo "Fingerprints for user x on Goodix:"; echo " - #0: right-index-finger"')
+        self.mock("fprintd-delete", f'echo "delete $1" >> {log}')
+        self.mock("fprintd-enroll", f'echo enroll >> {log}')
+        r = self.shell('INTERACTIVE=false; delete_fingerprint')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        lines = log.read_text().splitlines()
+        self.assertEqual(len(lines), 1)
+        self.assertTrue(lines[0].startswith("delete "))   # no enroll
+        self.assertIn("enrolled fingerprints deleted", r.stdout)
+
     def test_surface_secureboot_off_needs_nothing(self):
         self.mock("bootctl", 'echo "   Secure Boot: disabled (setup)"; exit 1')  # real one exits 1 here
         r = self.shell('SYSUP_FEATURES=linux-surface; setup_surface_secureboot; SYSUP_FEATURES=; setup_surface_secureboot')
