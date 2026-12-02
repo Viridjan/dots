@@ -405,7 +405,9 @@ _SUDO_RUN_GRANTED=false
 _sudo_run_grant() {
     local tmp
     tmp=$(mktemp) || return 0
-    printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$(id -un)" > "$tmp"
+    # verifypw=any: paru's SudoLoop runs `sudo -v`, which by default (all) still asks
+    # for a password because the user's %wheel rule has no NOPASSWD.
+    printf '%s ALL=(ALL) NOPASSWD: ALL\nDefaults:%s verifypw=any\n' "$(id -un)" "$(id -un)" > "$tmp"
     if sudo -n visudo -cqf "$tmp" >/dev/null 2>&1 \
         && sudo -n install -m 0440 -o root -g root "$tmp" "$_SUDO_RUN_FILE"; then
         _SUDO_RUN_GRANTED=true

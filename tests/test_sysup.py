@@ -2346,6 +2346,7 @@ class SudoPrimeTests(FixtureCase):
         self.shell("ACTION=--update; _sudo_prime; _sudo_run_revoke")
         calls = Path(self.env["CALLS"]).read_text()
         self.assertIn("NOPASSWD: ALL", Path(self.env["CALLS"] + ".rule").read_text())
+        self.assertIn("verifypw=any", Path(self.env["CALLS"] + ".rule").read_text())  # paru SudoLoop: sudo -v
         self.assertIn("install -m 0440 -o root -g root", calls)
         self.assertIn("/etc/sudoers.d/zz-sysup-run", calls)
         self.assertIn("systemd-run", calls)  # expiry if sysup is killed

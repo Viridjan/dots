@@ -591,7 +591,7 @@ Stop Windows VM: `cd ~/Projects/dots/windows && docker compose down`
     first ask for it once (`_sudo_prime`: sysup-style `==>` line + `sudo -v -p`, skipped when a ticket is valid): an unattended prompt mid-run timed
     out and failed the upgrade and paccache (2026-11-08). The ticket is per terminal and
     `_paru`'s pty is a new one, so each paru call asked again: after the password
-    `_sudo_run_grant` installs `/etc/sudoers.d/zz-sysup-run` (`NOPASSWD: ALL`, visudo-checked),
+    `_sudo_run_grant` installs `/etc/sudoers.d/zz-sysup-run` (`NOPASSWD: ALL` + `verifypw=any`: paru's SudoLoop runs `sudo -v`, which otherwise still asks, 2026-12-02; visudo-checked),
     `_cleanup` removes it, a `systemd-run` 6h timer covers a killed run (user choice 2026-11-27;
     a `timestamp_type=global` drop-in would need a second password). Sudo failures are named in
     the recap: `_syuu_fail_detail` reports paru's `sudo:` line, paccache warnings append
