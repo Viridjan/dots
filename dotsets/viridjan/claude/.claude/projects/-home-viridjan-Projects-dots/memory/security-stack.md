@@ -1,9 +1,11 @@
 ---
 name: security-stack
-description: dots security tools (2026-11-24) — ufw, OpenSnitch allow-on-timeout, arch-audit, ClamAV weekly, Lynis action, sysctl hardening copied to /etc; what was rejected and why
+description: dots security tools (2026-11-24) — ufw, OpenSnitch (REMOVED 2026-12-02), arch-audit, ClamAV weekly, Lynis action, sysctl hardening copied to /etc; what was rejected and why
 metadata:
   type: project
 ---
+
+**OpenSnitch REMOVED 2026-12-02** (user: "remove the software that spams connection things") — in `[paru].remove`; sysup code, snitch-report, rules export, niri spawn all deleted. Don't re-propose an outbound pop-up firewall. Notes below about it are history.
 
 Set up 2026-11-24 after a Lynis run (hardening index 65):
 - **OpenSnitch** on every machine; unanswered pop-up **allows** (user choice: unattended sysup/games must not break). `_opensnitch_defaults` sets UI `default_action=1`.

@@ -180,7 +180,6 @@ install = [
     # Network / firewall
     "ufw",
     "ufw-extras",
-    "opensnitch",  # per-app outbound firewall; unanswered pop-ups allow (sysup sets it)
     # Security audits: arch-audit runs in sysup --check; lynis by hand (sudo lynis audit system)
     "arch-audit",
     "lynis",
@@ -217,6 +216,7 @@ install = [
 # here only what must go first (e.g. tlp) or has no direct conflict.
 remove = [
     "deadbeef",  # removed: use the existing media players
+    "opensnitch",  # connection pop-ups too noisy (2026-12-02)
     # unused file managers; Dux Files (dux-files-bin) is the file manager (2026-11-10)
     "yazi",
     "dolphin",
@@ -319,7 +319,7 @@ remove = []
 enable = [
     "NetworkManager", "bluetooth", "cups", "bpftune", "ananicy-cpp",
     "dmemcg-booster-system", "systemd-oomd", "power-profiles-daemon",
-    "snapper-timeline.timer", "snapper-cleanup.timer", "opensnitchd",
+    "snapper-timeline.timer", "snapper-cleanup.timer",
     "clamav-freshclam-once.timer",  # daily ClamAV signature update
     "fail2ban",
     "greetd", "docker",

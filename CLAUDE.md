@@ -80,8 +80,6 @@ dots/
       nicotine/       → ~/.config/nicotine/  (nicotine+; notification popups off. `.gitattributes` clean filter
                         .githooks/nicotine-clean blanks `passw` + drops [statistics] on commit — the live file
                         keeps both; registered by deploy_dotfiles. A pull that changes it blanks the local password)
-      opensnitch/     → ~/.config/opensnitch/  (opensnitch-ui settings.conf; clean filter .githooks/opensnitch-clean
-                        drops the [*Dialog] geometry sections on commit. Daemon config is stock; rules: repo opensnitch/rules/)
       nirinit/        → ~/.config/nirinit/  (skip list: apps the niri autostart already opens)
   scripts/        → ~/.local/bin/ + ~/.local/lib/sysup/ (sysup.py, automount.sh)  (sysup, vjsurface, start-windows, start-battlenet, gamescope-media, social-order,
                     launcher-ws: Mod+Space (and `launcher-ws run [--app-id RE] CMD` shortcuts) record the workspace, `launcher-ws watch` moves the launched app back
@@ -372,7 +370,7 @@ sysup --actions optimize
 sysup --actions keyring-pam
 
 # Save live settings → repo (then commit): DMS overrides ~/.config/niri/dms/*.kdl (not colors)
-# + OpenSnitch "forever" rules. Merged 2026-11-24 from dms-export + snitch-export;
+# Merged 2026-11-24 from dms-export + snitch-export (OpenSnitch removed 2026-12-02);
 # old IDs (also steam-launchers/app-launchers → launchers, python-rebuild → rebuild)
 # still work as ACTION_ALIASES in sysup.
 sysup --actions export
@@ -626,21 +624,9 @@ Stop Windows VM: `cd ~/Projects/dots/windows && docker compose down`
   `~/Shared`, `/mnt/data/Downloads` (`SYSUP_SCAN_DIRS`) at most every 6 days (stamp
   `clamscan`, report `$STAMP_DIR/clamscan.txt`); FOUND → warn. No clamd; signatures from
   `clamav-freshclam-once.timer` ([systemd].enable). No signatures yet → waits, unstamped.
-- **OpenSnitch (2026-11-24).** `opensnitch` in `[paru].install`, `opensnitchd` in
-  `[systemd].enable`, `opensnitch-ui` started by `config.kdl` (the package has no
-  autostart). Without a UI the daemon allows everything (`DefaultAction: allow`).
-  `_opensnitch_defaults` (dotfiles deploy) sets `[global] default_action=1` in
-  `~/.config/opensnitch/settings.conf` (0 = deny is the UI's built-in default) so an
-  unanswered pop-up allows — user choice, keeps unattended sysup/games working; skipped
-  while the UI runs (it rewrites the file on exit). Permanent allow rules for system daemons
-  (`_SNITCH_ALLOW`: timesyncd, resolved, NetworkManager, avahi, pacman, freshclam, fwupd, gh; by
-  `process.path`) are written by `_system_hardening` to `/etc/opensnitchd/rules/dots-allow-*.json`.
-  User rules: pop-up answers with duration "forever" become files in that dir (12h ones stay in
-  memory). `sysup --actions export` copies them (not `dots-allow-*`) to repo
-  `opensnitch/rules/`; `_system_hardening` writes those back to every machine. It also moves the UI's event database from memory
-  to `~/.local/share/opensnitch/events.db` (`[database] type=1`, 14 days kept) so
-  `snitch-report` (scripts; `[HOURS]` summary flagging NEW/DENY/ROOT, `--follow` live new
-  program→destination pairs, `SNITCH_DB` override, tests `tests/test_snitch_report.py`) can read it. `lynis` runs via `sysup --actions lynis`.
+- **OpenSnitch removed (2026-12-02).** Its pop-ups were too noisy (user). `opensnitch` is in
+  `[paru].remove`; UI spawn, `_opensnitch_defaults`, `_SNITCH_ALLOW` rules, rule export,
+  `snitch-report` and the settings package are gone. `lynis` runs via `sysup --actions lynis`.
 - **Wifi passwords (2026-11-27).** `sysup --actions wifi-export` / `wifi-import`
   (`scripts/.local/lib/sysup/wifi.sh`, loaded on use) sync NetworkManager wifi networks
   through one Bitwarden secure note `sysup wifi` (JSON list `ssid/key_mgmt/psk/hidden`);
@@ -787,7 +773,7 @@ Stop Windows VM: `cd ~/Projects/dots/windows && docker compose down`
   `_fstab_escape` first `source "$_AUTOMOUNT_LIB"`.
 - **DMS and Git actions.** One `dms-import` entry applies the seven repository
   overrides including colors. It does not pull Git or deploy links. `export`
-  saves live DMS settings except colors (+ OpenSnitch rules). Git export follows it and precedes
+  saves live DMS settings except colors. Git export follows it and precedes
   Stow and DMS import. It requires interactive staging, diff review, commit-message
   entry and push confirmation; normal hooks stay enabled and local commits survive
   push failures. Nothing commits or pushes without that confirmation. Configuration-link

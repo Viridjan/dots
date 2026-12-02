@@ -332,15 +332,14 @@ printf '%s\\n' "${MENU_ORDER[@]}"
 CONFIGURE_PROMPTED=true
 CONFIGURE_ITEMS=$'export\\nlaunchers'
 dms_export() { echo DMS; }
-export_snitch_rules() { echo SNITCH; }
 setup_steam_launchers() { echo STEAM; }
 check_app_launchers() { echo APPS; }
 phase_configure
-for a in steam-launchers app-launchers python-rebuild dms-export snitch-export; do echo "$a=${ACTION_ALIASES[$a]}"; done
+for a in steam-launchers app-launchers python-rebuild dms-export; do echo "$a=${ACTION_ALIASES[$a]}"; done
 ''')
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        for word in ("DMS", "SNITCH", "STEAM", "APPS", "steam-launchers=launchers",
-                     "python-rebuild=rebuild", "snitch-export=export"):
+        for word in ("DMS", "STEAM", "APPS", "steam-launchers=launchers",
+                     "python-rebuild=rebuild", "dms-export=export"):
             self.assertIn(word, r.stdout)
 
     def test_declined_staging_does_not_modify_or_push(self):
@@ -383,7 +382,6 @@ for a in steam-launchers app-launchers python-rebuild dms-export snitch-export; 
 CONFIGURE_PROMPTED=true
 CONFIGURE_ITEMS=$'export — export\\ndotfiles-export — upload'
 dms_export() { echo EXPORTED; }
-export_snitch_rules() { :; }
 export_dotfiles() { echo UPLOADED; }
 phase_configure
 ''')

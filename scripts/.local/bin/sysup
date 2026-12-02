@@ -1593,29 +1593,6 @@ _ini_set() {
         && mv "$tmp" "$file" || { rm -f "$tmp"; return 1; }
 }
 
-# OpenSnitch: an unanswered connection pop-up allows instead of denying (user, 2026-11-24),
-# so unattended sysup runs, the weekly check and games are never blocked by a missed
-# prompt. QSettings key global/default_action: 0 deny (built-in default), 1 allow.
-# The UI rewrites its settings on exit, so only edit while it is stopped.
-_opensnitch_defaults() {
-    command -v opensnitch-ui &>/dev/null || return 0
-    local conf="$HOME/.config/opensnitch/settings.conf"
-    if pgrep -x opensnitch-ui >/dev/null; then
-        grep -qx 'default_action=1' "$conf" 2>/dev/null && grep -qx 'type=1' "$conf" \
-            || info "OpenSnitch UI running — timeout action not checked (quit it and rerun)"
-        return 0
-    fi
-    # Events go to a file (14 days kept), not memory, so snitch-report can read them.
-    local db="$HOME/.local/share/opensnitch/events.db"
-    if mkdir -p "${conf%/*}" "${db%/*}" && : >>"$conf" && _ini_set "$conf" global default_action 1 \
-        && _ini_set "$conf" database type 1 && _ini_set "$conf" database file "$db" \
-        && _ini_set "$conf" database purge_oldest true && _ini_set "$conf" database max_days 14; then
-        ok "OpenSnitch: unanswered pop-ups allow; events kept in $db"
-    else
-        warn "OpenSnitch: could not set default_action in $conf"
-    fi
-}
-
 # Feature data-partition: qBittorrent downloads to /mnt/data/Downloads instead of the
 # main disk. qBittorrent rewrites its config on exit, so only edit while it is stopped.
 _qbittorrent_save_path() {
@@ -1827,7 +1804,6 @@ deploy_dotfiles() {
     # Clean filter named in .gitattributes: strips nicotine+'s password before
     # it reaches a commit. Unregistered, git would commit the file as-is.
     git config filter.nicotine.clean .githooks/nicotine-clean 2>/dev/null || true
-    git config filter.opensnitch.clean .githooks/opensnitch-clean 2>/dev/null || true
 
     # -t "$HOME" is required: stow's default target is the PARENT of the stow dir,
     # which here is $HOME/Projects (DOTS_DIR=$HOME/Projects/dots), not $HOME.
@@ -1923,7 +1899,6 @@ deploy_dotfiles() {
 
     _qbittorrent_save_path
     _vlc_video_defaults
-    _opensnitch_defaults
 
     for _pkg in "${_stowed[@]}"; do ok "stowed: $_pkg"; done
     if [[ ${#_conflicts[@]} -gt 0 ]]; then
@@ -2433,38 +2408,6 @@ skip-test=FILE-7524
 skip-test=BOOT-5264
 skip-test=FILE-6344
 '
-# OpenSnitch allow-always rules for system daemons and tools you would allow anyway
-# (2026-11-24): one rule file per program path, matched by executable path only.
-_SNITCH_ALLOW='timesyncd /usr/lib/systemd/systemd-timesyncd
-resolved /usr/lib/systemd/systemd-resolved
-networkmanager /usr/bin/NetworkManager
-avahi /usr/bin/avahi-daemon
-pacman /usr/bin/pacman
-freshclam /usr/bin/freshclam
-fwupd /usr/lib/fwupd/fwupd
-gh /usr/bin/gh'
-_snitch_rule() {
-    printf '{
-    "created": "2026-11-24T00:00:00Z",
-    "updated": "2026-11-24T00:00:00Z",
-    "name": "dots-allow-%s",
-    "description": "sysup (_system_hardening): system daemon, always allowed",
-    "enabled": true,
-    "precedence": false,
-    "nolog": false,
-    "action": "allow",
-    "duration": "always",
-    "operator": {
-        "type": "simple",
-        "operand": "process.path",
-        "sensitive": false,
-        "data": "%s",
-        "list": []
-    }
-}
-' "$1" "$2"
-}
-
 # DMS's greeter autologin toggle mv's a user temp file over /etc/greetd/config.toml
 # (viridjan-owned, 0600). greetd runs its commands as root, so a user-writable
 # config lets any user process get root at the next login (2026-11-28).
@@ -2478,7 +2421,7 @@ _greetd_config_owner() {
 
 _system_hardening() {
     _greetd_config_owner
-    local etc=${SYSUP_ETC:-/etc} f rel content changed=() name path
+    local etc=${SYSUP_ETC:-/etc} f rel content changed=()
     local -A etc_files=(
         [sysctl.d/99-dots-hardening.conf]=$_HARDEN_SYSCTL
         [modprobe.d/dots-hardening.conf]=$_HARDEN_MODPROBE
@@ -2488,13 +2431,6 @@ _system_hardening() {
         [lynis/custom.prf]=$_HARDEN_LYNIS
         [security/limits.d/dots-hardening.conf]=$_HARDEN_LIMITS
     )
-    while read -r name path; do
-        etc_files["opensnitchd/rules/dots-allow-$name.json"]=$(_snitch_rule "$name" "$path")$'\n'
-    done <<<"$_SNITCH_ALLOW"
-    # Your own "forever" rules, saved by the export action.
-    for f in "$DOTS_DIR"/opensnitch/rules/*.json; do
-        [[ -f "$f" ]] && etc_files["opensnitchd/rules/${f##*/}"]=$(<"$f")$'\n'
-    done
     for rel in "${!etc_files[@]}"; do
         f="$etc/$rel"; content=${etc_files[$rel]}
         [[ "$(cat "$f" 2>/dev/null)"$'\n' == "$content" ]] && continue
@@ -2512,7 +2448,6 @@ _system_hardening() {
         || sudo systemctl try-reload-or-restart fail2ban 2>/dev/null || true
     [[ " ${changed[*]} " != *" systemd/journald.conf.d/"* ]] \
         || sudo systemctl restart systemd-journald || warn "hardening: journald restart failed (applies at next boot)"
-    # opensnitchd watches its rules directory: new rule files load without a restart.
     ok "hardening applied: ${changed[*]}"
 }
 
@@ -3309,23 +3244,6 @@ report_unowned_files() {
     fi
 }
 
-# Saves your own OpenSnitch rules (pop-up answers with duration "forever" become files in
-# /etc/opensnitchd/rules) into the repo; _system_hardening restores them on every machine.
-# The generated dots-allow-* rules are skipped. Commit afterwards.
-export_snitch_rules() {
-    local src=${SYSUP_ETC:-/etc}/opensnitchd/rules dst="$DOTS_DIR/opensnitch/rules" f n=0
-    mkdir -p "$dst"
-    for f in "$src"/*.json; do
-        [[ -f "$f" && "${f##*/}" != dots-allow-* ]] || continue
-        cp -- "$f" "$dst/" && n=$((n + 1))
-    done
-    if (( n )); then
-        ok "saved $n OpenSnitch rule(s) to $dst — commit them"
-    else
-        info "no OpenSnitch rules of your own yet — answer pop-ups with duration \"forever\" to create them"
-    fi
-}
-
 # Note: process substitutions inherit the ERR trap (set -E): a grep that matches nothing
 # there must end in || true, or the trap prints a recap into the pipe.
 # Lynis hardening audit (--actions lynis): a few minutes, needs root, report only.
@@ -3916,10 +3834,10 @@ phase_dotfiles() { deploy_dotfiles; dms_import; }
 MENU_ORDER=(sources install services snapper automount optimize keyboard kernels greeter keyring-pam nvidia-niri install-scripts fish dms-plugins export claude caveman-code ollama vms repos launchers lostfiles lynis dotfiles-export stow-symlinks dms-import audit orphan-removal rebuild pacnew-merge git-identity ssh-key fingerprint fingerprint-reset bitwarden wifi-export wifi-import yubikey-pin surface-secureboot)
 # Merged IDs (2026-11-24); old names still work with --actions.
 declare -A ACTION_ALIASES=([steam-launchers]=launchers [app-launchers]=launchers
-    [python-rebuild]=rebuild [dms-export]=export [snitch-export]=export)
+    [python-rebuild]=rebuild [dms-export]=export)
 
-# Save live settings to the repo: DMS overrides (not colors) + OpenSnitch "forever" rules.
-export_live_settings() { dms_export; export_snitch_rules; }
+# Save live settings to the repo: DMS overrides (not colors).
+export_live_settings() { dms_export; }
 # Steam game launchers out (Big Picture off), then stale app launchers.
 maintain_launchers() { setup_steam_launchers; check_app_launchers; }
 

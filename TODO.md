@@ -47,9 +47,9 @@ No Flatpak: `alacritty` (terminal sandboxing issues), `shelly`.
       `--update` generates `it_IT.UTF-8` if missing (the `setlocale: LC_TIME` warning on the Surface).
 - [ ] `sysup --actions stow-symlinks,dms-import`, then log out/in: `launcher-ws` binds + watcher.
 - [ ] Ctrl+N in Brave opens a focused window; PiP opens floating.
-- [ ] Security (2026-11-24): `sysup --actions install,services,optimize,stow-symlinks` (OpenSnitch, arch-audit,
-      lynis, ClamAV + freshclam timer, /etc hardening), log out/in for the OpenSnitch UI, then
-      `sysup --actions lynis` once.
+- [ ] Security (2026-11-24): `sysup --actions install,services,optimize,stow-symlinks` (arch-audit,
+      lynis, ClamAV + freshclam timer, /etc hardening), then `sysup --actions lynis` once.
+      OpenSnitch removed 2026-12-02 (`[paru].remove`); if present: `sudo rm -f /etc/opensnitchd/rules/dots-allow-*.json`.
 - [ ] Open Notebook removed 2026-11-24 (SurrealDB root/root was LAN-reachable past ufw). Surface/Plancia, if present:
       `cd ~/Projects/open_notebook && docker compose down --rmi all; cd ~ && sudo rm -rf ~/Projects/open_notebook`.
 - [ ] Craft Anything is desktop-only since 2026-11-24. Surface/Plancia: `flatpak uninstall ai.storyteller.craft-anything`.

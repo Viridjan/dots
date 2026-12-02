@@ -69,7 +69,7 @@ ACTIONS = {
     "install-scripts": ("apps", "Run custom installers", "Execute commands in .install-scripts.list; installers may download and run code."),
     "fish": ("apps", "Configure fish and tide", "Install tide and apply the configured shell theme."),
     "dms-plugins": ("apps", "Install DMS plugins", "Install plugins from the repository plugin list."),
-    "export": ("dotfiles", "Save live settings to repository", "Copy live DMS overrides (not colors) and your \"forever\" OpenSnitch rules into the repo; commit after."),
+    "export": ("dotfiles", "Save live settings to repository", "Copy live DMS overrides (not colors) into the repo; commit after."),
     "claude": ("apps", "Install Claude Code plugins", "Install Claude Code plugins, skills and MCP setup."),
     "caveman-code": ("apps", "Install caveman-code", "Install the npm command and refresh its local links."),
     "ollama": ("apps", "Download Ollama model", "Pull qwen3.5 and rebuild the Modelfile models (ollama-model feature)."),

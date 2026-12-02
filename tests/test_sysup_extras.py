@@ -131,21 +131,6 @@ class SecurityToolTests(ExtrasCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("could not read the Arch security tracker", r.stdout)
 
-    def test_opensnitch_timeout_allows_only_while_ui_is_stopped(self):
-        self.mock("opensnitch-ui", "exit 0")
-        conf = self.home / ".config/opensnitch/settings.conf"
-        conf.parent.mkdir(parents=True)
-        conf.write_text("[global]\ndefault_action=0\ndefault_timeout=15\n")
-        self.mock("pgrep", "exit 0")   # UI running: untouched
-        self.shell("_opensnitch_defaults")
-        self.assertIn("default_action=0", conf.read_text())
-        self.mock("pgrep", "exit 1")
-        r = self.shell("_opensnitch_defaults")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertTrue(conf.read_text().startswith("[global]\ndefault_action=1\ndefault_timeout=15\n"))
-        self.assertIn(f"[database]\ntype=1\nfile={self.home}/.local/share/opensnitch/events.db\n"
-                      "purge_oldest=true\nmax_days=14\n", conf.read_text())
-
 
 class MalwareScanTests(ExtrasCase):
     def scan(self, clamscan):
@@ -205,27 +190,6 @@ class LynisOnlyFilteredWarningTests(ExtrasCase):
         self.assertIn("hardening index 71/100", r.stdout)
 
 
-class SnitchRuleTests(ExtrasCase):
-    def test_export_skips_generated_rules_and_hardening_restores(self):
-        etc, dots = self.root / "etc", self.root / "dots"
-        rules = etc / "opensnitchd/rules"
-        rules.mkdir(parents=True)
-        (rules / "dots-allow-gh.json").write_text("{}")
-        (rules / "allow-steam.json").write_text('{"name": "allow-steam"}')
-        self.env["SYSUP_ETC"] = str(etc)
-        for tool in ("mkdir", "cp", "tee", "cat"):
-            self.mock(tool, f'exec /usr/bin/{tool} "$@"')
-        r = self.shell(f'DOTS_DIR="{dots}"; export_snitch_rules')
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(sorted(x.name for x in (dots / "opensnitch/rules").iterdir()), ["allow-steam.json"])
-        (rules / "allow-steam.json").unlink()   # a fresh machine
-        self.mock("sudo", '"$@"')
-        self.mock("sysctl", ":"); self.mock("systemctl", ":")
-        r = self.shell(f'DOTS_DIR="{dots}"; _system_hardening')
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual((rules / "allow-steam.json").read_text(), '{"name": "allow-steam"}\n')
-
-
 class HardeningTests(ExtrasCase):
     def test_hardening_files_written_once_and_sysctl_applied(self):
         etc = self.root / "etc"
@@ -246,12 +210,6 @@ class HardeningTests(ExtrasCase):
         self.assertIn("* hard core 0\n", (etc / "security/limits.d/dots-hardening.conf").read_text())
         self.assertIn("SystemMaxUse=1G\n", (etc / "systemd/journald.conf.d/99-dots.conf").read_text())
         self.assertIn("systemctl restart systemd-journald", Path(self.env["CALLS"]).read_text())
-        import json
-        rule = json.loads((etc / "opensnitchd/rules/dots-allow-timesyncd.json").read_text())
-        self.assertEqual((rule["name"], rule["action"], rule["duration"]), ("dots-allow-timesyncd", "allow", "always"))
-        self.assertEqual(rule["operator"], {"type": "simple", "operand": "process.path", "sensitive": False,
-                                            "data": "/usr/lib/systemd/systemd-timesyncd", "list": []})
-        self.assertEqual(len(list((etc / "opensnitchd/rules").glob("dots-allow-*.json"))), 8)
         self.assertIn("net.ipv4.conf.all.send_redirects = 0\n", sysctl)
         self.assertIn("systemctl", Path(self.env["CALLS"]).read_text())   # fail2ban reloaded
         self.assertIn(f"sysctl -q -p {etc}/sysctl.d/99-dots-hardening.conf", Path(self.env["CALLS"]).read_text())
