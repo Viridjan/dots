@@ -233,6 +233,18 @@ class HardeningTests(ExtrasCase):
         self.assertIn(f"sudo chmod 644 {etc}/greetd/config.toml", calls)
 
 
+    def test_chwd_fprintd_line_is_stripped_from_sudo_pam(self):
+        etc = self.root / "etc"
+        (etc / "pam.d").mkdir(parents=True)
+        pam = etc / "pam.d/sudo"
+        pam.write_text("#%PAM-1.0\nauth sufficient pam_fprintd.so # chwd-fprintd\nauth include system-auth\n")
+        self.env["SYSUP_ETC"] = str(etc)
+        self.mock("sudo", '"$@"')
+        r = self.shell("_sudo_no_fprint; _sudo_no_fprint")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(pam.read_text(), "#%PAM-1.0\nauth include system-auth\n")
+        self.assertEqual(r.stdout.count("fingerprint login removed"), 1)  # second run: nothing to do
+
 class ServiceTests(ExtrasCase):
     def test_failed_enable_is_not_recorded_as_managed(self):
         self.plan("systemd-enable.list", "cups\n")

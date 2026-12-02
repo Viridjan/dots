@@ -357,7 +357,7 @@ sysup --actions automount
 # _pacman_download_timeout there too (2026-11-27): comments out CachyOS's DisableDownloadTimeout,
 # which let a stalled download (dead hotspot) hang paru -Syuu forever;
 # _ensure_locales there too: generates locales /etc/locale.conf names but locale -a lacks;
-# _system_hardening too (2026-11-24, Lynis): /etc/sysctl.d/99-dots-hardening.conf,
+# _system_hardening too (2026-11-24, Lynis; 2026-12-02: _sudo_no_fprint strips chwd's pam_fprintd line from /etc/pam.d/sudo, fingerprint off): /etc/sysctl.d/99-dots-hardening.conf,
 # modprobe.d (dccp/sctp/rds/tipc off), coredump.conf.d + security/limits.d (no core dumps),
 # fail2ban/jail.d/dots.local
 # (backend systemd, banaction ufw, sshd jail; fail2ban in [systemd].enable), lynis/custom.prf

@@ -2419,8 +2419,19 @@ _greetd_config_owner() {
         || warn "greetd: $f is not root-owned; run: sudo chown root:root $f"
 }
 
+# Fingerprint is off for sudo (user, 2026-12-02); chwd's fprint profile re-adds its
+# `pam_fprintd.so # chwd-fprintd` line on `chwd -a`, so strip it every run.
+_sudo_no_fprint() {
+    local f=${SYSUP_ETC:-/etc}/pam.d/sudo
+    grep -q 'pam_fprintd\.so' "$f" 2>/dev/null || return 0
+    sudo sed -i '/pam_fprintd\.so/d' "$f" \
+        && ok "sudo: fingerprint login removed from $f" \
+        || warn "sudo: could not drop pam_fprintd from $f; run: sudo sed -i '/pam_fprintd\.so/d' $f"
+}
+
 _system_hardening() {
     _greetd_config_owner
+    _sudo_no_fprint
     local etc=${SYSUP_ETC:-/etc} f rel content changed=()
     local -A etc_files=(
         [sysctl.d/99-dots-hardening.conf]=$_HARDEN_SYSCTL
