@@ -596,6 +596,12 @@ Stop Windows VM: `cd ~/Projects/dots/windows && docker compose down`
     a `timestamp_type=global` drop-in would need a second password). Sudo failures are named in
     the recap: `_syuu_fail_detail` reports paru's `sudo:` line, paccache warnings append
     `_sudo_cause` (`sudo -n true` fails = no ticket).
+- **Skip-when-unchanged (2026-12-02).** `_unchanged_since STAMP PATH` (stamp newer than PATH):
+  `check_rebuilds`/`check_python_rebuilds` skip while `/var/lib/pacman/local` (`SYSUP_PACMAN_LOCAL`)
+  is unchanged since the last clean result (findings are never stamped; the `rebuild` action never
+  skips); paccache skips while `/var/cache/pacman/pkg` (`SYSUP_PKG_CACHE`) is unchanged.
+  `update_claude_plugins` runs at most once a day (stamp `claude-plugins`). `paru -Qua` runs once per
+  run (`_load_pending_aur`, main shell). `_mark_done` is builtin and best effort.
 - **Steam Big Picture off (2026-11-13).** `launchers` first runs
   `_steam_no_bigpicture`: `_vdf_set` writes `StartupMode "7"` (desktop UI) in
   `~/.steam/registry.vdf` HKCU (plus `GPUAccelWebViewsV3 "0"`: GPU web views made

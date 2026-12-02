@@ -510,6 +510,11 @@ _ensure_dots_repo() {
 }
 
 # Returns 0 (run it) if stamp is absent or older than max_age seconds (default 48h).
+# Stamp newer than PATH: nothing changed there since the last clean result.
+_unchanged_since() { [[ -e "$STAMP_DIR/$1" && "$STAMP_DIR/$1" -nt "$2" ]]; }
+_PACMAN_LOCAL=${SYSUP_PACMAN_LOCAL:-/var/lib/pacman/local}   # mtime moves on install/upgrade/remove
+_PKG_CACHE=${SYSUP_PKG_CACHE:-/var/cache/pacman/pkg}
+
 _needs_run() {
     local stamp="$STAMP_DIR/$1"
     local max_age="${2:-172800}"
@@ -517,7 +522,8 @@ _needs_run() {
     local age=$(( $(date +%s) - $(date -r "$stamp" +%s) ))
     (( age > max_age ))
 }
-_mark_done() { touch "$STAMP_DIR/$1"; }
+# Builtin (O_TRUNC sets the mtime like touch). Best effort: a missing stamp only reruns the step.
+_mark_done() { { : > "$STAMP_DIR/$1"; } 2>/dev/null || true; }
 
 # ─── Phase 1: Machine detection ──────────────────────────
 detect_machine() {
@@ -684,7 +690,12 @@ _record_build_times() {
 # Print a rough wall-clock estimate for pending AUR upgrades from past builds.
 # ponytail: last build time only, no averaging — a version bump that changes
 # build size skews one run, then self-corrects.
-_pending_aur() { paru -Qua 2>/dev/null || true; }
+# One paru -Qua (an AUR RPC) per run: review and estimate run before the upgrade,
+# and the later held-update check only reads held packages, which it never upgrades.
+# Load in the main shell; callers in $(...) would cache in a subshell.
+_PENDING_AUR_LOADED=false
+_load_pending_aur() { $_PENDING_AUR_LOADED || { _PENDING_AUR=$(paru -Qua 2>/dev/null || true); _PENDING_AUR_LOADED=true; }; }
+_pending_aur() { _load_pending_aur; [[ -z "$_PENDING_AUR" ]] || printf '%s\n' "$_PENDING_AUR"; }
 
 _aur_estimate_text() {
     local pending
@@ -867,6 +878,7 @@ check_held_updates() {
     local held pending line pkg
     held=$(_held_packages)
     [[ -n "$held" ]] || return 0
+    _load_pending_aur
     pending=$(_pending_aur)
     while IFS= read -r line; do
         pkg=${line%% *}
@@ -1364,6 +1376,7 @@ _AUR_FLAGGED=()
 _review_aur_updates() {
     local clones="$HOME/.cache/paru/clone" dir="$STAMP_DIR/aur-review" pending held line pkg base hits
     [[ -d "$clones" ]] || return 0
+    _load_pending_aur
     pending=$(_pending_aur)
     [[ -n "$pending" ]] || return 0
     held=$(_held_packages)
@@ -2710,6 +2723,8 @@ setup_ollama() {
 update_claude_plugins() {
     command -v claude &>/dev/null || return 0
     command -v jq &>/dev/null || { warn "jq missing — Claude plugins not updated"; return 0; }
+    # The marketplace refresh alone takes ~15 s; once a day is enough.
+    _needs_run claude-plugins 86400 || { ok "skipped: Claude plugins (updated < 24h ago)"; return 0; }
     info "Updating Claude Code plugins..."
     if ! claude plugin marketplace update </dev/null >/dev/null 2>&1; then
         warn "Claude marketplace refresh failed — plugins not updated"; return 0
@@ -2722,7 +2737,7 @@ update_claude_plugins() {
     if (( ${#bad[@]} )); then
         _failw claude-plugins "Claude plugin update failed: ${bad[*]} — run: claude plugin update <id>"
     else
-        _record claude-plugins ok; ok "Claude plugins up to date"
+        _record claude-plugins ok; ok "Claude plugins up to date"; _mark_done claude-plugins
     fi
 }
 
@@ -3088,9 +3103,12 @@ clean_caches() {
     # Guarded like check_pacnew/check_rebuilds: paccache ships in pacman-contrib,
     # which may not be installed yet if a fresh bootstrap failed mid-install.
     # Unguarded, it would abort the run before print_recap.
-    if command -v paccache &>/dev/null; then
+    if _unchanged_since paccache "$_PKG_CACHE"; then
+        ok "skipped: paccache (package cache unchanged since the last clean)"
+    elif command -v paccache &>/dev/null; then
         sudo paccache -rk2  || { _cache_ok=false; warn "paccache -rk2 failed$(_sudo_cause)"; }
         sudo paccache -ruk0 || { _cache_ok=false; warn "paccache -ruk0 failed$(_sudo_cause)"; }
+        ! $_cache_ok || _mark_done paccache
     else
         _cache_ok=false
         warn "paccache not found — install pacman-contrib"
@@ -3288,6 +3306,9 @@ check_foreign_orphans() {
 
 # ─── Maintenance: python rebuild check ───────────────────
 check_python_rebuilds() {
+    if ! $AUDIT_REBUILD && _unchanged_since python-rebuilds "$_PACMAN_LOCAL"; then
+        ok "skipped: python rebuild check (no package changes since the last clean check)"; return
+    fi
     info "Checking Python packages needing rebuild..."
     local current_version
     current_version=$(python3 -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')")
@@ -3299,7 +3320,7 @@ check_python_rebuilds() {
     done
     old_dirs="${old_dirs%$'\n'}"
     if [[ -z "$old_dirs" ]]; then
-        ok "no stale python dirs"
+        ok "no stale python dirs"; _mark_done python-rebuilds
         return
     fi
 
@@ -3317,7 +3338,7 @@ check_python_rebuilds() {
     local unique_packages
     unique_packages=$(echo "$all_packages" | tr ' ' '\n' | sort -u | _without_held_packages | tr '\n' ' ' | xargs 2>/dev/null || true)
     if [[ -z "$unique_packages" ]]; then
-        ok "no python rebuilds needed"
+        ok "no python rebuilds needed"; _mark_done python-rebuilds
         return
     fi
 
@@ -3334,17 +3355,20 @@ check_rebuilds() {
         warn "checkrebuild not found — install rebuild-detector"
         return
     fi
+    if ! $AUDIT_REBUILD && _unchanged_since rebuilds "$_PACMAN_LOCAL"; then
+        ok "skipped: rebuild check (no package changes since the last clean check)"; return
+    fi
     info "Checking for packages needing rebuild..."
     local out
     out=$(checkrebuild 2>/dev/null || true)
     if [[ -z "$out" ]]; then
-        ok "no rebuilds needed"
+        ok "no rebuilds needed"; _mark_done rebuilds
         return
     fi
     local packages
     packages=$(awk -F'\t' '{print $2}' <<<"$out" | _without_held_packages | tr '\n' ' ' | xargs)
     if [[ -z "$packages" ]]; then
-        ok "no unheld rebuilds needed"
+        ok "no unheld rebuilds needed"; _mark_done rebuilds
         return
     fi
     warn "Packages needing rebuild: $packages"

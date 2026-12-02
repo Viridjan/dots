@@ -2271,6 +2271,55 @@ exit 0''')
         self.assertNotIn("plugin update", Path(self.env["CALLS"]).read_text().replace("marketplace update", ""))
 
 
+class SkipUnchangedTests(FixtureCase):
+    """Steps a previous result makes useless are skipped (2026-12-02)."""
+    def setUp(self):
+        super().setUp()
+        self.stamps = self.home / ".state/dots"; self.stamps.mkdir(parents=True)
+        self.watched = self.root / "watched"; self.watched.mkdir()
+        os.utime(self.watched, (1_000_000_000, 1_000_000_000))
+        self.env["SYSUP_PACMAN_LOCAL"] = self.env["SYSUP_PKG_CACHE"] = str(self.watched)
+
+    def calls(self):
+        f = Path(self.env["CALLS"])
+        return f.read_text().splitlines() if f.exists() else []
+
+    def test_rebuild_check_runs_until_clean_then_waits_for_package_changes(self):
+        self.mock("checkrebuild", 'echo checkrebuild >> "$CALLS"')
+        self.shell("check_rebuilds; check_rebuilds")
+        self.assertEqual(self.calls(), ["checkrebuild"])          # clean → stamped → skipped
+        os.utime(self.watched)                                      # a package changed
+        self.shell("check_rebuilds")
+        self.assertEqual(self.calls(), ["checkrebuild"] * 2)
+        self.shell("AUDIT_REBUILD=true; check_rebuilds")            # explicit rebuild never skips
+        self.assertEqual(len(self.calls()), 3)
+
+    def test_rebuild_check_with_findings_is_not_stamped(self):
+        self.mock("checkrebuild", 'echo checkrebuild >> "$CALLS"; printf "foreign\\tpkg\\n"')
+        self.shell("check_rebuilds; check_rebuilds")
+        self.assertEqual(self.calls(), ["checkrebuild"] * 2)
+
+    def test_paccache_skipped_while_cache_unchanged(self):
+        self.mock("sudo", 'echo "sudo $*" >> "$CALLS"')
+        self.mock("paccache", "exit 0")
+        self.shell("clean_caches; clean_caches")
+        self.assertEqual(self.calls(), ["sudo paccache -rk2", "sudo paccache -ruk0"])
+
+    def test_claude_plugins_once_a_day(self):
+        self.mock("claude", 'echo "claude $*" >> "$CALLS"; [[ "$*" == "plugin list --json" ]] && echo "[]"; exit 0')
+        self.shell("update_claude_plugins")
+        r = self.shell("update_claude_plugins")
+        self.assertEqual(self.calls().count("claude plugin marketplace update"), 1)
+        self.assertIn("skipped: Claude plugins", r.stdout)
+
+    def test_pending_aur_queried_once(self):
+        (self.home / ".cache/paru/clone").mkdir(parents=True)
+        self.mock("paru", 'echo "paru $*" >> "$CALLS"; [[ "$1" == -Qua ]] && echo "held-pkg 1 -> 2"; exit 0')
+        self.mock("pacman", "exit 0")
+        r = self.shell("_held_packages() { echo held-pkg; }; _review_aur_updates; _estimate_aur_builds; check_held_updates")
+        self.assertEqual(self.calls().count("paru -Qua"), 1, r.stdout + r.stderr)
+        self.assertIn("held package has update: held-pkg", r.stdout)
+
 class SudoPrimeTests(FixtureCase):
     """--update/--yes ask for sudo once up front (2026-11-08: prompts timed out mid-run)."""
     def test_update_asks_once_and_warns_on_failure(self):
