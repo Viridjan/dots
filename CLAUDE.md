@@ -456,7 +456,9 @@ dep), the `*craft-bin` suite, PrimeHack. (Dolphin dropped
 dependency of `xdg-desktop-portal-gnome`): `inode/directory` + `x-directory/normal` default,
 and `scripts/.local/share/dbus-1/services/org.freedesktop.FileManager1.service` (user dir beats
 `/usr`) so "show in folder" opens it. Dux Files (`dux-files-bin`) stays installed and ships its
-own FileManager1 service, which that override shadows.
+own FileManager1 service, which that override shadows. Pickers: the GNOME portal delegates
+FileChooser to Nautilus; a cold D-Bus start for a picker SEGVs it (GTK fallback picker), so
+`config.kdl` starts `nautilus --gapplication-service` at login.
 Dux Calendar (`dcal`) is the calendar: calendar mime types pinned in `mimeapps`,
 `dsearch` + `dcal` in `[systemd].user`. Thunderbird is mail only: its profile
 `user.js` (untracked, per machine) disables its calendars and alarms; Google
