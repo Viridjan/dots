@@ -33,7 +33,7 @@ niri msg --json event-stream |
   while IFS=$'\t' read -r id pid app; do
     [[ -n "${seen[$id]:-}" ]] && continue   # title changes re-send the window
     seen[$id]=1
-    [[ "$app" == QuiverLauncher.Desktop ]] && continue   # the launcher itself: media (window rule)
+    [[ "$app" == QuiverLauncher.Desktop || "$app" == quiver-launcher ]] && continue   # the launcher itself (v3, v4 ids): media (window rule)
     for p in $(_pids "$pid" "$app"); do
         if _from_quiver "$p"; then
             niri msg action move-window-to-workspace --window-id "$id" --focus false games
