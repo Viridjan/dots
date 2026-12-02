@@ -357,7 +357,7 @@ sysup --actions automount
 # _pacman_download_timeout there too (2026-11-27): comments out CachyOS's DisableDownloadTimeout,
 # which let a stalled download (dead hotspot) hang paru -Syuu forever;
 # _ensure_locales there too: generates locales /etc/locale.conf names but locale -a lacks;
-# _system_hardening too (2026-11-24, Lynis; 2026-12-02: _sudo_no_fprint strips chwd's pam_fprintd line from /etc/pam.d/sudo, fingerprint off): /etc/sysctl.d/99-dots-hardening.conf,
+# _system_hardening too (2026-11-24, Lynis): /etc/sysctl.d/99-dots-hardening.conf,
 # modprobe.d (dccp/sctp/rds/tipc off), coredump.conf.d + security/limits.d (no core dumps),
 # fail2ban/jail.d/dots.local
 # (backend systemd, banaction ufw, sshd jail; fail2ban in [systemd].enable), lynis/custom.prf
@@ -593,10 +593,7 @@ Stop Windows VM: `cd ~/Projects/dots/windows && docker compose down`
     `_paru`'s pty is a new one, so each paru call asked again: after the password
     `_sudo_run_grant` installs `/etc/sudoers.d/zz-sysup-run` (`NOPASSWD: ALL`, visudo-checked),
     `_cleanup` removes it, a `systemd-run` 6h timer covers a killed run (user choice 2026-11-27;
-    a `timestamp_type=global` drop-in would need a second password). The prompt skips the
-    fingerprint (chwd's `pam_fprintd` in `/etc/pam.d/sudo`): `_sudo_nofinger_setup` writes
-    `/etc/pam.d/sudo-nofinger` (that file minus fprintd) + `/etc/sudoers.d/sysup-askpass`
-    (`pam_askpass_service`); `_sudo_prime` then uses `sudo -A` with `lib/sysup/askpass`. Sudo failures are named in
+    a `timestamp_type=global` drop-in would need a second password). Sudo failures are named in
     the recap: `_syuu_fail_detail` reports paru's `sudo:` line, paccache warnings append
     `_sudo_cause` (`sudo -n true` fails = no ticket).
 - **Steam Big Picture off (2026-11-13).** `launchers` first runs

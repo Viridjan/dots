@@ -56,5 +56,5 @@ No Flatpak: `alacritty` (terminal sandboxing issues), `shelly`.
 ## CachyOS 2026-11 release (2026-11-27)
 - [ ] Every machine: `sysup --update`, then `sudo chwd -a -f` (cachyos-drm-awaiter replaces early KMS; drops the
       `kms` mkinitcpio hook), reboot. Desktop: check the new cachyos-recovery entry in the boot menu.
-- [ ] One sudo password per run: on the run after the first `--update` with this change, the prompt asks for the
-      password only (no swipe); afterwards `bash -c 'sudo ls /etc/sudoers.d/'` lists no `zz-sysup-run`.
+- [ ] One sudo password per run: after an `--update`, `bash -c 'sudo ls /etc/sudoers.d/'` lists no `zz-sysup-run`.
+      Fingerprint skip dropped 2026-12-02; if present: `sudo rm -f /etc/sudoers.d/sysup-askpass /etc/pam.d/sudo-nofinger`.
