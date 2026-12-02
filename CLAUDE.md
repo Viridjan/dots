@@ -452,9 +452,11 @@ vial-appimage, flatpaks xemu/Supermodel/melonDS/RetroArch/PPSSPP/ScummVM/
 protonmail-bridge/xclicker (+ unlisted OrcaSlicer). Kept on purpose: gparted,
 pavucontrol, emudeck-bin (`fuse2` now explicit — it was only a vial-appimage
 dep), the `*craft-bin` suite, PrimeHack. (Dolphin dropped
-2026-11-10; Nautilus dropped from the lists the same day: Dux Files
-(`dux-files-bin`, `dfiles`) is the file manager and `inode/directory` default.
-Nautilus stays installed as a hard dependency of `xdg-desktop-portal-gnome`.
+2026-11-10. Nautilus is the file manager everywhere since 2026-12-02 (unlisted: hard
+dependency of `xdg-desktop-portal-gnome`): `inode/directory` + `x-directory/normal` default,
+and `scripts/.local/share/dbus-1/services/org.freedesktop.FileManager1.service` (user dir beats
+`/usr`) so "show in folder" opens it. Dux Files (`dux-files-bin`) stays installed and ships its
+own FileManager1 service, which that override shadows.
 Dux Calendar (`dcal`) is the calendar: calendar mime types pinned in `mimeapps`,
 `dsearch` + `dcal` in `[systemd].user`. Thunderbird is mail only: its profile
 `user.js` (untracked, per machine) disables its calendars and alarms; Google
