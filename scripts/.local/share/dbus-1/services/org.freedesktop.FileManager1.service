@@ -1,0 +1,5 @@
+# Nautilus answers "show in folder" (FileManager1) instead of Dux Files, whose
+# /usr service file claims the same name (2026-12-02). User dir beats /usr.
+[D-BUS Service]
+Name=org.freedesktop.FileManager1
+Exec=/usr/bin/nautilus --gapplication-service
