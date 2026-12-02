@@ -53,3 +53,4 @@
 - [Arctis USB -71](arctis-usb-71.md) — headphones missing = base station USB enumeration error -71; change port/cable
 - [no autologin / blank keyring](keyring-plaintext-multiline.md) — user decision 2026-11-29: autologin off, keyring = login password; blank keyring corrupts on multi-line secrets
 - [report only changes](feedback-sync-report.md) — every report/sync: only what changed + push; never skipped steps or unchanged things
+- [Surface references](surface-references.md) — linux-surface/linux-surface + jonpetersathan/linux-cachyos-surface upstreams
