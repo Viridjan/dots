@@ -34,7 +34,7 @@ deleted files. Run by full path once:
 
 - [ ] (Surface done 2026-12-04) `sysup --actions install` (installs `hunspell-it`, `hunspell-en_gb`, `hunspell-en_us`).
 - [ ] Joplin: add `"it"` to `spellChecker.languages` in `~/.config/joplin-desktop/settings.json` (Joplin closed).
-- [ ] Whatsie: append `[spellcheck]` / `enabled=true` / `languages=en_GB, it_IT` to
+- [ ] (Surface done 2026-12-04) Whatsie: append `[spellcheck]` / `enabled=true` / `languages=en_GB, it_IT` to
       `~/.config/org.keshavnrj.ubuntu/WhatSie.conf` (Whatsie closed).
 - [ ] Telegram: Settings → Advanced → Spell checker → Manage dictionaries → Italiano.
 
@@ -49,7 +49,7 @@ No Flatpak: `alacritty` (terminal sandboxing issues), `shelly`.
 - [ ] Security (2026-11-24): `sysup --actions install,services,optimize,stow-symlinks` (arch-audit,
       lynis, ClamAV + freshclam timer, /etc hardening), then `sysup --actions lynis` once.
       OpenSnitch removed 2026-12-02 (`[paru].remove`); if present: `sudo rm -f /etc/opensnitchd/rules/dots-allow-*.json`.
-- [ ] Open Notebook removed 2026-11-24 (SurrealDB root/root was LAN-reachable past ufw). Surface/Plancia, if present:
+- [ ] (Surface done 2026-12-04) Open Notebook removed 2026-11-24 (SurrealDB root/root was LAN-reachable past ufw). Surface/Plancia, if present:
       `cd ~/Projects/open_notebook && docker compose down --rmi all; cd ~ && sudo rm -rf ~/Projects/open_notebook`.
 - [ ] (Surface done 2026-12-04) Craft Anything is desktop-only since 2026-11-24. Surface/Plancia: `flatpak uninstall ai.storyteller.craft-anything`.
 
