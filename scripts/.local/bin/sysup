@@ -1265,7 +1265,7 @@ _wait_online() {
             (( wait == 0 )) || sleep "$wait"
         done
         [[ "$_NET_STATE" == online ]] \
-            || _failw network "offline (DNS): skipped upgrade, package installs, flatpak, project pulls, tool updates — rerun when online"
+            || _failw network "offline (DNS): network steps skipped (sources, upgrade, installs, flatpak, project pulls, tool updates) — rerun when online"
     }
     [[ "$_NET_STATE" == online ]]
 }
@@ -3877,6 +3877,8 @@ print_recap() {
 # ─── Phase 9: Summary ────────────────────────────────────
 # ─── Phase groups ────────────────────────────────────────
 phase_sources() {
+    # Offline, reset_keyrings would wipe /etc/pacman.d/gnupg with no way to re-import.
+    _wait_online || return 0
     install_paru
     reset_keyrings
     setup_linux_surface_repo
@@ -4110,9 +4112,12 @@ bootstrap() {
     # Gate package mutations, including rebuilds and the optional kernel action.
     # A dotfiles-only run still needs no network. The post-audit scan is too late
     # to guard rebuilds because they execute before it.
-    if { ! _skipped install || ! _skipped sources; } \
+    if { { ! _skipped install || ! _skipped sources; } \
         || { ! _skipped "audit" && { $AUDIT_REBUILD || $AUDIT_ORPHAN_REMOVAL; }; } \
-        || { ! _skipped "configure" && _selected_action kernels "$CONFIGURE_ITEMS"; }; then
+        || { ! _skipped "configure" && _selected_action kernels "$CONFIGURE_ITEMS"; }; } \
+        && _wait_online; then
+        # Offline the definitions can't be pulled and the gate would die; sources
+        # and install skip themselves then, so nothing new is fetched to scan.
         _check_packages_against_malware
         # phase_install runs paru -Syuu, which rebuilds installed AUR packages
         # from upstream PKGBUILDs — the exact vector the scan exists to catch.

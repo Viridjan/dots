@@ -768,7 +768,9 @@ Stop Windows VM: `cd ~/Projects/dots/windows && docker compose down`
   conflict. Lutris stays in `[paru].remove`: nothing uses it (Battle.net is umu).
 - **Offline gate (2026-12-04).** `_wait_online` (`getent hosts archlinux.org github.com`, 6 tries
   10 s apart: `SYSUP_NET_TRIES`/`SYSUP_NET_WAIT`, result cached per run) runs before update()'s
-  malware pull + mirror ranking and at the top of `install_all`. Offline → one `network` failure
+  malware pull + mirror ranking, at the top of `install_all` and `phase_sources` (offline,
+  `reset_keyrings` would wipe the keyring with no re-import), and as the last condition of
+  bootstrap's malware gate (it dies without fresh definitions). Offline → one `network` failure
   (`offline (DNS): skipped …`), only `clean_caches` runs. Tests mock `getent` (fixture default: online).
 - **`--update` = install action (2026-11-24).** `update()` = `check_aur_malware`,
   `refresh_mirrors`, `install_all` (the `install` action), `check_held_updates`,

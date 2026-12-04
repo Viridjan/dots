@@ -1903,6 +1903,29 @@ update''')
         self.assertEqual(self.getent_calls(), 3)  # one probe series per run
 
 
+    def test_sources_offline_skips_keyring_wipe_and_clones(self):
+        self.mock("getent", 'echo x >> "$CALLS.getent"; exit 2')
+        r = self.shell(self.STUBS + '''
+install_paru() { echo PARU; }; reset_keyrings() { echo KEYRINGS; }
+setup_linux_surface_repo() { echo SURFACE; }; refresh_mirrors() { echo MIRRORS; }
+clone_projects() { echo CLONES; }
+phase_sources; echo RC=$?''')
+        for word in ("PARU", "KEYRINGS", "SURFACE", "MIRRORS", "CLONES"):
+            self.assertNotIn(word, r.stdout)
+        self.assertIn("RC=0", r.stdout)
+        self.assertIn("offline (DNS)", r.stdout)
+
+    def test_bootstrap_offline_does_not_die_on_malware_gate(self):
+        self.mock("getent", 'echo x >> "$CALLS.getent"; exit 2')
+        r = self.shell(self.STUBS + '''
+_ensure_dots_repo() { :; }; print_recap() { :; }
+_check_packages_against_malware() { echo GATE; }; check_aur_malware() { echo GATE; }
+_run_phase() { echo "RUN:$1"; }
+SYSUP_ACTIONS="sources,install"; bootstrap; echo DONE''')
+        self.assertNotIn("GATE", r.stdout)
+        self.assertIn("DONE", r.stdout, r.stdout + r.stderr)
+
+
 class RemovalPrefetchTests(FixtureCase):
     """[paru].remove waits until the missing repo installs are downloaded (2026-12-04:
     nodejs-lts-krypton removed, nodejs-lts-jod download failed, no node left)."""
