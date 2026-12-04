@@ -3184,6 +3184,10 @@ clean_caches() {
     else
         _prune_aur_clones "$_paru_cache/clone" || { _cache_ok=false; warn "could not prune stale AUR clones"; }
     fi
+    # Claude Code moves removed skills into skills/.trash and never empties it;
+    # through the folded ~/.claude link it lands in the repo as untracked files.
+    rm -rf "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/.trash" \
+        || { _cache_ok=false; warn "could not remove Claude skills trash"; }
     if $_cache_ok; then
         _record "cache-cleanup" ok
         ok "caches cleaned ($_summary)"

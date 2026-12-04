@@ -847,6 +847,8 @@ Stop Windows VM: `cd ~/Projects/dots/windows && docker compose down`
   blanket `stow -D` loop: it removed links before discovering conflicts.
 - **Cache cleanup keeps the AUR sources of installed packages.** `~/.cache/paru/clone`
   holds the checkouts paru reuses and `_review_aur_updates` diffs against.
+  `clean_caches` also deletes `${CLAUDE_CONFIG_DIR:-~/.claude}/skills/.trash` (Claude Code's removed
+  skills; on a folded ~/.claude it showed up untracked in the repo, 2026-12-04).
   `_prune_aur_clones` (every `clean_caches`) deletes clone dirs none of whose
   `.SRCINFO` pkgnames (dir name if none) is installed — e.g. unsloth's 823 MB,
   2026-11-14. `--clean` (renamed from `--clean-aggressive`) wipes paru/yay caches.

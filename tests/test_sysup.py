@@ -482,6 +482,16 @@ print_recap
         self.assertIn('done: true | true', r.stdout)
         self.assertIn('caches cleaned', r.stdout)
 
+    def test_cleanup_empties_claude_skills_trash_only(self):
+        skills = self.home / ".claude/skills"
+        (skills / ".trash/123/old").mkdir(parents=True)
+        (skills / ".trash/123/old/SKILL.md").write_text("x")
+        (skills / "kept").mkdir()
+        r = self.shell('unset CLAUDE_CONFIG_DIR\nsudo() { return 0; }\nclean_caches\nprint_recap')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertFalse((skills / ".trash").exists())
+        self.assertTrue((skills / "kept").is_dir())
+
     def test_lock_precedes_log_rotation_and_releases(self):
         state = self.home / ".state/dots"
         state.mkdir(parents=True)
