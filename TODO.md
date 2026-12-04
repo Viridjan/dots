@@ -1,6 +1,6 @@
 # TODO
 
-- [ ] Once desktop and Surface both run the `*craft-bin` packages (`pacman -Q vectorcraft-bin`), delete the 9 source `*craft` names from `packages.toml` [paru].remove (2026-10-25 swap).
+- [ ] Once desktop and Surface both run the `*craft-bin` packages (`pacman -Q vectorcraft-bin`), delete the 9 source `*craft` names (Surface on -bin, checked 2026-12-04) from `packages.toml` [paru].remove (2026-10-25 swap).
 - [x] Surface: no Ollama (checked 2026-12-04: none) (decided 2026-11-10; profile has no `ollama-model`). If `pacman -Qs ollama` lists anything installed by hand: `sudo pacman -Rns <pkg>` and `rm -rf ~/.ollama`.
 - [ ] Surface/Plancia: Dux Calendar replaces Thunderbird's calendar (2026-11-10). After `sysup --actions install,stow-symlinks,services`:
       `dcal account add google` (browser sign-in), confirm `dcal account list` shows `ok`, then add the Thunderbird `user.js` from README "Calendar" (calendars + alarms off). Confirm `xdg-mime query default text/calendar` = `dev.duxlabs.calendar.desktop`.
@@ -27,13 +27,13 @@ deleted files. Run by full path once:
       Confirm: `sysup --status` shows profile `surface` and the old one-time dates;
       `systemctl --user list-timers | grep sysup-check`.
 - [ ] Plancia: same command and checks (profile `plancia`).
-- [ ] Both: `pacman -Q python-textual` — no longer listed; remove with
+- [ ] (Surface done 2026-12-04) Both: `pacman -Q python-textual` — no longer listed; remove with
       `sudo pacman -Rns python-textual` if nothing else needs it.
 
 ## Italian spell check (2026-11-10) — Surface and Plancia, once each
 
 - [ ] (Surface done 2026-12-04) `sysup --actions install` (installs `hunspell-it`, `hunspell-en_gb`, `hunspell-en_us`).
-- [ ] Joplin: add `"it"` to `spellChecker.languages` in `~/.config/joplin-desktop/settings.json` (Joplin closed).
+- [ ] (Surface done 2026-12-04) Joplin: add `"it"` to `spellChecker.languages` in `~/.config/joplin-desktop/settings.json` (Joplin closed).
 - [ ] (Surface done 2026-12-04) Whatsie: append `[spellcheck]` / `enabled=true` / `languages=en_GB, it_IT` to
       `~/.config/org.keshavnrj.ubuntu/WhatSie.conf` (Whatsie closed).
 - [ ] Telegram: Settings → Advanced → Spell checker → Manage dictionaries → Italiano.
@@ -44,9 +44,9 @@ No Flatpak: `alacritty` (terminal sandboxing issues), `shelly`.
 
 - [ ] (Surface done 2026-12-04) `sysup --actions install`: swaps `dsearch-bin` (gone from the AUR) for `dux-search-bin`; next
       `--update` generates `it_IT.UTF-8` if missing (the `setlocale: LC_TIME` warning on the Surface).
-- [ ] `sysup --actions stow-symlinks,dms-import`, then log out/in: `launcher-ws` binds + watcher.
+- [ ] (Surface done 2026-12-04) `sysup --actions stow-symlinks,dms-import`, then log out/in: `launcher-ws` binds + watcher.
 - [ ] Ctrl+N in Brave opens a focused window; PiP opens floating.
-- [ ] Security (2026-11-24): `sysup --actions install,services,optimize,stow-symlinks` (arch-audit,
+- [ ] (Surface: all but lynis done 2026-12-04) Security (2026-11-24): `sysup --actions install,services,optimize,stow-symlinks` (arch-audit,
       lynis, ClamAV + freshclam timer, /etc hardening), then `sysup --actions lynis` once.
       OpenSnitch removed 2026-12-02 (`[paru].remove`); if present: `sudo rm -f /etc/opensnitchd/rules/dots-allow-*.json`.
 - [ ] (Surface done 2026-12-04) Open Notebook removed 2026-11-24 (SurrealDB root/root was LAN-reachable past ufw). Surface/Plancia, if present:
