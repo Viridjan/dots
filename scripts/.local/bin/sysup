@@ -1250,8 +1250,32 @@ _upgrade_system() {
     _restart_dms_if_changed "$_dms_before"
 }
 
+# DNS check before network steps: on a flapping guest Wi-Fi every step failed
+# with its own cryptic error (2026-12-04). Retries for ~1 min; the answer is
+# cached for the run, so update() and install_all probe once.
+_NET_STATE=""
+_wait_online() {
+    local i tries=${SYSUP_NET_TRIES:-6} wait=${SYSUP_NET_WAIT:-10}
+    [[ -n "$_NET_STATE" ]] || {
+        _NET_STATE=offline
+        for (( i = 1; i <= tries; i++ )); do
+            if getent hosts archlinux.org github.com >/dev/null 2>&1; then _NET_STATE=online; break; fi
+            (( i < tries )) || break
+            (( i > 1 )) || info "No DNS — waiting up to $(( (tries - 1) * wait ))s for the network..."
+            (( wait == 0 )) || sleep "$wait"
+        done
+        [[ "$_NET_STATE" == online ]] \
+            || _failw network "offline (DNS): skipped upgrade, package installs, flatpak, project pulls, tool updates — rerun when online"
+    }
+    [[ "$_NET_STATE" == online ]]
+}
+
 install_all() {
     command -v paru    &>/dev/null && ok "already installed: paru"    || die "paru not found — run sources phase first"
+    if ! _wait_online; then
+        clean_caches
+        return 0
+    fi
 
     _upgrade_system "upgraded: system" "Upgrading existing packages..."
 
@@ -4156,8 +4180,10 @@ update() {
     detect_machine
     # --update runs paru -Syuu, which rebuilds AUR packages from upstream
     # PKGBUILDs. Gate it the same way bootstrap does, before anything is pulled.
-    check_aur_malware
-    refresh_mirrors
+    if _wait_online; then
+        check_aur_malware
+        refresh_mirrors
+    fi
     # The install action: upgrade, then every listed package/flatpak/tool that is
     # missing (replacements for removed conflicts too), ollama/projects/plugins, caches.
     install_all

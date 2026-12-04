@@ -33,6 +33,7 @@ class FixtureCase(unittest.TestCase):
                      "flatpak", "paccache", "curl", "pacman-key", "makepkg"):
             self.mock(name, 'printf "%s\\n" "$0 $*" >> "$CALLS"; exit 97')
         self.mock("codex", "exit 0")
+        self.mock("getent", "exit 0")  # DNS up unless a test says otherwise
         self.env = {**os.environ, "HOME": str(self.home), "PATH": str(self.bin),
                     "HOSTNAME": "desktop", "XDG_STATE_HOME": str(self.home / ".state"),
                     "CALLS": str(self.root / "calls"), "SCRIPT": str(SCRIPT)}
@@ -1853,6 +1854,53 @@ print_recap
                              "error: failed to commit transaction (failed to retrieve some files)")
         self.assertIn("REFRESHED", r.stdout)
         self.assertNotIn("Package conflict", r.stdout)
+
+
+class OfflineTests(FixtureCase):
+    """DNS down (guest Wi-Fi, 2026-12-04): network steps are skipped with one warning."""
+
+    STUBS = '''
+SYSUP_NET_WAIT=0 SYSUP_NET_TRIES=3
+_upgrade_system() { echo UPGRADED; }
+_install_list() { echo INSTALLED; }
+update_ollama() { :; }; update_projects() { echo PULLED; }; update_claude_plugins() { :; }
+install_user_tools() { echo TOOLS; }; install_codex() { :; }
+clean_caches() { echo CLEANED; }
+'''
+
+    def getent_calls(self):
+        f = Path(self.env["CALLS"] + ".getent")
+        return f.read_text().count("x") if f.exists() else 0
+
+    def test_offline_skips_network_steps(self):
+        self.mock("getent", 'echo x >> "$CALLS.getent"; exit 2')
+        self.plan("flatpak-install.list", "org.example.App\n")
+        r = self.shell(self.STUBS + 'install_all; print_recap')
+        self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr)
+        for word in ("UPGRADED", "INSTALLED", "PULLED", "TOOLS"):
+            self.assertNotIn(word, r.stdout)
+        self.assertIn("CLEANED", r.stdout)
+        self.assertNotIn("flatpak", Path(self.env["CALLS"]).read_text() if Path(self.env["CALLS"]).exists() else "")
+        self.assertIn("offline (DNS)", r.stdout.split("Results")[-1])
+        self.assertEqual(self.getent_calls(), 3)
+
+    def test_dns_back_after_retry_runs_everything(self):
+        self.mock("getent", 'echo x >> "$CALLS.getent"; [[ $(grep -c x "$CALLS.getent") -ge 2 ]]')
+        r = self.shell(self.STUBS + 'install_all')
+        self.assertIn("UPGRADED", r.stdout)
+        self.assertIn("PULLED", r.stdout)
+        self.assertNotIn("offline", r.stdout)
+        self.assertEqual(self.getent_calls(), 2)
+
+    def test_update_offline_skips_malware_pull_and_mirrors(self):
+        self.mock("getent", 'echo x >> "$CALLS.getent"; exit 2')
+        r = self.shell(self.STUBS + '''
+detect_machine() { :; }; check_aur_malware() { echo MALWARE; }; refresh_mirrors() { echo MIRRORS; }
+check_held_updates() { :; }; check_flatpak_orphans() { :; }
+update''')
+        self.assertNotIn("MALWARE", r.stdout)
+        self.assertNotIn("MIRRORS", r.stdout)
+        self.assertEqual(self.getent_calls(), 3)  # one probe series per run
 
 
 class RemovalPrefetchTests(FixtureCase):
