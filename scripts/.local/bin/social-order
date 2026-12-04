@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Orders the social workspace columns once the autostarted social apps have
-# opened: Whatsie, Telegram, Vesktop, Thunderbird. They open in whatever order
+# opened: Whatsie, Telegram, Vesktop, MailCraft. They open in whatever order
 # they finish loading, and niri window rules can't set a column position.
 # Started from the desktop's autostart-machine.kdl.
 set -u
 
-order=(com.ktechpit.whatsie org.telegram.desktop vesktop org.mozilla.Thunderbird)
+order=(com.ktechpit.whatsie org.telegram.desktop vesktop io.github.billsecond.mailcraft)
 apps=$(printf '%s\n' "${order[@]}" | jq -R . | jq -sc .)
 for _ in $(seq 120); do
     # All mapped (or 2 minutes passed): later windows can't shift the order.

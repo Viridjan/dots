@@ -13,7 +13,7 @@ binds {
     Mod+Alt+D hotkey-overlay-title="Vesktop" { spawn "nirius" "focus-or-spawn" "--app-id" "^vesktop$" "vesktop"; }
     Mod+Alt+W hotkey-overlay-title="WhatsApp" { spawn "nirius" "focus-or-spawn" "--app-id" "^com\\.ktechpit\\.whatsie$" "whatsie"; }
     Mod+Alt+T hotkey-overlay-title="Telegram" { spawn "nirius" "focus-or-spawn" "--app-id" "^org\\.telegram\\.desktop$" "Telegram"; }
-    Mod+Alt+M hotkey-overlay-title="Mail" { spawn "nirius" "focus-or-spawn" "--app-id" "^org\\.mozilla\\.Thunderbird$" "thunderbird"; }
+    Mod+Alt+M hotkey-overlay-title="Mail" { spawn "nirius" "focus-or-spawn" "--app-id" "^io\\.github\\.billsecond\\.mailcraft$" "mailcraft"; }
     Mod+Space hotkey-overlay-title="Application Launcher" {
         spawn "launcher-ws";  // remembers the workspace, then toggles spotlight
     }

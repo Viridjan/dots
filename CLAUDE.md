@@ -298,14 +298,14 @@ Both rows were proven empirically on 2026-08-25, not assumed:
   3 games (games open unfocused; `steam_app_*`, Dota 2, Wine `*.exe`, `gamescope-media`,
   anything Quiver Launcher starts: `quiver-games` watcher, parent-pid match, X11 pid via xdotool), 4 main.
   `social-order` (desktop autostart) orders the social columns once all four opened: Whatsie,
-  Telegram, Vesktop, Thunderbird.
+  Telegram, Vesktop, MailCraft (default mail app + `mailto` handler since 2026-12-04).
   `start-battlenet` (umu) gives launcher and games one app-id, `steam_app_battlenet`: title `^Battle\.net` → media
   and excluded from the `^steam_app_` tiling rule, the rest → games.
   A workspace added by reload lands at index 1 live; `niri msg action move-workspace-to-index --reference <name> <n>`.
 - **Brave's app-id is `brave-origin`** (not `brave-browser`): match `^brave-`. Its PiP title follows the UI language (`Picture-in-picture` en-GB, `Picture in picture` en-US/it; strings in `/opt/brave-origin-bin/locales/*.pak`) — the PiP and width rules never matched until 2026-11-24.
 - **Window rules**: edit the inline `window-rule {}` blocks in `config.kdl` (per-app column widths, workspace assignments, gaming fullscreen/VRR rules are all there together, in file order — later rules override earlier ones for the same property on a matching window).
 - **Machine-specific niri overrides**: both `desktop/` and `surface/` packages provide identically-named `.kdl` files under `cfg/`. `sysup` symlinks the active machine's version into `~/.config/niri/cfg/`. `config.kdl` includes them unconditionally — the machine-specific content differs, or one side is empty. Current files:
-  - `autostart-machine.kdl` — desktop has `spawn-at-startup` entries (thunderbird, whatsie, Telegram, steam, daemons; the dgop monitor autostart was dropped 2026-11-08) plus `flatpak run com.spotify.Client` for real Spotify, and a `niri msg output DP-1 vrr off` belt-and-suspenders line (2026-08-25); surface is empty (no autorun). Vesktop launches via XDG autostart (`~/.config/autostart/vesktop.desktop`), not here. Terminal for spawned TUIs is `alacritty`.
+  - `autostart-machine.kdl` — desktop has `spawn-at-startup` entries (mailcraft, whatsie, Telegram, steam, daemons; the dgop monitor autostart was dropped 2026-11-08) plus `flatpak run com.spotify.Client` for real Spotify, and a `niri msg output DP-1 vrr off` belt-and-suspenders line (2026-08-25); surface is empty (no autorun). Vesktop launches via XDG autostart (`~/.config/autostart/vesktop.desktop`), not here. Terminal for spawned TUIs is `alacritty`.
   - `input.kdl` — sets keyboard `layout "us" variant "intl"` (both machines); surface additionally tunes touchpad/touchscreen/stylus.
   - `surface-layout.kdl` — surface sets `proportion 0.8` **twice** (0.5 until 2026-11-01): once in a `layout { default-column-width }` (singleton — wins over `config.kdl`'s inline empty one, since later-wins) and once in a bare `window-rule { default-column-width }` (repeatable — included after the inline per-app width rules, so it overrides all of them). Desktop is a comment-only stub.
   - To add a new machine-specific override: create the `.kdl` in both `desktop/` and `surface/` packages, add `include "cfg/<name>.kdl"` to `config.kdl`, and add `<name>` to the `for f in ...` loop in `sysup`'s `_stow_niri_cfg` (the machine-pkg loop — `display input autostart-machine surface-layout`).
@@ -1014,7 +1014,7 @@ Failed npm/uv installs now print their output tail and put the last line in the 
 | Keyboard layout | us intl | cfg/input.kdl (desktop/surface pkg; restored 2026-08-24 — was silently inert before) |
 | Screenshot path | ~/Pictures/Screenshots/ | config.kdl (inline `screenshot-path`) |
 | Terminal keybind | ⌘⏎ | dms/binds.kdl |
-| App keybinds (Brave / Spotify / Vesktop / Whatsie / Telegram / Thunderbird; ⌘⌥E file manager commented out 2026-11-10) | ⌘⌥B / ⌘⌥S / ⌘⌥D / ⌘⌥W / ⌘⌥T / ⌘⌥M — `nirius focus-or-spawn` (jump to open window, else launch; 2026-10-28) | dms/binds.kdl |
+| App keybinds (Brave / Spotify / Vesktop / Whatsie / Telegram / MailCraft; ⌘⌥E file manager commented out 2026-11-10) | ⌘⌥B / ⌘⌥S / ⌘⌥D / ⌘⌥W / ⌘⌥T / ⌘⌥M — `nirius focus-or-spawn` (jump to open window, else launch; 2026-10-28) | dms/binds.kdl |
 | App launcher keybind | ⌘Space → `launcher-ws` (records the focused workspace, then `dms ipc call spotlight toggle`) | dms/binds.kdl |
 | Overview keybind | ⌘D | dms/binds.kdl |
 | Power menu keybind | ⌘X | dms/binds.kdl |

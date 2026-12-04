@@ -234,16 +234,6 @@ remove = [
     "nodejs",
     # oniri: auto-maximized a workspace's lone window; dropped 2026-10-31
     "oniri",
-    # Source builds replaced by their -bin packages (2026-10-25)
-    "vectorcraft",
-    "gridcraft",
-    "pdfcraft",
-    "wordcraft",
-    "photocraft",
-    "designcraft",
-    "deckcraft",
-    "cadcraft",
-    "figcraft",
     "sddm",
     "libreoffice-fresh",
     "libreoffice-still",

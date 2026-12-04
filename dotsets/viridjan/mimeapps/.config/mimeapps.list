@@ -1,5 +1,6 @@
 
 [Default Applications]
+x-scheme-handler/mailto=io.github.billsecond.mailcraft.desktop
 inode/directory=org.gnome.Nautilus.desktop
 x-directory/normal=org.gnome.Nautilus.desktop
 x-scheme-handler/claude-cli=claude-code-url-handler.desktop

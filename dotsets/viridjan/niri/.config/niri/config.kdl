@@ -304,7 +304,7 @@ window-rule {
     open-floating true
 }
 window-rule {
-    match app-id="thunderbird"
+    match app-id=r#"^io\.github\.billsecond\.mailcraft$"#
     match app-id="whatsie"
     match app-id="TelegramDesktop"
     open-on-workspace "social"

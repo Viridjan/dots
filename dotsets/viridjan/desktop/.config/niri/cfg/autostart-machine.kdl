@@ -1,8 +1,8 @@
 // Social workspace
-spawn-at-startup "thunderbird"
+spawn-at-startup "mailcraft"
 spawn-at-startup "whatsie"
 spawn-at-startup "Telegram"
-spawn-at-startup "social-order"  // social columns: Whatsie, Telegram, Vesktop, Thunderbird
+spawn-at-startup "social-order"  // social columns: Whatsie, Telegram, Vesktop, MailCraft
 
 // Media workspace
 spawn-sh-at-startup "steam"
