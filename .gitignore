@@ -70,6 +70,7 @@ dotsets/*/fonts/.local/share/fonts/.uuid
 # projects/*/memory/ stay tracked. plugins/ is re-downloaded by setup_claude.
 dotsets/*/claude/.claude/.caveman-active
 dotsets/*/claude/.claude/.caveman-mode-log.jsonl
+dotsets/*/claude/.claude/.caveman-history.jsonl
 dotsets/*/claude/.claude/.caveman-sessions/
 dotsets/*/claude/.claude/.ponytail-active
 dotsets/*/claude/.claude/.ponytail-statusline-nudged
