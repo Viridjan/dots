@@ -381,6 +381,11 @@ Borrowed from aconfmgr, decman, metapac, dotbot and other dotfile repos (2026-10
 - **One password per run:** `--update`/`--yes` ask once. Builds run in their own terminal,
   so for the run sysup adds `/etc/sudoers.d/zz-sysup-run` (sudo without a
   password) and removes it on exit, or after 6 h if sysup was killed.
+- **Offline:** without DNS sysup waits up to 50 s, then skips every network
+  step (sources, upgrade, installs, flatpak, project pulls, tool updates) with one
+  `offline (DNS)` warning; only cache cleanup runs. Rerun when online.
+- **No removal before download:** `[paru].remove` packages are force-removed only
+  after their replacements downloaded; a failed download keeps them.
 - **Protected packages:** kernels, firmware, microcode, limine, base, glibc,
   pacman and keyrings are never removed by any path.
 - **AUR update review:** before each upgrade, every pending AUR update's
