@@ -2,7 +2,7 @@
 
 - [ ] Once desktop and Surface both run the `*craft-bin` packages (`pacman -Q vectorcraft-bin`), delete the 9 source `*craft` names (Surface on -bin, checked 2026-12-04) from `packages.toml` [paru].remove (2026-10-25 swap).
 - [x] Surface: no Ollama (checked 2026-12-04: none) (decided 2026-11-10; profile has no `ollama-model`). If `pacman -Qs ollama` lists anything installed by hand: `sudo pacman -Rns <pkg>` and `rm -rf ~/.ollama`.
-- [ ] Surface/Plancia: Dux Calendar replaces Thunderbird's calendar (2026-11-10). After `sysup --actions install,stow-symlinks,services`:
+- [ ] (Surface done 2026-12-04) Surface/Plancia: Dux Calendar replaces Thunderbird's calendar (2026-11-10). After `sysup --actions install,stow-symlinks,services`:
       `dcal account add google` (browser sign-in), confirm `dcal account list` shows `ok`, then add the Thunderbird `user.js` from README "Calendar" (calendars + alarms off). Confirm `xdg-mime query default text/calendar` = `dev.duxlabs.calendar.desktop`.
 - [ ] Make MailCraft (`mailcraft-bin`, `io.github.billsecond.mailcraft.desktop`) the default mail app: `x-scheme-handler/mailto` in `mimeapps`, Mod+Alt+M bind in `dms/binds.kdl`, Thunderbird in desktop `autostart-machine.kdl`.
 - [ ] Desktop: GPU (RX 6700 XT, behind riser) links at PCIe 4.0 x8, not x16 (2026-11-29). BIOS PCIE1 back to x16
@@ -36,7 +36,7 @@ deleted files. Run by full path once:
 - [ ] (Surface done 2026-12-04) Joplin: add `"it"` to `spellChecker.languages` in `~/.config/joplin-desktop/settings.json` (Joplin closed).
 - [ ] (Surface done 2026-12-04) Whatsie: append `[spellcheck]` / `enabled=true` / `languages=en_GB, it_IT` to
       `~/.config/org.keshavnrj.ubuntu/WhatSie.conf` (Whatsie closed).
-- [ ] Telegram: Settings → Advanced → Spell checker → Manage dictionaries → Italiano.
+- [ ] (Surface done 2026-12-04) Telegram: Settings → Advanced → Spell checker → Manage dictionaries → Italiano.
 
 No Flatpak: `alacritty` (terminal sandboxing issues), `shelly`.
 
@@ -45,8 +45,8 @@ No Flatpak: `alacritty` (terminal sandboxing issues), `shelly`.
 - [ ] (Surface done 2026-12-04) `sysup --actions install`: swaps `dsearch-bin` (gone from the AUR) for `dux-search-bin`; next
       `--update` generates `it_IT.UTF-8` if missing (the `setlocale: LC_TIME` warning on the Surface).
 - [ ] (Surface done 2026-12-04) `sysup --actions stow-symlinks,dms-import`, then log out/in: `launcher-ws` binds + watcher.
-- [ ] Ctrl+N in Brave opens a focused window; PiP opens floating.
-- [ ] (Surface: all but lynis done 2026-12-04) Security (2026-11-24): `sysup --actions install,services,optimize,stow-symlinks` (arch-audit,
+- [ ] (Surface done 2026-12-04) Ctrl+N in Brave opens a focused window; PiP opens floating.
+- [ ] (Surface done 2026-12-04, Lynis index 76) Security (2026-11-24): `sysup --actions install,services,optimize,stow-symlinks` (arch-audit,
       lynis, ClamAV + freshclam timer, /etc hardening), then `sysup --actions lynis` once.
       OpenSnitch removed 2026-12-02 (`[paru].remove`); if present: `sudo rm -f /etc/opensnitchd/rules/dots-allow-*.json`.
 - [ ] (Surface done 2026-12-04) Open Notebook removed 2026-11-24 (SurrealDB root/root was LAN-reachable past ufw). Surface/Plancia, if present:
@@ -56,5 +56,5 @@ No Flatpak: `alacritty` (terminal sandboxing issues), `shelly`.
 ## CachyOS 2026-11 release (2026-11-27)
 - [ ] Every machine: `sysup --update`, then `sudo chwd -a -f` (cachyos-drm-awaiter replaces early KMS; drops the
       `kms` mkinitcpio hook), reboot. Desktop: check the new cachyos-recovery entry in the boot menu.
-- [ ] One sudo password per run: after an `--update`, `bash -c 'sudo ls /etc/sudoers.d/'` lists no `zz-sysup-run`.
+- [ ] (Surface done 2026-12-04) One sudo password per run: after an `--update`, `bash -c 'sudo ls /etc/sudoers.d/'` lists no `zz-sysup-run`.
       Fingerprint skip dropped 2026-12-02 (desktop cleaned); Surface/Plancia if present: `sudo rm -f /etc/sudoers.d/sysup-askpass /etc/pam.d/sudo-nofinger`.
