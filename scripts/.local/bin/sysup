@@ -973,7 +973,9 @@ _install_list() {
             INSTALL_FAIL_DETAIL=$(_syuu_fail_detail "$install_log")
             _queue_aur_fails "$install_log"
             # pacman's wording, then paru's own AUR conflict check.
-            if grep -Eq 'unresolvable package conflicts|conflicting dependencies|conflicting packages' "$install_log"; then
+            # Only error lines: pacman's "looking for conflicting packages..." is a
+            # progress line on every run and made download failures look like conflicts.
+            if grep -Eq '^error: .*(unresolvable package conflicts|conflicting dependencies|conflicting packages)' "$install_log"; then
                 INSTALL_CONFLICT=true
                 local _c
                 for _c in $(_conflict_names "$install_log"); do _queue_fix conflict "$_c"; done
@@ -1123,10 +1125,27 @@ refresh_mirrors() {
     ok "refreshed: mirrors"
 }
 
+# Repo packages in paru-install.list that are not installed (exact names).
+_missing_repo_installs() {
+    local list="$SYSUP_PLAN_DIR/paru-install.list" want inst repo p
+    local -A have=() inrepo=()
+    [[ -f "$list" ]] && want=$(_pkg_list "$list") || return 0
+    inst=$(pacman -Qq 2>/dev/null) || return 0
+    repo=$(pacman -Slq 2>/dev/null) || return 0
+    for p in $inst; do have[$p]=1; done
+    for p in $repo; do inrepo[$p]=1; done
+    for p in $want; do
+        if [[ ! -v have[$p] && -v inrepo[$p] ]]; then printf '%s\n' "$p"; fi
+    done
+}
+
 # Force-remove [paru].remove packages (conflict swaps) that are installed.
 # -Rdd skips dep checks so replacements (e.g. wine→wine-cachyos) don't block.
+# Missing repo installs are downloaded first (-Sw skips conflict checks): if that
+# fails, nothing is removed. 2026-12-04: nodejs-lts-krypton went, the jod download
+# failed on a flaky network, and the machine had no node until a manual install.
 _remove_conflicts() {
-    local _conflicts pkg out
+    local _conflicts pkg out targets=() fetch
     if [[ -f "$SYSUP_PLAN_DIR/paru-remove.list" ]] && ! _conflicts=$(_pkg_list "$SYSUP_PLAN_DIR/paru-remove.list"); then
         _record "conflict-removal" fail "cannot read paru-remove.list"
         warn "Cannot read paru-remove.list — conflicting packages were not removed"
@@ -1136,7 +1155,15 @@ _remove_conflicts() {
     while IFS= read -r pkg; do
         # Exact name only: -Qq also answers for a package that provides it
         # (vectorcraft → vectorcraft-bin), which -Rdd then can't find.
-        [[ "$(pacman -Qq "$pkg" 2>/dev/null)" == "$pkg" ]] || continue
+        if [[ -n "$pkg" && "$(pacman -Qq "$pkg" 2>/dev/null)" == "$pkg" ]]; then targets+=("$pkg"); fi
+    done <<< "$_conflicts"
+    (( ${#targets[@]} )) || return 0
+    mapfile -t fetch < <(_missing_repo_installs)
+    if (( ${#fetch[@]} )) && ! sudo pacman -Sw --noconfirm -- "${fetch[@]}"; then
+        warn "kept ${targets[*]}: replacements could not be downloaded (${fetch[*]})"
+        return 0
+    fi
+    for pkg in "${targets[@]}"; do
         if _is_protected "$pkg"; then
             warn "protected, not removed: $pkg"
         elif out=$(sudo pacman -Rdd --noconfirm "$pkg" 2>&1); then
@@ -1144,7 +1171,7 @@ _remove_conflicts() {
         else
             warn "failed to remove: $pkg — $out"
         fi
-    done <<< "$_conflicts"
+    done
 }
 
 # _upgrade_system OK-MESSAGE PROGRESS-MESSAGE

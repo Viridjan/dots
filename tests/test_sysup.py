@@ -1845,6 +1845,52 @@ print_recap
         self.assertIn("failed retrieving file", r.stdout.split("Results")[-1])
 
 
+    def test_download_failure_after_conflict_check_line_is_not_a_conflict(self):
+        # pacman prints "looking for conflicting packages..." on every run; a
+        # download failure after it must still get the mirror retry (2026-12-04).
+        r = self.run_install("looking for conflicting packages...\n"
+                             "error: failed retrieving file 'x.pkg.tar.zst' from m : Could not resolve host: m\n"
+                             "error: failed to commit transaction (failed to retrieve some files)")
+        self.assertIn("REFRESHED", r.stdout)
+        self.assertNotIn("Package conflict", r.stdout)
+
+
+class RemovalPrefetchTests(FixtureCase):
+    """[paru].remove waits until the missing repo installs are downloaded (2026-12-04:
+    nodejs-lts-krypton removed, nodejs-lts-jod download failed, no node left)."""
+
+    def setUp(self):
+        super().setUp()
+        self.plan("paru-remove.list", "old-node\n")
+        self.plan("paru-install.list", "new-node\nhave\naur-only\n")
+        self.mock("pacman", '''
+case "$*" in
+  "-Qq old-node") echo old-node ;;
+  "-Qq") printf "%s\\n" old-node have ;;
+  "-Slq") printf "%s\\n" new-node have old-node ;;
+  *) exit 1 ;;
+esac''')
+
+    def calls(self):
+        return Path(self.env["CALLS"]).read_text()
+
+    def test_download_failure_keeps_old_package(self):
+        self.mock("sudo", 'printf "%s\\n" "sudo $*" >> "$CALLS"; [[ "$*" == *" -Sw "* ]] && exit 1; exit 0')
+        r = self.shell('_remove_conflicts; printf "W:%s\\n" "${WARNINGS[@]}"')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("-Sw --noconfirm -- new-node", self.calls())
+        self.assertNotIn("-Rdd", self.calls())
+        self.assertIn("W:kept old-node", r.stdout)
+
+    def test_download_ok_then_removes(self):
+        self.mock("sudo", 'printf "%s\\n" "sudo $*" >> "$CALLS"; exit 0')
+        r = self.shell('_remove_conflicts')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        calls = self.calls()
+        self.assertLess(calls.index("-Sw"), calls.index("-Rdd --noconfirm old-node"))
+        self.assertNotIn("aur-only", calls)
+
+
 class ProvidedNameTests(FixtureCase):
     """A listed name answered by a provider (vectorcraft → vectorcraft-bin) is not installed."""
 

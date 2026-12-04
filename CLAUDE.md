@@ -111,7 +111,8 @@ relative to `dotsets/viridjan/` (moved there 2026-10-21).
   `SYSUP_DOTSET_DIR` (empty for `none`), `SYSUP_FEATURES`.
 - **Resolution:** install = packages.toml + profile + local add − local remove
   − declined − skip. Declined ≠ removed. `[paru].remove` (repo) is
-  force-removed (`pacman -Rdd`, conflict swaps); local `x` marks go to
+  force-removed (`pacman -Rdd`, conflict swaps) only after the missing repo installs
+  download (`pacman -Sw`; a failed download keeps them, 2026-12-04: node was lost); local `x` marks go to
   `paru-demote.list`: `pacman -D --asdeps`, then removed only if nothing needs
   them (`-Rns`), else kept with a "still required by" warning. Package swaps
   therefore belong in the repo list. Direct conflicts need no list: `_install_list`
