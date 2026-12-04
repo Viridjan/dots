@@ -357,7 +357,8 @@ Installer pipelines report download failures even when the receiving shell
 exits successfully. Failed cache cleanup is recorded in the recap and does not
 print “caches cleaned”; independent work can continue, with a nonzero final
 status. AUR sources of installed packages are kept; clones of uninstalled ones
-are deleted on every cleanup. `--clean` wipes the whole paru/yay cache.
+are deleted on every cleanup, as is Claude Code's removed-skills folder
+(`~/.claude/skills/.trash`). `--clean` wipes the whole paru/yay cache.
 
 Kernel removal checks which package owns the running kernel image. It refuses
 to remove that package, or to proceed when ownership cannot be determined.
