@@ -54,7 +54,7 @@ No Flatpak: `alacritty` (terminal sandboxing issues), `shelly`.
 - [ ] (Surface done 2026-12-04) Craft Anything is desktop-only since 2026-11-24. Surface/Plancia: `flatpak uninstall ai.storyteller.craft-anything`.
 
 ## CachyOS 2026-11 release (2026-11-27)
-- [ ] Every machine: `sysup --update`, then `sudo chwd -a -f` (cachyos-drm-awaiter replaces early KMS; drops the
+- [ ] (Surface ran 2026-12-04 + reboot; Intel profiles, `kms` still in HOOKS) Every machine: `sysup --update`, then `sudo chwd -a -f` (cachyos-drm-awaiter replaces early KMS; drops the
       `kms` mkinitcpio hook), reboot. Desktop: check the new cachyos-recovery entry in the boot menu.
 - [ ] (Surface done 2026-12-04) One sudo password per run: after an `--update`, `bash -c 'sudo ls /etc/sudoers.d/'` lists no `zz-sysup-run`.
       Fingerprint skip dropped 2026-12-02 (desktop cleaned); Surface/Plancia if present: `sudo rm -f /etc/sudoers.d/sysup-askpass /etc/pam.d/sudo-nofinger`.
