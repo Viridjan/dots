@@ -19,6 +19,15 @@ state="${XDG_RUNTIME_DIR:-/tmp}/claude-open-todos-$sid"
 printf '%s' "$root" >"$state"
 
 open_items() { grep -E '^[[:space:]]*[-*] \[ \]' "$1" 2>/dev/null | sed -E 's/^[[:space:]]*[-*] \[ \] //' | cut -c1-140; }
+# Open items under their "## " section heading (items before the first heading stay top level).
+grouped_items() {
+  awk '/^## /{h=substr($0,4); shown=0; next}
+    /^[[:space:]]*[-*] \[ \]/{
+      sub(/^[[:space:]]*[-*] \[ \] /, "")
+      if (h == "") { print "  - " substr($0,1,140); next }
+      if (!shown) { print "  " h ":"; shown=1 }
+      print "    - " substr($0,1,140) }' "$1" 2>/dev/null
+}
 
 msg=
 if [ "$root" = "$projects" ]; then
@@ -29,7 +38,7 @@ if [ "$root" = "$projects" ]; then
   [ -n "$msg" ] && msg="Open TODOs in ~/Projects:"$'\n'"$msg"
 elif [ -f "$root/TODO.md" ]; then
   items=$(open_items "$root/TODO.md")
-  [ -n "$items" ] && msg="Open TODOs in $(basename "$root") ($(wc -l <<<"$items")):"$'\n'"$(sed 's/^/  - /' <<<"$items")"
+  [ -n "$items" ] && msg="Open TODOs in $(basename "$root") ($(wc -l <<<"$items")):"$'\n'"$(grouped_items "$root/TODO.md")"
 fi
 [ -z "$msg" ] && exit 0
 
