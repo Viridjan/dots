@@ -4,10 +4,16 @@ hostname = "desktop"
 # Default dotfile set (dotsets/<name>/); each machine may pick another.
 dotset = "viridjan"
 # Behaviour switches read by sysup (_has_feature).
-features = ["desktop-services", "cpu-performance", "amd-gpu-tuning", "ollama-model", "windows-vm", "rag-stack", "data-partition"]
+features = ["desktop-services", "cpu-performance", "amd-gpu-tuning", "ollama-model", "windows-vm", "rag-stack", "data-partition", "lts-kernel"]
 
 [paru]
 install = [
+    # Kernels (2026-12-05): LTS boots first (feature lts-kernel, optimize action),
+    # mainline stays as the fallback boot entry. Headers for any dkms module.
+    "linux-cachyos-lts",
+    "linux-cachyos-lts-headers",
+    "linux-cachyos",
+    "linux-cachyos-headers",
     # Desktop-specific packages — AMD RX 6700 XT + i5-13400F tower
 
     # AMD GPU drivers (Wayland — xf86-video-amdgpu not needed)

@@ -761,7 +761,15 @@ Most of these are automated — run `sysup --actions optimize`. It applies steps
 disabling NetworkManager-wait-online, masking lvm2-monitor, the rate-mirrors 2h
 delay, the AMD GPU performance udev rule, and pacman's `VerbosePkgLists` (install and
 upgrade lists as a table, one package per row; paru follows it too). It also comments out CachyOS's `DisableDownloadTimeout`, so a stalled download aborts instead of hanging forever (both also re-checked before every upgrade). Step 7 (EFI cleanup) stays manual
-(EFI needs review); step 8 (autologin) is a DMS setting. Output mode/VRR is set in `dotsets/viridjan/desktop/.config/niri/cfg/display.kdl`
+(EFI needs review); step 8 (autologin) is a DMS setting.
+
+**LTS kernel (2026-12-05).** Profiles with feature `lts-kernel` (desktop, plancia) list
+`linux-cachyos-lts` and mainline `linux-cachyos` (+ headers); the optimize action moves `*lts`
+to the front of `BOOT_ORDER` in `/etc/default/limine` and runs `limine-update`, so LTS boots
+by default and mainline stays the next entry (rollback: pick it in the boot menu). On Plancia
+the NVIDIA module must exist for both kernels (`sudo chwd -a -f`). The Surface boots GRUB:
+`vjsurface` installs and boots `linux-surface-lts` when the linux-surface repo ships it,
+otherwise `linux-surface` (generic LTS kernels lack the touch/pen patches). Output mode/VRR is set in `dotsets/viridjan/desktop/.config/niri/cfg/display.kdl`
 (`mode "3440x1440@165"`, VRR omitted entirely = off), which is the **only**
 `output` block in the config tree — DankMaterialShell's auto-detected
 `dms/outputs.kdl` is deliberately **not** included. Include order does not

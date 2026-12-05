@@ -2574,7 +2574,43 @@ optimize_system() {
     # 7. Lynis hardening: sysctl, unused protocols, core dumps (also before every upgrade).
     _system_hardening
 
+    # 8. LTS kernel boots first (limine machines with feature lts-kernel).
+    _limine_lts_default
+
     return 0
+}
+
+# Feature lts-kernel (2026-12-05): linux-cachyos-lts is the default limine entry,
+# mainline stays next as the fallback. limine-entry-tool picks the first
+# BOOT_ORDER pattern that matches; limine-update rewrites /boot/limine.conf.
+# The Surface boots GRUB (no /etc/default/limine): vjsurface handles it.
+_LIMINE_DEFAULT=${SYSUP_LIMINE_DEFAULT:-/etc/default/limine}
+_limine_lts_default() {
+    _has_feature lts-kernel || return 0
+    [[ -f "$_LIMINE_DEFAULT" ]] || return 0
+    if ! pacman -Q linux-cachyos-lts &>/dev/null; then
+        warn "lts-kernel: linux-cachyos-lts not installed — run: sysup --actions install"
+        return 0
+    fi
+    local cur p want="*lts" parts=()
+    cur=$(sed -nE 's/^BOOT_ORDER="(.*)"/\1/p' "$_LIMINE_DEFAULT" | tail -n 1)
+    IFS=',' read -ra parts <<< "${cur:-*, *fallback, Snapshots}"
+    for p in "${parts[@]}"; do
+        p=${p// /}
+        [[ -n "$p" && "$p" != "*lts" ]] && want+=", $p"
+    done
+    if [[ "$cur" == "$want" ]]; then
+        ok "limine: LTS kernel boots first"
+        return 0
+    fi
+    if grep -q '^BOOT_ORDER=' "$_LIMINE_DEFAULT"; then
+        sudo sed -i "s|^BOOT_ORDER=.*|BOOT_ORDER=\"$want\"|" "$_LIMINE_DEFAULT"
+    else
+        printf 'BOOT_ORDER="%s"\n' "$want" | sudo tee -a "$_LIMINE_DEFAULT" >/dev/null
+    fi && sudo limine-update \
+        && ok "limine: BOOT_ORDER=\"$want\" (LTS default; reboot to use it)" \
+        || { warn "limine: could not make the LTS kernel the default — check BOOT_ORDER in $_LIMINE_DEFAULT, then: sudo limine-update"
+             _record limine-lts fail "BOOT_ORDER/limine-update failed"; }
 }
 
 # ─── DMS config import/export ───────────────────────────

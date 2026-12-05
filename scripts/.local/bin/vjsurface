@@ -5,8 +5,9 @@
 #
 #   1. pacman repos    pacman.conf / mirrorlists lost repos or servers versus
 #                      their .bak (a pacnew 'o' overwrite) → restore the .bak
-#   2. kernel          linux-surface (+ headers, iptsd) installed
-#   3. boot            GRUB_TOP_LEVEL points at linux-surface; grub.cfg
+#   2. kernel          linux-surface (+ headers, iptsd) installed; linux-surface-lts
+#                      instead when the repo ships it
+#   3. boot            GRUB_TOP_LEVEL points at that kernel; grub.cfg
 #                      regenerated only when that changed or lacks the kernel
 #   4. touch           on the surface kernel: an iptsd@ unit is running
 #   5. refold          dotfile dirs that stow split into real directories
@@ -58,6 +59,9 @@ if ! sudo -n true 2>/dev/null; then
     if [[ -t 0 ]]; then sudo -v || SUDO=false; else SUDO=false; fi
 fi
 $SUDO || warn "no sudo — steps that change /etc or /boot are only checked"
+# LTS kernel by default (2026-12-05), but only a Surface-patched one: touch and pen need it.
+KPKG=linux-surface
+pacman -Si linux-surface-lts &>/dev/null && KPKG=linux-surface-lts
 as_root() { $SUDO && sudo "$@"; }
 
 # ── 1. pacman repos ──────────────────────────────────────────────────────────
@@ -91,13 +95,13 @@ step_pacman() {
 
 # ── 2. kernel packages ───────────────────────────────────────────────────────
 step_kernel() {
-    step "linux-surface packages"
+    step "$KPKG packages"
     local p missing=()
-    for p in linux-surface linux-surface-headers iptsd; do
+    for p in "$KPKG" "$KPKG-headers" iptsd; do
         pacman -Q "$p" &>/dev/null || missing+=("$p")
     done
     if ((${#missing[@]} == 0)); then
-        ok "linux-surface, headers and iptsd installed"
+        ok "$KPKG, headers and iptsd installed"
     elif as_root pacman -S --needed --noconfirm "${missing[@]}"; then
         ok "installed: ${missing[*]}"
     else
@@ -107,19 +111,19 @@ step_kernel() {
 
 # ── 3. boot entry ────────────────────────────────────────────────────────────
 step_boot() {
-    step "GRUB boots linux-surface"
-    local want="GRUB_TOP_LEVEL='$BOOT/vmlinuz-linux-surface'" regen=false
+    step "GRUB boots $KPKG"
+    local want="GRUB_TOP_LEVEL='$BOOT/vmlinuz-$KPKG'" regen=false
     if [[ ! -f "$GRUB_FILE" ]]; then
-        warn "no $GRUB_FILE — not a GRUB system; make linux-surface the default boot entry by hand"
+        warn "no $GRUB_FILE — not a GRUB system; make $KPKG the default boot entry by hand"
         return
     fi
-    if [[ ! -f "$BOOT/vmlinuz-linux-surface" ]]; then
-        warn "$BOOT/vmlinuz-linux-surface missing — install linux-surface first"
+    if [[ ! -f "$BOOT/vmlinuz-$KPKG" ]]; then
+        warn "$BOOT/vmlinuz-$KPKG missing — install $KPKG first"
         return
     fi
     # CachyOS pins GRUB_TOP_LEVEL to linux-cachyos, so that boots first.
     if grep -qx "$want" "$GRUB_FILE"; then
-        ok "GRUB_TOP_LEVEL already linux-surface"
+        ok "GRUB_TOP_LEVEL already $KPKG"
     else
         if grep -q '^GRUB_TOP_LEVEL=' "$GRUB_FILE"; then
             as_root sed -i.vjsurface-"$TS" "s|^GRUB_TOP_LEVEL=.*|$want|" "$GRUB_FILE"
@@ -135,7 +139,7 @@ step_boot() {
         fi
     fi
     # grub.cfg is root-only; reading it needs sudo too.
-    if ! $regen && $SUDO && ! sudo grep -q 'vmlinuz-linux-surface' "$GRUB_CFG" 2>/dev/null; then
+    if ! $regen && $SUDO && ! sudo grep -q "vmlinuz-$KPKG" "$GRUB_CFG" 2>/dev/null; then
         regen=true
     fi
     if $regen; then
@@ -145,7 +149,7 @@ step_boot() {
             warn "grub-mkconfig failed — run: sudo grub-mkconfig -o $GRUB_CFG"
         fi
     elif $SUDO; then
-        ok "$GRUB_CFG lists linux-surface"
+        ok "$GRUB_CFG lists $KPKG"
     else
         note "$GRUB_CFG not checked (root-only file, no sudo)"
     fi

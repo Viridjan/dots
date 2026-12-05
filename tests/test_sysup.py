@@ -1683,6 +1683,55 @@ class QbittorrentSavePathTests(FixtureCase):
         self.assertEqual(self.conf.read_text(), self.CONF)
 
 
+class LimineLtsDefaultTests(FixtureCase):
+    """Feature lts-kernel: linux-cachyos-lts moves to the front of limine's BOOT_ORDER."""
+
+    def setUp(self):
+        super().setUp()
+        self.conf = self.root / "limine"
+        self.mock("sudo", 'printf "%s\\n" "sudo $*" >> "$CALLS"; [ "$1" = limine-update ] && exit 0; "$@"')
+        self.mock("pacman", "exit 0")
+
+    def run_it(self, features="lts-kernel"):
+        self.env["SYSUP_LIMINE_DEFAULT"] = str(self.conf)  # read when sysup is sourced
+        r = self.shell(f'SYSUP_FEATURES="{features}"; _limine_lts_default\n'
+                       'printf "%s\\n" "${_RESULT_STATES[@]}"')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return r.stdout
+
+    def calls(self):
+        p = self.root / "calls"
+        return p.read_text() if p.exists() else ""
+
+    def test_lts_moved_first_then_idempotent(self):
+        self.conf.write_text('ESP_PATH="/boot"\nBOOT_ORDER="*, *lts, *fallback, Snapshots"\n')
+        self.run_it()
+        self.assertEqual(self.conf.read_text(), 'ESP_PATH="/boot"\nBOOT_ORDER="*lts, *, *fallback, Snapshots"\n')
+        self.assertIn("sudo limine-update", self.calls())
+        (self.root / "calls").unlink()
+        self.assertIn("LTS kernel boots first", self.run_it())
+        self.assertEqual(self.calls(), "")
+
+    def test_missing_boot_order_appended(self):
+        self.conf.write_text('ESP_PATH="/boot"\n')
+        self.run_it()
+        self.assertIn('BOOT_ORDER="*lts, *, *fallback, Snapshots"\n', self.conf.read_text())
+
+    def test_untouched_without_feature_or_lts_package(self):
+        orig = 'BOOT_ORDER="*, *lts"\n'
+        self.conf.write_text(orig)
+        self.run_it(features="")
+        self.mock("pacman", "exit 1")
+        self.assertIn("not installed", self.run_it())
+        self.assertEqual(self.conf.read_text(), orig)
+        self.assertNotIn("limine-update", self.calls())
+
+    def test_failed_update_recorded(self):
+        self.conf.write_text('BOOT_ORDER="*, *lts"\n')
+        self.mock("sudo", '[ "$1" = limine-update ] && exit 1; "$@"')
+        self.assertIn("fail", self.run_it())
+
+
 class GameLauncherRemovalTests(FixtureCase):
     """steam-launchers removes Steam game launchers, nothing else."""
 

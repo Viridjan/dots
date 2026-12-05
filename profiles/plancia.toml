@@ -6,10 +6,16 @@ dotset = "viridjan"
 # Behaviour switches read by sysup (_has_feature). No amd-gpu-tuning (AMD is
 # only the iGPU) and no ollama-model (the desktop's ollama-rocm doesn't fit NVIDIA).
 # nvidia: enables the one-time "nvidia-niri" action (niri VRAM fix), unticked by default.
-features = ["desktop-services", "cpu-performance", "nvidia"]
+features = ["desktop-services", "cpu-performance", "nvidia", "lts-kernel"]
 
 [paru]
 install = [
+    # Kernels (2026-12-05): LTS boots first (feature lts-kernel, optimize action),
+    # mainline stays as the fallback boot entry. Headers for any dkms module.
+    "linux-cachyos-lts",
+    "linux-cachyos-lts-headers",
+    "linux-cachyos",
+    "linux-cachyos-headers",
     # NVIDIA userspace. The driver/kernel module comes from CachyOS chwd at
     # install time; listing another flavour here could conflict with it.
     "nvidia-utils",

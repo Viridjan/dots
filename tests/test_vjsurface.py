@@ -27,7 +27,7 @@ class VjsurfaceTests(unittest.TestCase):
         self.calls = self.root / "calls"
         self.mock("sudo", '[ "$1" = -n ] || [ "$1" = -v ] && exit 0\necho "sudo $*" >> "$CALLS"; "$@"')
         self.mock("pgrep", "exit 1")
-        self.mock("pacman", "exit 0")
+        self.mock("pacman", '[ "$1" = -Si ] && exit 1\nexit 0')  # no linux-surface-lts in the repo
         self.mock("grub-mkconfig", 'echo "grub-mkconfig $*" >> "$CALLS"')
         self.mock("uname", "echo 7.2.11-arch1-1-surface")
         self.mock("systemctl", "echo 'iptsd@dev-hidraw3.service loaded active running iptsd'")
@@ -100,6 +100,14 @@ class VjsurfaceTests(unittest.TestCase):
         out = self.run_it()
         self.assertIn("already linux-surface", out)
         self.assertNotIn("grub-mkconfig", self.calls_text())
+
+    def test_prefers_lts_surface_kernel_when_repo_has_it(self):
+        self.mock("pacman", '[ "$1" = -Q ] && [ "$2" = linux-surface-lts ] && exit 1\nexit 0')
+        (self.boot / "vmlinuz-linux-surface-lts").write_text("k")
+        out = self.run_it()
+        self.assertIn("sudo pacman -S --needed --noconfirm linux-surface-lts", self.calls_text())
+        self.assertIn(f"GRUB_TOP_LEVEL='{self.boot}/vmlinuz-linux-surface-lts'", self.grub.read_text())
+        self.assertIn("GRUB boots linux-surface-lts", out)
 
     def test_pacman_conf_restored_from_bak(self):
         good = self.conf.read_text()
