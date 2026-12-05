@@ -9,4 +9,4 @@ User decided 2026-12-05: linux-cachyos-lts is the default kernel on every machin
 
 **Why:** user wants the long-term kernel; rollback via boot menu.
 
-**How to apply:** feature `lts-kernel` (desktop, plancia) + `_limine_lts_default` in optimize; vjsurface picks the Surface kernel. Open: Plancia NVIDIA module flavour (precompiled needs `linux-cachyos-lts-nvidia-open`), Surface lts availability — TODO.md checklist. See [[device-missing-after-kernel-upgrade]].
+**How to apply:** feature `lts-kernel` (desktop, plancia) + `_limine_lts_default` in optimize; vjsurface picks the Surface kernel. Open: Plancia NVIDIA module flavour (precompiled needs `linux-cachyos-lts-nvidia-open`), Surface: no linux-surface-lts in the repo on 2026-12-05, stays mainline linux-surface. See [[device-missing-after-kernel-upgrade]].

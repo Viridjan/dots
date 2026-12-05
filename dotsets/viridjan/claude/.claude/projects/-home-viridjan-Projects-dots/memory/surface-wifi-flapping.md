@@ -11,7 +11,7 @@ metadata:
 passed in an up window and pacman/flatpak/git then failed on DNS.
 
 Live test: `iw dev wlan0 set power_save off`; after reboot on `vj-wifi`: power save off, 0 drops
-in 22 min — guest AP not retested yet. Proposed persistent fix (not applied, user not yet answered):
+in 22 min — guest AP not retested yet. Applied by the user by 2026-12-05 (connection shows powersave `disable`):
 `nmcli connection modify "GUEST-Effe.Di. srl" 802-11-wireless.powersave 2`.
 
 **Why:** sysup warnings "failed to synchronize all databases / Flathub / git pull" on the Surface

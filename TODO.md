@@ -6,7 +6,7 @@
       Plancia: first `pacman -Qq | grep nvidia` (precompiled `linux-cachyos-nvidia-open` needs a
       `linux-cachyos-lts-nvidia-open` twin in profiles/plancia.toml; `nvidia-open-dkms` needs only headers),
       then `sysup --update`, `sysup --actions optimize`, `sudo chwd -a -f`, reboot, `uname -r` + `nvidia-smi`.
-      Surface: `pacman -Ss linux-surface` (is there an `-lts`?), `vjsurface`, reboot, `uname -r`, touch + pen.
+      Surface: no `linux-surface-lts` in the repo (checked 2026-12-05), stays on `linux-surface`; vjsurface switches by itself if it appears.
 - [ ] Desktop: GPU (RX 6700 XT, behind riser) links at PCIe 4.0 x8, not x16 (2026-11-29). BIOS PCIE1 back to x16
       (root port `max_link_width` = 16), card still trains x8. Power off, unplug, reseat both riser ends; if still 8,
       test the card straight in the slot (16 there = riser fault). Check:
@@ -56,7 +56,7 @@ No Flatpak: `alacritty` (terminal sandboxing issues), `shelly`.
 - [ ] (Surface done 2026-12-04) Craft Anything is desktop-only since 2026-11-24. Surface/Plancia: `flatpak uninstall ai.storyteller.craft-anything`.
 
 ## CachyOS 2026-11 release (2026-11-27)
-- [ ] (Surface ran 2026-12-04 + reboot; Intel profiles, `kms` still in HOOKS) Every machine: `sysup --update`, then `sudo chwd -a -f` (cachyos-drm-awaiter replaces early KMS; drops the
+- [ ] (Surface done 2026-12-04: Intel keeps `kms`, chwd drops it only in NVIDIA profiles) Every machine: `sysup --update`, then `sudo chwd -a -f` (cachyos-drm-awaiter replaces early KMS; drops the
       `kms` mkinitcpio hook), reboot. Desktop: check the new cachyos-recovery entry in the boot menu.
 - [ ] (Surface done 2026-12-04) One sudo password per run: after an `--update`, `bash -c 'sudo ls /etc/sudoers.d/'` lists no `zz-sysup-run`.
       Fingerprint skip dropped 2026-12-02 (desktop cleaned); Surface/Plancia if present: `sudo rm -f /etc/sudoers.d/sysup-askpass /etc/pam.d/sudo-nofinger`.

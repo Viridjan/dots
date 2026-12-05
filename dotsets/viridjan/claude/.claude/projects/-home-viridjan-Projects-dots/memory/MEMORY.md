@@ -55,5 +55,5 @@
 - [report only changes](feedback-sync-report.md) — every report/sync: only what changed + push; never skipped steps or unchanged things
 - [Surface references](surface-references.md) — linux-surface/linux-surface + jonpetersathan/linux-cachyos-surface upstreams
 - [sysup warning logs](feedback-sysup-warning-logs.md) — pasted sysup warnings → cause + proposed fix + ask to implement
-- [Surface Wi-Fi flapping](surface-wifi-flapping.md) — guest AP drops ~17 s (iwlwifi power save); DNS failures in sysup recap; per-connection powersave=2 proposed
-- [LTS kernel](lts-kernel.md) — 2026-12-05 LTS default everywhere, mainline fallback; Plancia nvidia flavour + Surface lts pending
+- [Surface Wi-Fi flapping](surface-wifi-flapping.md) — guest AP drops ~17 s (iwlwifi power save); DNS failures in sysup recap; per-connection powersave=2 applied
+- [LTS kernel](lts-kernel.md) — 2026-12-05 LTS default everywhere, mainline fallback; Plancia nvidia flavour pending; no Surface lts
