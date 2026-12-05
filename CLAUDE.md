@@ -477,7 +477,7 @@ the command in the repo at lowest priority when HEAD differs from
 (neither pulled nor built); a failed pull/build records `build:<name>` and
 doesn't stamp. Software built from a git repo (dux-player) goes here, not `.install-scripts.list`.
 
-`TODO.md` — pending work tracked in the repo (manual-confirm checklists for other-machine work, pending package migrations).
+`TODO.md` — pending work tracked in the repo (manual-confirm checklists for other-machine work, pending package migrations); `claude/.claude/open-todos.sh` (SessionStart hook) lists open `- [ ]` items grouped by `## ` section — put machine-specific items under a machine heading).
 
 Package install priority: **pacman > flatpak > paru**. If a package is available in official Arch/CachyOS repos, prefer pacman. Flatpak over AUR when both exist. AUR only as last resort. Within AUR, `-bin` is fine (it updates through paru like
 any AUR package; source builds only cost build time). Swapping an installed
