@@ -399,8 +399,8 @@ _send_report() {
         echo; echo "== Last 200 log lines"; tail -n 200 "${LOG_FILE:-/dev/null}" 2>/dev/null
     } 2>/dev/null | _redact > "$body"
     if curl -fsS --max-time 20 -T "$body" \
-        -H "Title: sysup failed on $host: ${fails[*]:-exit $rc}" -H "Tags: warning" \
-        -H "Filename: sysup-$host-$(date +%F-%H%M).txt" \
+        -H "Title: sysup failed on ${SYSUP_PROFILE:-$host}: ${fails[*]:-exit $rc}" -H "Tags: warning" \
+        -H "Filename: sysup-${SYSUP_PROFILE:-$host}-$(date +%F-%H%M).txt" \
         -H "Message: ${#fails[@]} failed, ${#WARNINGS[@]} warnings (profile ${SYSUP_PROFILE:-?})" \
         "$url" >/dev/null 2>&1; then
         { printf 'sysup: failure report sent (%s)\n' "$url" >/dev/tty; } 2>/dev/null || true

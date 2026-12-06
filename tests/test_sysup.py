@@ -2460,7 +2460,7 @@ class FailureReportTests(FixtureCase):
         args = Path(self.env["CALLS"] + ".args").read_text()
         body = Path(self.env["CALLS"] + ".body").read_text()
         self.assertIn("https://ntfy.sh/topic", args)
-        self.assertIn("pkg-x", args)                              # title names the failed step
+        self.assertIn("Title: sysup failed on desktop: pkg-x", args)   # profile + failed step
         self.assertIn("pkg-x: build of <user>-thing failed", body)
         self.assertIn("warn one", body)
         self.assertIn("building in ~/Projects/x", body)            # home path masked

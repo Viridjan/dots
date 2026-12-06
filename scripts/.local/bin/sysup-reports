@@ -19,7 +19,9 @@ save() {   # one ntfy JSON event on stdin
     file="$dir/$(date -d "@$t" +%F-%H%M%S)-${id}.txt"
     { echo "$title"; echo "$msg"; echo; [ -n "$att" ] && curl -fsS --max-time 30 "$att"; } > "$file"
     printf '%s\n' "$id" > "$dir/.last"
-    notify-send -a sysup -u critical "$title" "$msg — $file" 2>/dev/null || true
+    # Click (default action) or "Open report" opens the file; waits in the background.
+    ( [ -n "$(notify-send -a sysup -u critical -w -A default=Open -A open="Open report" \
+          "$title" "$msg" 2>/dev/null)" ] && xdg-open "$file" ) >/dev/null 2>&1 &
     echo "saved $file"
 }
 
