@@ -154,10 +154,10 @@ overview {
 
 workspace "social"
 workspace "media"
-// games: games open here (rules below + gamescope-media);
+// main (index 3, named "games" until 2026-12-06): games open here (rules below + gamescope-media);
 // their launchers and Spotify stay on media.
-workspace "games"
 workspace "main"
+workspace "extra"
 
 environment {
     XDG_CURRENT_DESKTOP "niri"
@@ -282,11 +282,11 @@ window-rule {
     match app-id=r#"^brave-"#
     default-column-width { proportion 0.5; }
 }
-// Brave autostarted at login (desktop cfg/autostart-machine.kdl) opens on games;
+// Brave autostarted at login (desktop cfg/autostart-machine.kdl) opens on main;
 // at-startup = only during niri's first 60 s, later Brave windows open as usual.
 window-rule {
     match app-id=r#"^brave-"# at-startup=true
-    open-on-workspace "games"
+    open-on-workspace "main"
 }
 window-rule {
     match app-id="vesktop"
@@ -324,7 +324,7 @@ window-rule {
 window-rule {
     match app-id=r#"^steam$"#
     match app-id=r#"^com\.usebottles\.bottles$"#
-    // Quiver Launcher; apps it starts go to games via quiver-games (autostart-machine)
+    // Quiver Launcher; apps it starts go to main via quiver-games (autostart-machine)
     match app-id=r#"^(QuiverLauncher\.Desktop|quiver-launcher)$"#
     open-on-workspace "media"
     open-focused false
@@ -336,7 +336,7 @@ window-rule {
     match app-id=r#"(?i)\.exe$"#
     // start-battlenet (umu): launcher and its games share this app-id; the launcher goes back to media below
     match app-id=r#"^steam_app_battlenet$"#
-    open-on-workspace "games"
+    open-on-workspace "main"
     open-focused false
 }
 // Battle.net is a launcher (also an .exe): back to media. Must stay after the games rule.

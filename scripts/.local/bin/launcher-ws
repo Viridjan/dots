@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Apps started from the DMS launcher (Mod+Space) open on the workspace where
 # Mod+Space was pressed, even if you switched away while they loaded. Apps with
-# an open-on-workspace rule (social/media/games) keep their own workspace.
+# an open-on-workspace rule (social/media/main) keep their own workspace.
 # Opened that way (launcher or a shortcut), a terminal or browser also takes focus;
 # everything else, and anything opened by scripts, follows niri's open-focused false.
 # So does a terminal/browser window opened from a focused window of the same app (Ctrl+N).

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Moves every window started by Quiver Launcher to the "games" workspace,
+# Moves every window started by Quiver Launcher to the "main" workspace (index 3),
 # unfocused. Window rules can't: niri matches app-id/title, not the parent
 # process, and each app Quiver launches has its own app-id. Started from the
 # desktop's autostart-machine.kdl; runs for the whole session.
@@ -36,7 +36,7 @@ niri msg --json event-stream |
     [[ "$app" == QuiverLauncher.Desktop || "$app" == quiver-launcher ]] && continue   # the launcher itself (v3, v4 ids): media (window rule)
     for p in $(_pids "$pid" "$app"); do
         if _from_quiver "$p"; then
-            niri msg action move-window-to-workspace --window-id "$id" --focus false games
+            niri msg action move-window-to-workspace --window-id "$id" --focus false main
             break
         fi
     done
