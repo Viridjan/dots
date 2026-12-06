@@ -22,7 +22,6 @@
 - [package preferences](dots-package-preferences.md) — -bin AUR fine (source rule was update misconception, dropped 2026-10-25); no third-party repos; swap via [paru].remove; give `! paru` cmds
 - [sysup rename](sysup-rename.md) — 2026-11-08 vjupdate→sysup, vj deleted; Surface/Plancia runbook pending (vj-tui-rewrite.md is history)
 - [vjupdate 2026-10-27 cleanup](vjupdate-2026-10-27-cleanup.md) — bash menu gone (vjupdate → vj), AUDIT_CHECKS, weekly check timer, last-check in vj
-- [graphify on dots](graphify-dots-ids.md) — AST id format vs subagent ids; ignore list; incremental runs
 - [Battle.net under Wine](battlenet-wine.md) — ~/Games/battlenet via start-battlenet (umu+GE-Proton); stale prefix sessions → wineserver -k
 - [ollama limits](ollama-limits.md) — desktop only, no Ollama on Surface; qwen3.5 only, DeepSeek removed 2026-10-30; qwen VRAM-capped num_gpu 26 (no prompt; user flip-flopped on speed, ask before changing); CPU/RAM soft caps
 - [claude-auto-retry](claude-auto-retry.md) — fish `claude` wrapper + tmux + StopFailure hook; npm 0.7.3 since npm 12 blocks git/tarball
@@ -57,3 +56,4 @@
 - [sysup warning logs](feedback-sysup-warning-logs.md) — pasted sysup warnings → cause + proposed fix + ask to implement
 - [Surface Wi-Fi flapping](surface-wifi-flapping.md) — guest AP drops ~17 s (iwlwifi power save); DNS failures in sysup recap; per-connection powersave=2 applied
 - [LTS kernel](lts-kernel.md) — 2026-12-05 LTS default everywhere, mainline fallback; Plancia nvidia flavour pending; no Surface lts
+- [graphify removed](graphify-removed.md) — 2026-12-06 graphify-out/ deleted (stale 314 commits); /graphify only on demand, no tracked graph

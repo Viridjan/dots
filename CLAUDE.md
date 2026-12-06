@@ -93,7 +93,6 @@ dots/
   .github/        ← CI: unittest suite + shellcheck on push
   tests/          ← NOT a stow package — sysup, sysup.py, backup, vjsurface unittest suites (mocked system commands)
   docs/superpowers/ ← specs and plans
-  graphify-out/   ← NOT a stow package — tracked /graphify knowledge graph; corpus filter in .graphifyignore
 ```
 
 Paths like `niri/.config/niri/…`, `desktop/…`, `claude/…` further down are
