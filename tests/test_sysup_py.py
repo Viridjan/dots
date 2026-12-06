@@ -191,6 +191,18 @@ class ResolveTests(Tmp):
         S.write_plan(self.repo, self.cfg, out)
         self.assertEqual(env(), "[]")
 
+    def test_profiles_rows_mark_saved_or_hostname_default(self):
+        rows = self.cli("profiles").stdout.splitlines()
+        self.assertEqual(rows, ["desktop\tTower\t*", "surface\tTablet\t"])   # HOSTNAME=desktop
+        self.cfg_path.parent.mkdir(parents=True, exist_ok=True)
+        self.cfg_path.write_text('profile = "surface"\n')
+        self.assertEqual(self.cli("profiles").stdout.splitlines()[1], "surface\tTablet\t*")
+
+    def test_first_run_state(self):
+        self.assertEqual(self.cli("first-run").stdout.strip(), "pending")
+        self.assertEqual(self.cli("first-run", "done").stdout.strip(), "done")
+        self.assertEqual(self.cli("first-run").stdout.strip(), "done")
+
     def test_feature_command_toggles_local_features(self):
         self.assertEqual(self.cli("feature", "kde", "on").returncode, 0)
         self.assertEqual(S.load_local(self.cfg_path)["features"], ["kde"])

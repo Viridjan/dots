@@ -17,12 +17,13 @@ Profiles: **desktop** (tower, RX 6700 XT), **surface** (Surface Pro 9), **planci
 curl -fsSL https://raw.githubusercontent.com/Viridjan/dots/main/install.sh | bash
 ```
 
-[`install.sh`](install.sh) clones this repo over HTTPS to `~/Projects/dots` (or pulls it), asks
-which machine this is (numbered list of `profiles/`; Enter takes the one matching the hostname),
-then runs `sysup --first-run`: sources, then install (orphans removed and the system upgraded
-before anything new is installed — every `sysup` upgrade does this), links, DMS, services, and
-every one-time action not done yet. It installs git/python itself only if missing (with a full
-upgrade, never a partial one). It also asks once whether to add KDE Plasma (below). Safe to re-run.
+[`install.sh`](install.sh) clones this repo over HTTPS to `~/Projects/dots` (or pulls it) and
+runs the first run: `sysup` asks which machine this is (numbered list of `profiles/`; Enter takes
+the one matching the hostname) and whether to add KDE Plasma, then does sources, install (orphans
+removed and the system upgraded before anything new is installed — every `sysup` upgrade does
+this), links, DMS, services, and every one-time action not done yet. Until it has run once, plain
+`sysup` starts it too; afterwards `sysup` opens the menu. install.sh installs git/python itself
+only if missing (with a full upgrade, never a partial one). Safe to re-run.
 
 ### When it's done
 
@@ -38,8 +39,7 @@ upgrade, never a partial one). It also asks once whether to add KDE Plasma (belo
 
 ```bash
 git clone https://github.com/Viridjan/dots.git ~/Projects/dots
-bash ~/Projects/dots/scripts/.local/bin/sysup --profile desktop   # or plancia, surface
-bash ~/Projects/dots/scripts/.local/bin/sysup --first-run
+bash ~/Projects/dots/scripts/.local/bin/sysup --first-run   # asks the profile, then sets up
 ```
 
 KDE Plasma can be added next to niri (`sysup --feature kde on`, experimental): see

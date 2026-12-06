@@ -15,7 +15,7 @@ does everything; its TOML side is one stdlib helper,
 
 ```bash
 sysup --update / --check / --status / --help
-sysup --first-run                                               # menu's first run; install.sh (repo root, `curl … | bash`, prompts on /dev/tty) ends with it
+sysup --first-run                                               # new-machine setup (profile + KDE questions, then the run); install.sh ends with it
 sysup --feature kde on|off                                      # local optional feature (packages.toml [feature.<name>] package sets)
 python3 -B scripts/.local/lib/sysup/sysup.py plan /tmp/plan      # write the run plan sysup reads
 sysup --actions sources,install                                   # run exactly these action IDs
@@ -726,7 +726,12 @@ Stop Windows VM: `cd ~/Projects/dots/windows && docker compose down`
   main screen update / first run / check / actions / repos / `[x] adopt` `[ ] clean` / profile (q or Esc quits;
   no search line: `_MENU_FZF` = `--no-input --bind=q:abort`, 2026-11-25);
   first run (`_first_run_ids`) = `--actions sources,install,stow-symlinks,dms-import,services`
-  + every one-time action whose `[once]` state is "never run" (feature-gated);
+  + every one-time action whose `[once]` state is "never run" (feature-gated). 2026-12-06: `--first-run`
+  starts with `_first_run_setup` (numbered profile picker from `sysup.py profiles`, KDE y/N → `sysup.py
+  feature`; moved here from install.sh) and ends by stamping local `first_run` (`sysup.py first-run done`,
+  also after failures). While `_first_run_pending` (no stamp; an existing `sysup.log` = old machine →
+  stamped silently), bare `sysup` in a terminal runs it instead of the menu; the menu shows the
+  first-run row only while pending;
   repos (`_menu_repos`, 2026-11-26) = `sysup.py repos`: projects.toml entries + the `github`
   account's non-archived repos (`gh repo list`), current `[select] repos` pre-marked (fzf `load:pos(N)+toggle`;
   no selection = all of projects.toml + already-cloned account repos); Save → `sysup.py select-repos`

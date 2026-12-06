@@ -1150,10 +1150,30 @@ class ReviewFollowupTests(FixtureCase):
         r = self.shell(self.MENU_PY + '_menu_run() { return 3; }\n_menu || echo "RC=$?"')
         self.assertIn("RC=3", r.stdout, r.stderr)
 
-    def test_menu_first_run_adds_never_run_once_actions(self):
+    def test_first_run_ids_add_never_run_once_actions(self):
         # fish is "never run" in MENU_PY; sources has no state
-        calls = self.menu("first ESC")
-        self.assertEqual(calls[1:], ["run --actions sources,install,stow-symlinks,dms-import,services,fish"])
+        r = self.shell(self.MENU_PY + '_first_run_ids')
+        self.assertEqual(r.stdout.strip(), "sources,install,stow-symlinks,dms-import,services,fish")
+
+    def test_menu_offers_first_run_only_while_pending(self):
+        pending = self.MENU_PY.replace('_py() { [ "$1" = menu ] || return 1',
+                                       '_py() { [ "$1" = first-run ] && { echo pending; return 0; }; [ "$1" = menu ] || return 1')
+        self._menu_fzf()
+        self.env.update(KEYS="first")
+        r = self.shell(pending + '_menu')
+        self.assertIn("run --first-run", Path(self.env["CALLS"]).read_text(), r.stderr)
+        Path(self.env["CALLS"]).unlink(); Path(self.env["CALLS"] + ".n").unlink()
+        r = self.shell(self.MENU_PY + '_menu')   # done (or unknown): no first-run row to pick
+        self.assertNotIn("run --first-run", Path(self.env["CALLS"]).read_text())
+
+    def test_existing_machine_counts_as_first_run_done(self):
+        self.env["SYSUP_CONFIG"] = str(self.root / "cfg.toml")
+        r = self.shell('_first_run_pending && echo PENDING || echo NOT')
+        self.assertIn("PENDING", r.stdout, r.stderr)                 # fresh: no log yet
+        log = self.home / ".state/dots/sysup.log"; log.parent.mkdir(parents=True); log.write_text("old run\n")
+        r = self.shell('_first_run_pending && echo PENDING || echo NOT')
+        self.assertIn("NOT", r.stdout, r.stderr)
+        self.assertIn("first_run", (self.root / "cfg.toml").read_text())  # recorded, never asked again
 
     def test_menu_options_toggle_and_pass_through(self):
         # on the main screen: adopt on, clean on, adopt off again, update
@@ -1169,7 +1189,7 @@ class ReviewFollowupTests(FixtureCase):
         r = self.shell(py + '_menu\necho MENU_RETURNED')
         self.assertIn("MENU_RETURNED", r.stdout, r.stderr)
         calls = Path(self.env["CALLS"]).read_text().splitlines()
-        self.assertEqual([c for c in calls if not c.startswith("fzf ")],
+        self.assertEqual([c for c in calls if not c.startswith(("fzf ", "py first-run"))],
                          ["py repos", "py select-repos Me/new dots --seen dots Me/new", "run --actions repos"])
         fzf = next(c for c in calls if "--multi" in c)
         self.assertIn("load:pos(3)+toggle+first", fzf)  # RUN, header, dots (pre-marked)
@@ -1179,7 +1199,8 @@ class ReviewFollowupTests(FixtureCase):
         self.env.update(KEYS="repos ESC", PICK="ESC")
         py = '_py() { printf "py %s\\n" "$*" >> "$CALLS"; }\n_menu_run() { echo RUN >> "$CALLS"; }\n'
         self.shell(py + '_menu')
-        calls = [c for c in Path(self.env["CALLS"]).read_text().splitlines() if not c.startswith("fzf ")]
+        calls = [c for c in Path(self.env["CALLS"]).read_text().splitlines()
+                 if not c.startswith(("fzf ", "py first-run"))]   # main screen asks first-run state
         self.assertEqual(calls, ["py repos"])
 
     def test_menu_escape_goes_back_or_quits(self):

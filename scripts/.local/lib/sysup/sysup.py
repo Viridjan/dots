@@ -9,6 +9,8 @@ Commands:
   choose PROFILE [DOTSET]             set this machine's profile (and dotfile set)
   feature NAME on|off                 turn an optional feature on/off for this machine (e.g. kde)
   report-url                          where failure reports go (empty = off)
+  profiles                            profile picker rows (TSV: name description default-mark)
+  first-run [done]                    print done/pending; `done` records today
   status                              profile, features, one-time actions, last check
   menu ID...                          menu rows (TSV: id group label state description)
   once-done ID...                     stamp one-time actions done today
@@ -49,6 +51,7 @@ DEFAULTS = {
     "ignored": {"paru": [], "flatpak": []},  # unlisted installs the audit stops reporting
     "once": {},
     "select": {},   # dotfiles / repos: subsets to deploy / clone; missing = all
+    "first_run": None,  # date the first run finished; unset = bare `sysup` starts it
     "features": [],  # optional features on top of the profile's (e.g. kde: Plasma next to niri)
     "report": {},    # url: where failure reports go; "" = off (default: packages.toml [report] ntfy)
     "autostart": {"add": [], "remove": []},  # login commands on top of the repo + profile lists
@@ -862,6 +865,20 @@ def main(argv) -> int:
         cfg["features"] = [f for f in cfg["features"] if f != name] + ([name] if state == "on" else [])
         save_local(cfg)
         print(f"features: {' '.join(cfg['features']) or '(none)'}")
+        return 0
+    if cmd == "profiles" and not args:
+        repo, cfg = load_repo(), load_local()
+        default = cfg["profile"] if cfg["profile"] in repo.profiles else \
+            host_profile(repo, os.environ.get("HOSTNAME") or socket.gethostname())
+        for name, p in repo.profiles.items():
+            print(f"{name}\t{p.get('description', '')}\t{'*' if name == default else ''}")
+        return 0
+    if cmd == "first-run" and args in ([], ["done"]):
+        cfg = load_local()
+        if args:
+            cfg["first_run"] = datetime.date.today()
+            save_local(cfg)
+        print("done" if cfg["first_run"] else "pending")
         return 0
     if cmd == "report-url" and not args:
         print(report_url(load_repo(), load_local()))

@@ -4244,6 +4244,8 @@ bootstrap() {
     local _rc=0
     print_recap || _rc=$?
     _stamp_once
+    # Ran to the end (failures are in the recap and the report): no longer offered.
+    if ${FIRST_RUN:-false}; then _py first-run "done" >/dev/null || warn "could not record the first run"; fi
     return $_rc
 }
 
@@ -4437,12 +4439,13 @@ _status() {
 # back. No search line; q (or Esc) quits on the main screen and goes back on the others.
 _MENU_FZF=(--no-input --bind=q:abort --reverse --delimiter='\t' --with-nth=2)
 _menu() {
-    local self="${BASH_SOURCE[0]}" mode ids flag o x pos=1 opts=() keep
+    local self="${BASH_SOURCE[0]}" mode ids flag o x pos=1 opts=() keep first
     while :; do
+        first=false; _first_run_pending && first=true
         mode=$({
+            printf '%s\t%s\n' update "Upgrade + install listed packages, clean caches"
+            $first && printf '%s\t%s\n' first "First run: new-machine setup (profile, packages, links…)"
             printf '%s\t%s\n' \
-                update  "Upgrade + install listed packages, clean caches" \
-                first   "First run: new-machine setup" \
                 check   "Audit, report only" \
                 actions "Choose actions…" \
                 repos   "Repos to clone on this PC…"
@@ -4460,13 +4463,14 @@ _menu() {
         pos=1
         case "${mode%%$'\t'*}" in
             # A run ends the menu: return its exit status.
-            first)   ids=$(_first_run_ids) || continue; _menu_run "$self" --actions "$ids" "${opts[@]}" || return; return 0 ;;
+            first)   _menu_run "$self" --first-run "${opts[@]}" || return; return 0 ;;
             update)  _menu_run "$self" --update "${opts[@]}" || return; return 0 ;;
             check)   _menu_run "$self" --check "${opts[@]}" || return; return 0 ;;
             actions) ids=$(_menu_actions) || continue; _menu_run "$self" --actions "$ids" "${opts[@]}" || return; return 0 ;;
             repos)   _menu_repos || continue; _menu_run "$self" --actions repos "${opts[@]}" || return; return 0 ;;
             --adopt|--clean)
-                flag=${mode%%$'\t'*}; [[ $flag == --adopt ]] && pos=6 || pos=7
+                flag=${mode%%$'\t'*}; [[ $flag == --adopt ]] && pos=5 || pos=6
+                $first && pos=$((pos + 1))
                 if [[ " ${opts[*]} " == *" $flag "* ]]; then
                     keep=(); for o in "${opts[@]}"; do [[ "$o" == "$flag" ]] || keep+=("$o"); done
                     opts=("${keep[@]}")
@@ -4480,6 +4484,40 @@ _menu() {
 }
 
 # New-machine set: packages, links, services, plus every one-time action never run.
+# First run (2026-12-06): bare `sysup` in a terminal starts it on a machine that never
+# had one; once it has run, the menu drops its entry (`sysup --first-run` still works).
+# A machine with an older sysup log ran its setup before this existed: recorded as done.
+_first_run_pending() {
+    [[ "$(_py first-run 2>/dev/null)" == pending ]] || return 1
+    if [[ -e "$LOG_FILE" ]]; then _py first-run "done" >/dev/null 2>&1 || true; return 1; fi
+    return 0
+}
+
+# Start of a first run: which machine this is (profile) and the optional desktops.
+# Numbered list, no fzf needed; Enter keeps the saved profile or the hostname match.
+_first_run_setup() {
+    [[ -t 0 ]] || return 0
+    local rows names=() def="" n=0 name desc mark ans kde
+    rows=$(_py profiles) || die "cannot read profiles/"
+    info "Which machine is this?"
+    while IFS=$'\t' read -r name desc mark; do
+        n=$((n + 1)); names+=("$name"); [[ -n "$mark" ]] && def=$name
+        printf '  %d) %-10s %s\n' "$n" "$name" "$desc"
+    done <<< "$rows"
+    while :; do
+        read -rp "  Profile${def:+ [$def]}: " ans || die "no answer"
+        ans=${ans:-$def}
+        [[ "$ans" =~ ^[0-9]+$ ]] && (( ans >= 1 && ans <= n )) && ans=${names[ans - 1]}
+        [[ -n "$ans" && " ${names[*]} " == *" $ans "* ]] && break
+        echo "  type a number 1-$n or a name from the list"
+    done
+    _py choose "$ans" >/dev/null || die "could not save the profile '$ans'"
+    ok "profile: $ans"
+    read -rp "  Also install KDE Plasma next to niri (experimental)? [y/N] " kde || kde=""
+    if [[ "$kde" == [yY]* ]]; then _py feature kde on >/dev/null && ok "KDE Plasma: on"
+    else _py feature kde off >/dev/null; fi
+}
+
 _first_run_ids() {
     local rows
     rows=$(_py menu "${MENU_ORDER[@]}") || return 1
@@ -4570,8 +4608,9 @@ usage() {
     echo "  (no args)           Menu (in a terminal, needs fzf); this help otherwise"
     echo "  --yes, -y           Full bootstrap, non-interactive"
     echo "  --actions, -a A,B   Run exactly these action IDs (list: --help-actions)"
-    echo "  --first-run         The menu's first run: sources, install, links, DMS, services"
-    echo "                      + every one-time action never run (what install.sh starts)"
+    echo "  --first-run         New-machine setup: asks the profile (+ KDE), then sources, install,"
+    echo "                      links, DMS, services + every one-time action never run. Bare sysup"
+    echo "                      starts it by itself until it has run once (install.sh starts it)"
     echo "  --update, -u        Upgrade + install listed packages, clean caches"
     echo "  --check, -c         Audit: orphans, rebuilds, pacnew, firmware"
     echo ""
@@ -4689,9 +4728,19 @@ if [[ -z "$ACTION" ]]; then
         usage; exit 0
     fi
 fi
+# A machine that never had a first run gets one from bare `sysup` (no fzf needed).
+if [[ -z "$ACTION" && -t 0 && -t 1 ]] && _first_run_pending; then
+    info "First run on this machine (afterwards bare sysup opens the menu)"
+    ACTION=--first-run
+fi
 if [[ "$ACTION" == --first-run ]]; then
+    (( EUID != 0 )) || die "run sysup as your user, not root — it calls sudo itself"
+    # Update first, so the questions use the current profiles; no second fetch below.
+    _check_repo_current "${_ORIG_ARGS[@]}"
+    export SYSUP_SELF_UPDATED=1
+    _first_run_setup
     SYSUP_ACTIONS=$(_first_run_ids) || die "cannot list the first-run actions (see the error above)"
-    ACTION=--actions
+    ACTION=--actions; FIRST_RUN=true
 fi
 case "$ACTION" in
     ""|--actions|--yes|-y|--update|-u|--check|-c|--restore) ;;
