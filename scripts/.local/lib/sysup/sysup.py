@@ -7,6 +7,8 @@ Commands:
   unused PLANDIR [DAYS]               unlisted / unused apps (default 60 days)
   add WHERE SRC NAME [PROFILE]        WHERE: shared profile local remove ignore; SRC: paru flatpak
   choose PROFILE [DOTSET]             set this machine's profile (and dotfile set)
+  feature NAME on|off                 turn an optional feature on/off for this machine (e.g. kde)
+  report-url                          where failure reports go (empty = off)
   status                              profile, features, one-time actions, last check
   menu ID...                          menu rows (TSV: id group label state description)
   once-done ID...                     stamp one-time actions done today
@@ -47,6 +49,8 @@ DEFAULTS = {
     "ignored": {"paru": [], "flatpak": []},  # unlisted installs the audit stops reporting
     "once": {},
     "select": {},   # dotfiles / repos: subsets to deploy / clone; missing = all
+    "features": [],  # optional features on top of the profile's (e.g. kde: Plasma next to niri)
+    "report": {},    # url: where failure reports go; "" = off (default: packages.toml [report] ntfy)
     "autostart": {"add": [], "remove": []},  # login commands on top of the repo + profile lists
     "display": {},  # text_scale (applied by the dotfiles deploy)
     "github": None,  # account the repo menu lists; unset = the gh login
@@ -276,15 +280,22 @@ def _uniq(items):
     return list(dict.fromkeys(items))
 
 
+def feature_pkgs(repo: Repo, cfg: dict, src: str) -> list:
+    """Packages of every active feature: packages.toml [feature.<name>] paru/flatpak."""
+    sets = repo.packages.get("feature", {})
+    return [p for f in features(repo, cfg) for p in sets.get(f, {}).get(src, [])]
+
+
 def resolve(repo: Repo, cfg: dict) -> dict:
-    """install = repo + profile + local add − local remove − declined − skip."""
+    """install = repo + profile + feature sets + local add − local remove − declined − skip."""
     prof = repo.profiles.get(cfg.get("profile"), {})
     pk = repo.packages
     skip = pk.get("paru", {}).get("skip", [])
     out = {}
     for src in ("paru", "flatpak"):
         drop = set(cfg[src]["remove"]) | set(cfg["declined"][src]) | (set(skip) if src == "paru" else set())
-        wanted = pk.get(src, {}).get("install", []) + prof.get(src, {}).get("install", []) + cfg[src]["add"]
+        wanted = (pk.get(src, {}).get("install", []) + prof.get(src, {}).get("install", [])
+                  + feature_pkgs(repo, cfg, src) + cfg[src]["add"])
         out[f"{src}_install"] = [p for p in _uniq(wanted) if p not in drop]
     # Repo removes are conflict swaps (pacman -Rdd); local removes are demoted
     # to dependencies, so anything still required stays (pacman -D --asdeps).
@@ -311,7 +322,13 @@ def resolve(repo: Repo, cfg: dict) -> dict:
 
 
 def features(repo: Repo, cfg: dict) -> list:
-    return list(repo.profiles.get(cfg.get("profile"), {}).get("features", []))
+    """The profile's features plus this machine's own (local `features`)."""
+    return _uniq(repo.profiles.get(cfg.get("profile"), {}).get("features", []) + cfg["features"])
+
+
+def report_url(repo: Repo, cfg: dict) -> str:
+    """Failure-report topic: local [report] url (may be "" = off) over packages.toml [report] ntfy."""
+    return cfg["report"].get("url", repo.packages.get("report", {}).get("ntfy", ""))
 
 
 def write_plan(repo: Repo, cfg: dict, outdir: Path, stow_selected=None, repos_selected=None,
@@ -332,7 +349,8 @@ def write_plan(repo: Repo, cfg: dict, outdir: Path, stow_selected=None, repos_se
     prof = repo.profiles.get(cfg.get("profile"), {})
     known = _uniq([p for src in ("paru", "flatpak")
                    for p in (repo.packages.get(src, {}).get("install", [])
-                             + prof.get(src, {}).get("install", []) + cfg[src]["add"])])
+                             + prof.get(src, {}).get("install", []) + feature_pkgs(repo, cfg, src)
+                             + cfg[src]["add"])])
     files = {
         "known-packages.list": known,
         "paru-install.list": r["paru_install"], "paru-remove.list": r["paru_remove"],
@@ -353,7 +371,9 @@ def write_plan(repo: Repo, cfg: dict, outdir: Path, stow_selected=None, repos_se
     set_dir = "" if dotset in (None, "none") else str(repo.root / "dotsets" / dotset)
     env = {"SYSUP_PROFILE": cfg.get("profile") or "", "SYSUP_DOTSET": dotset or "none",
            "SYSUP_DOTSET_DIR": set_dir, "SYSUP_FEATURES": " ".join(features(repo, cfg)),
-           "SYSUP_TEXT_SCALE": str(cfg["display"].get("text_scale", ""))}
+           "SYSUP_TEXT_SCALE": str(cfg["display"].get("text_scale", "")),
+           # Failure reports (ntfy topic); a local `[report] url = ""` turns them off.
+           "SYSUP_REPORT_URL": report_url(repo, cfg)}
     (outdir / "env").write_text("".join(f"{k}={shlex.quote(v)}\n" for k, v in env.items()))
 
 
@@ -833,6 +853,18 @@ def main(argv) -> int:
         cfg["profile"], cfg["dotset"] = args[0], dotset
         save_local(cfg)
         print(f"profile: {args[0]}   dotset: {dotset}")
+        return 0
+    if cmd == "feature" and len(args) == 2:
+        name, state = args
+        if state not in ("on", "off") or not re.fullmatch(r"[a-z0-9-]+", name):
+            raise ConfigError("usage: feature NAME on|off")
+        cfg = load_local()
+        cfg["features"] = [f for f in cfg["features"] if f != name] + ([name] if state == "on" else [])
+        save_local(cfg)
+        print(f"features: {' '.join(cfg['features']) or '(none)'}")
+        return 0
+    if cmd == "report-url" and not args:
+        print(report_url(load_repo(), load_local()))
         return 0
     if cmd == "status" and not args:
         repo = load_repo()

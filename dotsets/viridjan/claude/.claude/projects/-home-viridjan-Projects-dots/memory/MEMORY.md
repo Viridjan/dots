@@ -58,3 +58,4 @@
 - [LTS kernel](lts-kernel.md) — 2026-12-05 LTS default everywhere, mainline fallback; Plancia nvidia flavour pending; no Surface lts
 - [graphify removed](graphify-removed.md) — 2026-12-06 graphify-out/ deleted (stale 314 commits); /graphify only on demand, no tracked graph
 - [niri workspaces + autostart](niri-workspaces-autostart.md) — names shared (social/media/main/extra), list order = monitor order (niri-ws-order at login); login apps in TOML [autostart]
+- [failure reports + KDE](failure-reports-kde.md) — ntfy.sh topic in repo, desktop sysup-reports listener → ~/.local/state/dots/reports; KDE = --feature kde (plasma-meta next to niri), untested

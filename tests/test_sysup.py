@@ -2439,6 +2439,41 @@ class OrphanRemovalTests(FixtureCase):
         self.assertIn("orphan removal failed", r.stdout)
 
 
+class FailureReportTests(FixtureCase):
+    """A failed run posts a redacted report to the ntfy topic (2026-12-06)."""
+    def setUp(self):
+        super().setUp()
+        (self.bin / "uname").symlink_to("/usr/bin/uname")
+        self.mock("curl", 'printf "%s\\n" "$@" > "$CALLS.args"\n'
+                          'while [ $# -gt 0 ]; do [ "$1" = -T ] && cp "$2" "$CALLS.body"; shift; done')
+        self.log = self.root / "sysup.log"
+        self.log.write_text(f"building in {self.home}/Projects/x\ntoken ghp_{'a' * 36}\nlast line\n")
+
+    def send(self, url="https://ntfy.sh/topic"):
+        return self.shell(f'SYSUP_REPORT_URL={url}; LOG_FILE={self.log}; SYSUP_PROFILE=desktop; USER=tester\n'
+                          '_record pkg-x fail "build of tester-thing failed"; WARNINGS=("warn one")\n'
+                          '_send_report 1')
+
+    def test_report_is_redacted_and_names_the_failure(self):
+        r = self.send()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        args = Path(self.env["CALLS"] + ".args").read_text()
+        body = Path(self.env["CALLS"] + ".body").read_text()
+        self.assertIn("https://ntfy.sh/topic", args)
+        self.assertIn("pkg-x", args)                              # title names the failed step
+        self.assertIn("pkg-x: build of <user>-thing failed", body)
+        self.assertIn("warn one", body)
+        self.assertIn("building in ~/Projects/x", body)            # home path masked
+        self.assertIn("token [redacted]", body)                    # secrets.sh patterns masked
+        self.assertNotIn("ghp_", body)
+        self.assertNotIn(str(self.home), body)
+
+    def test_no_url_sends_nothing(self):
+        r = self.send(url="")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse(Path(self.env["CALLS"] + ".args").exists())
+
+
 class DmsRestartTests(FixtureCase):
     def run_upgrade(self, before, after, active=True):
         # pacman -Q prints the "before" versions until the upgrade writes a marker.

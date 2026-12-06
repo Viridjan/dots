@@ -1,0 +1,12 @@
+[Unit]
+Description=Receive sysup failure reports from every machine (ntfy topic)
+After=network-online.target
+
+[Service]
+ExecStart=%h/.local/bin/sysup-reports
+Restart=always
+RestartSec=60
+Nice=10
+
+[Install]
+WantedBy=default.target

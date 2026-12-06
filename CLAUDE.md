@@ -16,6 +16,7 @@ does everything; its TOML side is one stdlib helper,
 ```bash
 sysup --update / --check / --status / --help
 sysup --first-run                                               # menu's first run; install.sh (repo root, `curl … | bash`, prompts on /dev/tty) ends with it
+sysup --feature kde on|off                                      # local optional feature (packages.toml [feature.<name>] package sets)
 python3 -B scripts/.local/lib/sysup/sysup.py plan /tmp/plan      # write the run plan sysup reads
 sysup --actions sources,install                                   # run exactly these action IDs
 python3 -B -m unittest discover -s tests -v                      # all tests (mocked; no system changes)
@@ -151,6 +152,16 @@ relative to `dotsets/viridjan/` (moved there 2026-10-21).
   add`): shared/profile go through `add_to_list`, which keeps comments and
   refuses to write TOML that doesn't parse — commit afterwards; local/remove/
   ignore edit the local config (remove = demote, paru only).
+- **Failure reports (2026-12-06).** `_cleanup` → `_send_report` when a run exits nonzero (not 130/143):
+  `curl -T` of a `_redact`ed report (failed `_record`s, `WARNINGS`, `tail -200` log; `$HOME`→`~`, `$USER`→`<user>`,
+  `SECRET_RE` from `scripts/.local/lib/sysup/secrets.sh`, also sourced by `.githooks/pre-commit`) to plan env
+  `SYSUP_REPORT_URL` = `report_url()`: local `[report] url` (""=off) over `packages.toml` `[report] ntfy` (public
+  ntfy.sh topic, no auth). Receiver: `sysup-reports` (scripts) as user unit `sysup-reports.service` (desktop
+  `[systemd].user`): streams `<url>/json?since=<last id|12h>`, saves `~/.local/state/dots/reports/*.txt`, notify-send.
+- **Optional features (2026-12-06).** Local `features = [...]` (`sysup --feature NAME on|off`, `sysup.py feature`)
+  add to the profile's; `packages.toml` `[feature.<name>] paru/flatpak` lists install when active
+  (`feature_pkgs`). `kde`: `plasma-meta` next to niri, untested (README asks for issues). dms.service is
+  wanted by `niri.service`, so it doesn't start in Plasma.
 - **Features** replace every old `MACHINE == desktop|surface` check:
   `linux-surface`, `desktop-services`, `cpu-performance`, `amd-gpu-tuning`,
   `ollama-model`, `windows-vm`, `data-partition` (desktop: dotfiles deploy sets qBittorrent's

@@ -168,6 +168,36 @@ class ResolveTests(Tmp):
                          ['spawn-sh-at-startup "udiskie"', 'spawn-sh-at-startup "brave-origin"',
                           'spawn-sh-at-startup "say \\"hi\\" \\\\ bye"'])
 
+    def test_feature_package_sets_follow_profile_and_local_features(self):
+        self.repo.packages["feature"] = {"kde": {"paru": ["plasma-meta"], "flatpak": ["org.kde.X"]},
+                                         "amd-gpu-tuning": {"paru": ["lact"]}}
+        r = S.resolve(self.repo, self.cfg)
+        self.assertEqual(r["paru_install"][-1], "lact")          # profile feature
+        self.assertNotIn("plasma-meta", r["paru_install"])
+        self.cfg["features"] = ["kde"]                            # local opt-in
+        self.assertEqual(S.features(self.repo, self.cfg), ["amd-gpu-tuning", "kde"])
+        r = S.resolve(self.repo, self.cfg)
+        self.assertIn("plasma-meta", r["paru_install"])
+        self.assertIn("org.kde.X", r["flatpak_install"])
+
+    def test_report_url_repo_default_local_override(self):
+        out = self.root / "plan"
+        env = lambda: subprocess.run(["bash", "-c", f'source "{out}/env"; echo "[$SYSUP_REPORT_URL]"'],
+                                     capture_output=True, text=True, check=True).stdout.strip()
+        self.repo.packages["report"] = {"ntfy": "https://ntfy.sh/t"}
+        S.write_plan(self.repo, self.cfg, out)
+        self.assertEqual(env(), "[https://ntfy.sh/t]")
+        self.cfg["report"] = {"url": ""}                          # local opt-out
+        S.write_plan(self.repo, self.cfg, out)
+        self.assertEqual(env(), "[]")
+
+    def test_feature_command_toggles_local_features(self):
+        self.assertEqual(self.cli("feature", "kde", "on").returncode, 0)
+        self.assertEqual(S.load_local(self.cfg_path)["features"], ["kde"])
+        self.assertEqual(self.cli("feature", "kde", "off").returncode, 0)
+        self.assertEqual(S.load_local(self.cfg_path)["features"], [])
+        self.assertEqual(self.cli("feature", "kde", "maybe").returncode, 2)
+
     def test_features(self):
         self.assertEqual(S.features(self.repo, self.cfg), ["amd-gpu-tuning"])
 

@@ -368,6 +368,47 @@ _check_repo_current() {
 # Installed immediately so an early failure still restores the cursor. Must not
 # call exit: returning lets bash propagate the original status untouched.
 _TEE_PID=""
+# Failure reports (2026-12-06): a failed run posts a redacted summary + log tail to
+# the ntfy topic in SYSUP_REPORT_URL (plan env: packages.toml [report] ntfy, local
+# `[report] url = ""` turns it off). No account: one HTTPS PUT; the desktop's
+# sysup-reports listener (or the ntfy app) receives it. The topic is public, so
+# home path, user name and secret-looking strings (secrets.sh) are masked.
+_redact() {
+    local user=${USER:-$(id -un 2>/dev/null)}
+    sed -E -e "s#${HOME}#~#g" ${user:+-e "s#${user}#<user>#g"} -e "s#${SECRET_RE}#[redacted]#g"
+}
+_send_report() {
+    local rc=$1 url=${SYSUP_REPORT_URL:-} i fails=() body host
+    [[ -n "$url" ]] && command -v curl &>/dev/null || return 0
+    # shellcheck source=scripts/.local/lib/sysup/secrets.sh
+    source "$SYSUP_LIB/secrets.sh" 2>/dev/null || return 0
+    for i in "${!_RESULT_NAMES[@]}"; do
+        [[ "${_RESULT_STATES[$i]}" == fail ]] && fails+=("${_RESULT_NAMES[$i]}")
+    done
+    host=$(uname -n | _redact)
+    body=$(mktemp) || return 0
+    {
+        echo "sysup failed (exit $rc): sysup ${_ARGS:-}"
+        echo "host: $host   profile: ${SYSUP_PROFILE:-?}   features: ${SYSUP_FEATURES:-none}   kernel: $(uname -r)"
+        echo "repo: $(git -C "$DOTS_DIR" log -1 --format='%h %cs %s' 2>/dev/null)"
+        echo; echo "== Failed"
+        for i in "${!_RESULT_NAMES[@]}"; do
+            [[ "${_RESULT_STATES[$i]}" == fail ]] && echo "${_RESULT_NAMES[$i]}: ${_RESULT_NOTES[$i]}"
+        done
+        echo; echo "== Warnings"; printf '%s\n' "${WARNINGS[@]}"
+        echo; echo "== Last 200 log lines"; tail -n 200 "${LOG_FILE:-/dev/null}" 2>/dev/null
+    } 2>/dev/null | _redact > "$body"
+    if curl -fsS --max-time 20 -T "$body" \
+        -H "Title: sysup failed on $host: ${fails[*]:-exit $rc}" -H "Tags: warning" \
+        -H "Filename: sysup-$host-$(date +%F-%H%M).txt" \
+        -H "Message: ${#fails[@]} failed, ${#WARNINGS[@]} warnings (profile ${SYSUP_PROFILE:-?})" \
+        "$url" >/dev/null 2>&1; then
+        { printf 'sysup: failure report sent (%s)\n' "$url" >/dev/tty; } 2>/dev/null || true
+    fi
+    rm -f "$body"
+    return 0
+}
+
 _cleanup() {
     local _rc=$?
     _sudo_run_revoke
@@ -377,6 +418,11 @@ _cleanup() {
         exec 1>&- 2>&- || true
         wait "$_TEE_PID" 2>/dev/null || true
         _clean_log "${LOG_FILE:-}" 2>/dev/null || true   # pty redraws from _paru
+    fi
+    # Report real failures of a run (not Ctrl-C / kill); never let it change the exit.
+    if $_RUNTIME_READY && (( _rc != 0 && _rc != 130 && _rc != 143 )); then
+        trap - ERR; set +e
+        _send_report "$_rc"
     fi
     return $_rc
 }
@@ -4536,6 +4582,7 @@ usage() {
     echo "                      remove (demote on this machine), ignore (stop reporting)"
     echo "  --status            Profile, features, one-time actions with dates, last check"
     echo "  --skip-once ID      Mark a one-time action as skipped"
+    echo "  --feature NAME on|off  Optional feature for this machine (kde: Plasma next to niri)"
     echo "  --restore 1|2       Restore the dotfile set from backup 1 (newest) or 2."
     echo "                      Backups (local git tags backup/<set>/1|2) are taken"
     echo "                      before deploy, dms-import and git export."
@@ -4572,7 +4619,7 @@ ACTION=""
 _ORIG_ARGS=("$@")
 # Config commands: no lock, no log, no plan run; they only edit config files.
 case "${1:-}" in
-    --profile|--pkg|--status|--skip-once)
+    --profile|--pkg|--status|--skip-once|--feature)
         (( EUID != 0 )) || die "run sysup as your user, not root"
         _cmd=$1; shift
         case "$_cmd" in
@@ -4590,6 +4637,7 @@ case "${1:-}" in
                 (( $# == 0 )) || die "--status takes no arguments"
                 _status; exit $? ;;
             --skip-once) (( $# == 1 )) || die "--skip-once needs one action ID"; _py once-skip "$1"; exit $? ;;
+            --feature)   (( $# == 2 )) || die "--feature needs NAME on|off (e.g. --feature kde on)"; _py feature "$1" "$2"; exit $? ;;
         esac ;;
 esac
 # Modifiers are order-independent and may be combined with any action; the

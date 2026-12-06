@@ -72,7 +72,7 @@ exit 0''')
         self.mock("sudo", '"$@"')
         r = self.shell('AUDIT_ORPHAN_REMOVAL=true; check_foreign_orphans')
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("pacman -Rns --noconfirm libfoo\n", self.calls())
+        self.assertIn("pacman -Rns --noconfirm -- libfoo\n", self.calls())
         self.assertIn("protected, not removed: linux-firmware-nfp", r.stdout)
 
 

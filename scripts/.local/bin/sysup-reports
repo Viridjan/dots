@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Receives sysup failure reports from every machine (ntfy topic: packages.toml [report]),
+# saves each to ~/.local/state/dots/reports/<time>-<host>.txt and shows a notification.
+# Runs as the user unit sysup-reports.service (desktop profile). Catches up on reports
+# ntfy.sh still holds (about 12 h) after the PC was off; the last seen id is kept.
+set -u
+url=${SYSUP_REPORT_URL:-$(python3 -B "$HOME/.local/lib/sysup/sysup.py" report-url 2>/dev/null)}
+[ -n "$url" ] || { echo "sysup-reports: no report URL (packages.toml [report] ntfy)" >&2; exit 0; }
+dir=${SYSUP_REPORTS_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/dots/reports}
+mkdir -p "$dir"
+
+save() {   # one ntfy JSON event on stdin
+    local ev id t title msg att file
+    ev=$(cat)
+    [ "$(jq -r .event <<<"$ev")" = message ] || return 0
+    id=$(jq -r .id <<<"$ev"); t=$(jq -r .time <<<"$ev")
+    title=$(jq -r '.title // "sysup report"' <<<"$ev"); msg=$(jq -r '.message // ""' <<<"$ev")
+    att=$(jq -r '.attachment.url // empty' <<<"$ev")
+    file="$dir/$(date -d "@$t" +%F-%H%M%S)-${id}.txt"
+    { echo "$title"; echo "$msg"; echo; [ -n "$att" ] && curl -fsS --max-time 30 "$att"; } > "$file"
+    printf '%s\n' "$id" > "$dir/.last"
+    notify-send -a sysup -u critical "$title" "$msg — $file" 2>/dev/null || true
+    echo "saved $file"
+}
+
+while :; do
+    since=$(cat "$dir/.last" 2>/dev/null || echo 12h)
+    # Streams one JSON object per line until the connection drops; then reconnect.
+    curl -fsSN "$url/json?since=$since" 2>/dev/null | while IFS= read -r line; do
+        save <<<"$line"
+    done
+    sleep 30
+done

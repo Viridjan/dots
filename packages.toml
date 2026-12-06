@@ -343,3 +343,17 @@ allow = [
 # Login commands on every profile (niri spawn-sh-at-startup); profiles add theirs,
 # local config.toml [autostart] add/remove adjusts one machine.
 apps = []
+
+[report]
+# Failure reports: a failed sysup run PUTs a redacted summary + log tail here (no account).
+# Receive: the desktop's sysup-reports listener, the ntfy app or https://ntfy.sh/app (subscribe
+# to the topic). Public topic: reports mask home path, user name, secret-looking strings.
+# One machine off: local config [report] url = "".
+ntfy = "https://ntfy.sh/sysup-83be2bc7db5a4c9b4071bcb2"
+
+# Optional package sets, on when a profile's features or local config.toml
+# features = [...] name them (sysup --feature NAME on|off).
+[feature.kde]
+# KDE Plasma next to niri (experimental, 2026-12-06): both sessions at the greeter;
+# niri/DMS stay as they are. Problems: open an issue on GitHub.
+paru = ["plasma-meta"]

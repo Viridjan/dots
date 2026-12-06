@@ -50,7 +50,8 @@ enable = ["ollama", "limine-snapper-sync.service"]
 # LightRAG servers, one per document set (rag-stack; template unit lightrag@.service in the
 # systemd-user dotset, settings in ~/.local/share/lightrag/<set>/.env): summit :9621, dots :9622.
 # lightrag-index@<project>.timer: daily `lightrag-index ~/Projects/<project>` (changed docs only).
-user = ["lightrag@summit", "lightrag@dots", "lightrag-index@dots.timer"]
+# sysup-reports: failure reports from every machine → ~/.local/state/dots/reports + notification.
+user = ["lightrag@summit", "lightrag@dots", "lightrag-index@dots.timer", "sysup-reports"]
 
 # rag-stack (docs/rag-tools.md): MCP servers registered by setup_claude (_setup_rag)
 [npm]

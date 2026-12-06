@@ -24,7 +24,7 @@ which machine this is (numbered list of `profiles/`; Enter takes the one matchin
 then runs `sysup --first-run`: sources, then install (orphans removed and the system upgraded
 before anything new is installed — every `sysup` upgrade does this), links, DMS, services, and
 every one-time action not done yet. It installs git/python itself only if missing (with a full
-upgrade, never a partial one). Safe to re-run.
+upgrade, never a partial one). It also asks once whether to add KDE Plasma (below). Safe to re-run.
 
 ### 3. When it's done
 
@@ -34,6 +34,29 @@ upgrade, never a partial one). Safe to re-run.
   `sysup --actions repos`.
 - To push this repo, switch it to SSH:
   `git -C ~/Projects/dots remote set-url origin git@github.com:Viridjan/dots.git`.
+
+### KDE Plasma (experimental)
+
+Plasma can be installed **next to** niri: both sessions show at the login screen, and niri/DMS
+stay set up as before. Turn it on per machine (install.sh asks once):
+
+```bash
+sysup --feature kde on && sysup --update     # off: sysup --feature kde off
+```
+
+It installs the `[feature.kde]` set from `packages.toml` (`plasma-meta`). Not tested on a real
+machine yet: if something breaks, please [open an issue](https://github.com/Viridjan/dots/issues/new)
+with the failing step (the failure report below has it).
+
+### Failure reports
+
+When a `sysup` run fails, it sends a short report (failed steps, warnings, last 200 log lines)
+to the ntfy.sh topic in `packages.toml` `[report]`, with no account. Home path, user name and
+secret-looking strings are masked first, but the topic is public: anyone who reads this repo can
+read the reports. Receive them on the desktop (`sysup-reports` user service: saves to
+`~/.local/state/dots/reports/` and shows a notification), in the ntfy phone app, or at
+https://ntfy.sh/app (subscribe to the topic). Turn it off on one machine with
+`[report]` `url = ""` in `~/.config/sysup/config.toml`.
 
 ### By hand (same result)
 

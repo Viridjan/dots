@@ -61,6 +61,13 @@ main() {
         bash "$sysup" --profile "$PROFILE"
     fi
 
+    # Asked once per machine (the answer is saved, also "no").
+    if ! grep -qs '^features *=' "$cfg"; then
+        local kde
+        read -rp "Also install KDE Plasma next to niri (experimental, both at the login screen)? [y/N] " kde </dev/tty
+        if [[ "$kde" == [yY]* ]]; then bash "$sysup" --feature kde on; else bash "$sysup" --feature kde off; fi
+    fi
+
     say "Running sysup --first-run"
     exec bash "$sysup" --first-run </dev/tty
 }
