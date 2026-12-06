@@ -40,6 +40,8 @@ useful for any repo. Everything runs locally through Ollama: no cloud API keys.
    (`{"set": ..., "sources": [globs]}`; default: folder name, every git-tracked `.md`/`.txt`), starts
    `lightrag@<set>` if needed, uploads new/edited/failed docs (upload name = path with `/` → `_`), deletes removed
    ones, waits until every doc is `processed`/`failed`, clears the answer cache and stops the server it started.
+   Scheduled (2026-12-06): template `lightrag-index@<project>.{service,timer}` (systemd-user dotset) runs it daily
+   (Persistent, nice 19); the desktop profile enables `lightrag-index@dots.timer`.
    A set without `.env` gets one copied from an existing set with the next free port, so it needs no profile entry
    unless it should run at boot. The `.env` files are untracked. The unit sets `TIKTOKEN_CACHE_DIR=~/.cache/tiktoken`:
    tiktoken's default cache is in `/tmp`, so every boot re-downloaded `o200k_base` before DNS was up and both sets
