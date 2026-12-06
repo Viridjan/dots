@@ -11,6 +11,7 @@ apps = [
     "vesktop",
     "Alacritty",
     "gamescope",
+    "brave-origin",
 ]
 
 [launch]

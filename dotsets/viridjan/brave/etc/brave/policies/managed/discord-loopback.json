@@ -8,6 +8,7 @@
         "it"
     ],
     "EnableMediaRouter": false,
+    "RestoreOnStartup": 1,
     "ExtensionInstallBlocklist": [
         "fcfhplploccackoneaefokcmbjfbkenj"
     ]

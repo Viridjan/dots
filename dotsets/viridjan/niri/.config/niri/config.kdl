@@ -282,6 +282,12 @@ window-rule {
     match app-id=r#"^brave-"#
     default-column-width { proportion 0.5; }
 }
+// Brave autostarted at login (desktop cfg/autostart-machine.kdl) opens on games;
+// at-startup = only during niri's first 60 s, later Brave windows open as usual.
+window-rule {
+    match app-id=r#"^brave-"# at-startup=true
+    open-on-workspace "games"
+}
 window-rule {
     match app-id="vesktop"
     match title="Vesktop"
