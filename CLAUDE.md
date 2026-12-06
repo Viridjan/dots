@@ -94,6 +94,7 @@ dots/
   .githooks/      ← NOT a stow package — git hooks (secret scan + shellcheck); registered via core.hooksPath
   .github/        ← CI: unittest suite + shellcheck on push
   tests/          ← NOT a stow package — sysup, sysup.py, backup, vjsurface unittest suites (mocked system commands)
+  docs/            ← human docs split from README (2026-12-06): setup, sysup, desktop, system, claude-code, rag-tools
   docs/superpowers/ ← specs and plans
 ```
 
@@ -160,7 +161,7 @@ relative to `dotsets/viridjan/` (moved there 2026-10-21).
   `[systemd].user`): streams `<url>/json?since=<last id|12h>`, saves `~/.local/state/dots/reports/*.txt`, notify-send.
 - **Optional features (2026-12-06).** Local `features = [...]` (`sysup --feature NAME on|off`, `sysup.py feature`)
   add to the profile's; `packages.toml` `[feature.<name>] paru/flatpak` lists install when active
-  (`feature_pkgs`). `kde`: `plasma-meta` next to niri, untested (README asks for issues). dms.service is
+  (`feature_pkgs`). `kde`: `plasma-meta` next to niri, untested (README/docs/setup.md ask for issues). dms.service is
   wanted by `niri.service`, so it doesn't start in Plasma.
 - **Features** replace every old `MACHINE == desktop|surface` check:
   `linux-surface`, `desktop-services`, `cpu-performance`, `amd-gpu-tuning`,
@@ -857,7 +858,7 @@ Stop Windows VM: `cd ~/Projects/dots/windows && docker compose down`
   Backup failures or unknown Stow conflict formats cancel adoption. Both
   conflict wordings are parsed: Stow 2.4 (`cannot stow X over existing target
   T since neither a link nor a directory…`) and Stow 2.3 on the Ubuntu CI
-  runner (`existing target is neither a link nor a directory: T`). See README.
+  runner (`existing target is neither a link nor a directory: T`). See docs/sysup.md.
   Common packages use a single `stow --restow` invocation per package, not
   separate unstow/install calls. Stow checks the full plan before executing it,
   so a conflict preserves that package's working links. Do not restore the

@@ -75,7 +75,7 @@ useful for any repo. Everything runs locally through Ollama: no cloud API keys.
    ```
    and the same two servers for Codex when installed (`codex mcp add …`, or `[mcp_servers.<name>]` blocks in
    `~/.codex/config.toml` with `env = { ... }` and `startup_timeout_ms = 20000` for claude-context).
-7. **Docs.** README "Manual steps": first index per repo (Claude Context: ask the agent to `index_codebase` the repo;
+7. **Docs.** docs/claude-code.md: first index per repo (Claude Context: ask the agent to `index_codebase` the repo;
    LightRAG: upload docs at `http://127.0.0.1:9621` or drop files in `inputs/` and scan). CLAUDE.md package table:
    the new `[npm]`/`[uv]` entries and the `rag-stack` feature.
 

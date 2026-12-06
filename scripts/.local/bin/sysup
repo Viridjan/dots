@@ -2442,7 +2442,7 @@ setup_nvidia_niri() {
 }
 
 # ─── Phase 7e: System optimisations ──────────────────────
-# Idempotent CachyOS/Arch tuning — mirrors README §"System optimisations".
+# Idempotent CachyOS/Arch tuning — mirrors docs/system.md §"System optimisations".
 # Safe to re-run; each step checks current state and skips if already applied.
 # Skips greetd autologin (conflicts with DMS greeter) and EFI cleanup (needs
 # manual review of efibootmgr output).
