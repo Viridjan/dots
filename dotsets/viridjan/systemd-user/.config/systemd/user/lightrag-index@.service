@@ -1,0 +1,10 @@
+[Unit]
+Description=Re-index the %i project's docs into LightRAG (only changed files)
+After=network-online.target
+
+[Service]
+Type=oneshot
+Nice=19
+IOSchedulingClass=idle
+# %i = folder name under ~/Projects; the set and sources come from its .lightrag.json.
+ExecStart=%h/.local/bin/lightrag-index %h/Projects/%i
