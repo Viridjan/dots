@@ -285,12 +285,32 @@ _fix_pacnew() {
 }
 
 _fix_orphans() {
-    local o keep=()
-    for o in $1; do _is_protected "$o" || keep+=("$o"); done
-    (( ${#keep[@]} )) || return 1
-    _ask "orphans: ${keep[*]}. Remove? [y/N]"
+    _ask "orphans: $1. Remove? [y/N]"
     [[ "$FIX_REPLY" == y ]] || return 1
-    sudo pacman -Rns -- "${keep[@]}" && ok "removed: orphans"
+    _remove_orphans "$1"
+}
+
+# Orphans (dependencies nothing needs any more) break upgrades: stale deps conflict
+# or block -Syuu on a machine that wasn't updated for a while (2026-12-06). So
+# _upgrade_system clears them before every upgrade, and the audit/fix paths use
+# this same helper. Never removes protected packages or names a plan list installs.
+# $1 = space-separated names; default: what pacman reports now.
+_remove_orphans() {
+    local list o keep=() known="$SYSUP_PLAN_DIR/known-packages.list"
+    if (( $# )); then list=$1; else list=$(pacman -Qdtq 2>/dev/null || true); fi
+    for o in $list; do
+        if _is_protected "$o"; then warn "protected, not removed: $o"; continue; fi
+        [[ -r "$known" ]] && grep -qxF -- "$o" "$known" && continue
+        keep+=("$o")
+    done
+    (( ${#keep[@]} )) || return 0
+    if sudo pacman -Rns --noconfirm -- "${keep[@]}"; then
+        ok "removed orphans: ${keep[*]}"
+    else
+        _record "orphans" fail "pacman -Rns failed: ${keep[*]}"
+        warn "orphan removal failed (upgrade continues): ${keep[*]}"
+    fi
+    return 0
 }
 
 # Installed packages named by a failed install log: pacman's ":: A and B are in
@@ -1230,6 +1250,7 @@ _upgrade_system() {
     _pacman_download_timeout
     _ensure_locales
     _system_hardening
+    _remove_orphans      # before the upgrade: orphans make it fail (2026-12-06)
     _remove_conflicts
     _demote_packages
     _check_disk_space
@@ -3401,13 +3422,7 @@ check_foreign_orphans() {
         _queue_fix orphans "$(echo $orphans)"
         warn "Orphan removal skipped — fix offered at the end, or enable orphan-removal"; return
     fi
-    local o keep=()
-    while IFS= read -r o; do
-        if _is_protected "$o"; then warn "protected, not removed: $o"; else keep+=("$o"); fi
-    done <<< "$orphans"
-    (( ${#keep[@]} )) || return 0
-    sudo pacman -Rns --noconfirm "${keep[@]}"
-    ok "removed: orphans"
+    _remove_orphans "$(echo $orphans)"
 }
 
 # ─── Maintenance: python rebuild check ───────────────────

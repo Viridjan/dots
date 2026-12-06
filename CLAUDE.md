@@ -15,7 +15,7 @@ does everything; its TOML side is one stdlib helper,
 
 ```bash
 sysup --update / --check / --status / --help
-sysup --first-run                                               # menu's first run; install.sh (repo root, curl one-liner in README) ends with it
+sysup --first-run                                               # menu's first run; install.sh (repo root, `curl … | bash`, prompts on /dev/tty) ends with it
 python3 -B scripts/.local/lib/sysup/sysup.py plan /tmp/plan      # write the run plan sysup reads
 sysup --actions sources,install                                   # run exactly these action IDs
 python3 -B -m unittest discover -s tests -v                      # all tests (mocked; no system changes)
@@ -781,8 +781,9 @@ Stop Windows VM: `cd ~/Projects/dots/windows && docker compose down`
   `refresh_mirrors`, `install_all` (the `install` action), `check_held_updates`,
   `check_flatpak_orphans`. So newly listed packages and conflict replacements land in
   `--update`; `system_update`/`flatpak_update`/`phase_update` were deleted.
-  `_remove_conflicts` (installed `[paru].remove` entries only) + `_demote_packages`
-  run inside `_upgrade_system`. A package the machine installs is never in
+  `_remove_orphans` (2026-12-06: orphans broke upgrades on stale machines; never protected or
+  `known-packages.list` names; shared with the audit and the post-run fix), `_remove_conflicts`
+  (installed `[paru].remove` entries only) + `_demote_packages` run inside `_upgrade_system`, before `_syuu`. A package the machine installs is never in
   `paru-remove.list` (`resolve` drops it): brightnessctl was in the shared remove list
   and the Surface profile, so each run removed it. The old hardcoded
   `_swap_pkg libreoffice` is gone.

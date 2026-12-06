@@ -877,7 +877,7 @@ fi
         self.mock("sudo", 'printf "%s\\n" "sudo $*" >> "$CALLS"')
         stubs = "".join(f"{n}() {{ :; }}\n" for n in (
             "_remove_conflicts", "_demote_packages", "_check_disk_space", "_review_aur_updates",
-            "_estimate_aur_builds", "_restart_dms_if_changed", "_dms_versions", "_pacman_verbose_lists", "_pacman_download_timeout", "_ensure_locales", "_system_hardening"))
+            "_estimate_aur_builds", "_restart_dms_if_changed", "_dms_versions", "_pacman_verbose_lists", "_pacman_download_timeout", "_ensure_locales", "_system_hardening", "_remove_orphans"))
         r = self.shell(stubs + '_upgrade_system up prog; printf "%s\\n" "${WARNINGS[@]}"')
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(self.calls(), ["paru -Syuu --noconfirm --ignore vectorcraft-bin,go",
@@ -2406,10 +2406,44 @@ esac''')
         self.assertNotIn("behind", r.stdout + r.stderr)
 
 
+class OrphanRemovalTests(FixtureCase):
+    """Orphans go before every upgrade (2026-12-06): a stale machine's orphans broke -Syuu."""
+    STUBS = "".join(f"{n}() {{ :; }}\n" for n in (
+        "_pacman_verbose_lists", "_pacman_download_timeout", "_ensure_locales", "_system_hardening",
+        "_remove_conflicts", "_demote_packages", "_check_disk_space", "_review_aur_updates",
+        "_estimate_aur_builds", "_dms_versions", "_restart_dms_if_changed", "_sync_pinned"))
+
+    def setup_mocks(self, rns_rc=0):
+        self.mock("pacman", '[ "$1" = -Qdtq ] && { printf "old-dep\\nlinux-firmware\\nlisted-dep\\n"; exit 0; }\n'
+                            'printf "%s\\n" "pacman $*" >> "$CALLS"')
+        self.mock("sudo", f'printf "%s\\n" "sudo $*" >> "$CALLS"; exit {rns_rc}')
+        self.plan("known-packages.list", "listed-dep\n")
+
+    def upgrade(self):
+        return self.shell(self.STUBS + '_syuu() { echo "SYUU" >> "$CALLS"; }\n_upgrade_system up prog; print_recap >/dev/null || true')
+
+    def calls(self):
+        return Path(self.env["CALLS"]).read_text().splitlines()
+
+    def test_orphans_removed_before_upgrade_without_any_flag(self):
+        self.setup_mocks()
+        r = self.upgrade()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.calls(), ["sudo pacman -Rns --noconfirm -- old-dep", "SYUU"])
+        self.assertIn("protected, not removed: linux-firmware", r.stdout)
+
+    def test_failed_removal_does_not_stop_the_upgrade(self):
+        self.setup_mocks(rns_rc=1)
+        r = self.upgrade()
+        self.assertEqual(self.calls()[-1], "SYUU", r.stdout + r.stderr)
+        self.assertIn("orphan removal failed", r.stdout)
+
+
 class DmsRestartTests(FixtureCase):
     def run_upgrade(self, before, after, active=True):
         # pacman -Q prints the "before" versions until the upgrade writes a marker.
-        self.mock("pacman", f'''[[ "$1" == -Q ]] || exit 1
+        self.mock("pacman", f'''[[ "$1" == -Qdtq ]] && exit 0
+[[ "$1" == -Q ]] || exit 1
 [[ -f "$CALLS.upgraded" ]] && printf '{after}' || printf '{before}' ''')
         self.mock("systemctl", f'''[[ "$*" == *is-active* ]] && exit {0 if active else 3}
 printf 'systemctl %s\\n' "$*" >> "$CALLS"''')

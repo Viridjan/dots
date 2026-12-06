@@ -7,29 +7,39 @@ Profiles: **desktop** (tower, RX 6700 XT), **surface** (Surface Pro 9), **planci
 
 ## Fresh install
 
-### 1. One command
+### 1. Before you start
+
+- CachyOS installed with the **niri** desktop picked in the installer (niri itself is not in the
+  package lists).
+- Logged in as your user (not root), in a terminal, with sudo and an internet connection.
+
+### 2. One command (any shell: fish, zsh, bash)
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Viridjan/dots/main/install.sh)
+curl -fsSL https://raw.githubusercontent.com/Viridjan/dots/main/install.sh | bash
 ```
 
-[`install.sh`](install.sh) installs git, fzf and python, clones this repo over HTTPS to
-`~/Projects/dots` (or pulls it if present), asks for the profile when the hostname
-matches none in `profiles/`, then runs `sysup --first-run` (the menu's first run:
-sources, install, links, DMS, services + every one-time action not done yet). It needs
-a terminal, so use `bash <(curl …)`, not `curl … | bash`. Safe to re-run.
+[`install.sh`](install.sh) clones this repo over HTTPS to `~/Projects/dots` (or pulls it), asks
+which machine this is (numbered list of `profiles/`; Enter takes the one matching the hostname),
+then runs `sysup --first-run`: sources, then install (orphans removed and the system upgraded
+before anything new is installed — every `sysup` upgrade does this), links, DMS, services, and
+every one-time action not done yet. It installs git/python itself only if missing (with a full
+upgrade, never a partial one). Safe to re-run.
 
-Your other repos (`projects.toml`) clone over SSH, so on a brand-new machine they fail
-until the "Create SSH key and add it to GitHub" one-time action has run; then
-`sysup --actions repos`. To push this repo, switch it to SSH:
-`git -C ~/Projects/dots remote set-url origin git@github.com:Viridjan/dots.git`.
+### 3. When it's done
 
-### 2. By hand (same result)
+- Reboot, then log in to the niri session at the greeter.
+- `sysup --status` lists the one-time actions still open (SSH key, fingerprint, Bitwarden…).
+- Your other repos (`projects.toml`) clone over SSH: after the SSH key action, run
+  `sysup --actions repos`.
+- To push this repo, switch it to SSH:
+  `git -C ~/Projects/dots remote set-url origin git@github.com:Viridjan/dots.git`.
+
+### By hand (same result)
 
 ```bash
-sudo pacman -S --needed git fzf python
 git clone https://github.com/Viridjan/dots.git ~/Projects/dots
-bash ~/Projects/dots/scripts/.local/bin/sysup --profile desktop   # only if the hostname matches no profile
+bash ~/Projects/dots/scripts/.local/bin/sysup --profile desktop   # or plancia, surface
 bash ~/Projects/dots/scripts/.local/bin/sysup --first-run
 ```
 
@@ -50,7 +60,7 @@ LibreOffice is excluded from installation. Both `libreoffice-fresh` and
 update actions remove either edition when installed. The LibreOffice niri
 window rule has also been removed.
 
-### 3. Personal setup (after the script)
+### 4. Personal setup (after the script)
 
 The old printed checklist is now a set of one-time actions (`sysup --status`). Each
 entry checks first and does nothing when already done; one that needs you
