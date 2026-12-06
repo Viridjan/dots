@@ -25,7 +25,7 @@ install = [
 
     # Accelerometer / auto-rotate support
     "iio-sensor-proxy",
-    "iio-niri",          # applies the sensor's rotation to niri (cfg/autostart-machine.kdl)
+    "iio-niri",          # applies the sensor's rotation to niri ([autostart] below)
 
     # Surface Pen (Wacom protocol)
     "libwacom",
@@ -49,3 +49,7 @@ install = [
 [systemd]
 # iptsd is a template (iptsd@<dev>) started by udev; nothing to enable.
 enable = ["iio-sensor-proxy", "thermald"]
+
+[autostart]
+# Login commands (niri spawn-sh-at-startup); see profiles/desktop.toml.
+apps = ["iio-niri listen --monitor eDP-1"]

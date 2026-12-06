@@ -2,7 +2,7 @@
 # Orders the social workspace columns once the autostarted social apps have
 # opened: Whatsie, Telegram, Vesktop, MailCraft. They open in whatever order
 # they finish loading, and niri window rules can't set a column position.
-# Started from the desktop's autostart-machine.kdl.
+# Started at login from profiles/desktop.toml [autostart].
 set -u
 
 order=(com.ktechpit.whatsie org.telegram.desktop vesktop io.github.billsecond.mailcraft)

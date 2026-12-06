@@ -1,2 +1,0 @@
-// surface: no app autorun
-spawn-at-startup "iio-niri" "listen" "--monitor" "eDP-1"

@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Puts niri's named workspaces in the order config.kdl declares them (`workspace "name"`
+# lines, top to bottom = index 1, 2, ...). Focus stays on the workspace it was on.
+# Run at login (config.kdl spawn-at-startup) or by hand after a reload shuffled them.
+set -u
+cfg=${NIRI_CONFIG:-$HOME/.config/niri/config.kdl}
+command -v jq >/dev/null || { echo "niri-ws-order: jq missing" >&2; exit 0; }
+focused=$(niri msg --json workspaces | jq -r '.[] | select(.is_focused) | .id')
+i=0
+while read -r name; do
+    i=$((i + 1))
+    niri msg action move-workspace-to-index --reference "$name" "$i" 2>/dev/null \
+        || echo "niri-ws-order: no workspace \"$name\"" >&2
+done < <(sed -nE 's/^workspace "([^"]+)".*/\1/p' "$cfg")
+# Moving a workspace can move focus; go back by id (the workspace may be unnamed).
+idx=$(niri msg --json workspaces | jq -r --arg id "$focused" '.[] | select((.id|tostring) == $id) | .idx')
+[ -n "$idx" ] && niri msg action focus-workspace "$idx"
+exit 0

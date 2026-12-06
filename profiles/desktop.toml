@@ -63,3 +63,20 @@ install = [
 install = [
     "lightrag-hku[api] --with ollama",  # graph + vector RAG over docs, lightrag.service (server crashes without ollama)
 ]
+
+[autostart]
+# Login commands (niri spawn-sh-at-startup, generated into ~/.config/niri/cfg/autostart.kdl).
+# Shared ones go in packages.toml [autostart]; local config [autostart] add/remove per machine.
+# Placement comes from the window rules in config.kdl.
+apps = [
+    "mailcraft", "whatsie", "Telegram",
+    "social-order",                    # social columns: Whatsie, Telegram, Vesktop, MailCraft
+    "brave-origin",                    # main workspace (at-startup rule); tabs: Brave policy RestoreOnStartup
+    "steam", "flatpak run com.spotify.Client",
+    "/usr/lib/polkit-kde-authentication-agent-1",
+    "wl-paste --watch cliphist store",
+    "udiskie",
+    "quiver-games",                    # moves windows Quiver Launcher starts to main
+    # DMS can push its own VRR IPC; this monitor flickers under VRR (cfg/display.kdl, 2026-08-25).
+    "sleep 2 && niri msg output DP-1 vrr off",
+]

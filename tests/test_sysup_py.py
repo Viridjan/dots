@@ -156,6 +156,18 @@ class ResolveTests(Tmp):
         self.assertIn("wine", r["paru_install"])
         self.assertEqual(r["paru_remove"], [])
 
+    def test_autostart_shared_profile_local(self):
+        self.repo.packages["autostart"] = {"apps": ["udiskie", "steam"]}
+        self.repo.profiles["desktop"]["autostart"] = {"apps": ["brave-origin", "udiskie"]}
+        self.cfg["autostart"] = {"add": ['say "hi" \\ bye'], "remove": ["steam"]}
+        self.assertEqual(S.resolve(self.repo, self.cfg)["autostart"],
+                         ["udiskie", "brave-origin", 'say "hi" \\ bye'])
+        out = self.root / "plan"
+        S.write_plan(self.repo, self.cfg, out)
+        self.assertEqual((out / "autostart.kdl").read_text().splitlines()[1:],
+                         ['spawn-sh-at-startup "udiskie"', 'spawn-sh-at-startup "brave-origin"',
+                          'spawn-sh-at-startup "say \\"hi\\" \\\\ bye"'])
+
     def test_features(self):
         self.assertEqual(S.features(self.repo, self.cfg), ["amd-gpu-tuning"])
 

@@ -338,3 +338,8 @@ install = [
 allow = [
     "2234/tcp",  # nicotine+ (Soulseek) listen port: lets peers browse/download your shares
 ]
+
+[autostart]
+# Login commands on every profile (niri spawn-sh-at-startup); profiles add theirs,
+# local config.toml [autostart] add/remove adjusts one machine.
+apps = []
