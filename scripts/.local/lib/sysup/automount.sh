@@ -55,7 +55,7 @@ automount_disks() {
             continue
         fi
 
-        _candidates+=("$_name|$_fstype|$_label|$_uuid")
+        _candidates+=("$_name"$'\x1f'"$_fstype"$'\x1f'"$_label"$'\x1f'"$_uuid")
     done < <(lsblk -Pno NAME,FSTYPE,LABEL,UUID)
 
     if [[ ${#_candidates[@]} -eq 0 ]]; then
@@ -66,7 +66,7 @@ automount_disks() {
     local -a _fstab_entries=() _mount_points=() _fstypes=() _entry_uuids=()
 
     for _entry in "${_candidates[@]}"; do
-        IFS='|' read -r _name _fstype _label _uuid <<< "$_entry"
+        IFS=$'\x1f' read -r _name _fstype _label _uuid <<< "$_entry"
 
         echo "  ── /dev/$_name ──────────────────────────────────"
         echo "  FSTYPE : $_fstype"

@@ -139,7 +139,7 @@ step_boot() {
         fi
     fi
     # grub.cfg is root-only; reading it needs sudo too.
-    if ! $regen && $SUDO && ! sudo grep -q "vmlinuz-$KPKG" "$GRUB_CFG" 2>/dev/null; then
+    if ! $regen && $SUDO && ! sudo grep -qE "vmlinuz-$KPKG( |\$)" "$GRUB_CFG" 2>/dev/null; then
         regen=true
     fi
     if $regen; then
@@ -163,7 +163,9 @@ step_touch() {
         return
     fi
     ok "running $(uname -r)"
-    if systemctl list-units --state=running --plain --no-legend 'iptsd@*' 2>/dev/null | grep -q iptsd; then
+    local units
+    units=$(systemctl list-units --state=running --plain --no-legend 'iptsd@*' 2>/dev/null || true)  # not piped: grep -q would SIGPIPE it under pipefail
+    if grep -q iptsd <<<"$units"; then
         ok "iptsd running"
     else
         warn "no iptsd@ unit running — check: systemctl list-units --all 'iptsd@*'; journalctl -b -u 'iptsd@*'"

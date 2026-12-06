@@ -19,7 +19,7 @@ case "${HOSTNAME:-$(uname -n)}" in
 esac
 
 chromium --app=http://localhost:8006 --window-size="${WIN_W},${WIN_H}" \
-    --user-data-dir=/tmp/chromium-vm-windows
+    --user-data-dir="${XDG_RUNTIME_DIR:-$HOME/.cache}/chromium-vm-windows" || true
 
 echo "Browser closed — shutting down Windows VM..."
 docker compose down

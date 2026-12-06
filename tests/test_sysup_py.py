@@ -203,6 +203,13 @@ class ResolveTests(Tmp):
         self.assertEqual(self.cli("first-run", "done").stdout.strip(), "done")
         self.assertEqual(self.cli("first-run").stdout.strip(), "done")
 
+    def test_first_run_done_when_once_actions_stamped(self):
+        self.cfg_path.parent.mkdir(parents=True, exist_ok=True)
+        self.cfg_path.write_text('[once]\nfish = 2026-11-01\n')
+        self.assertEqual(self.cli("first-run").stdout.strip(), "done")
+        self.cfg_path.write_text('[once]\nfish = "skip"\n')
+        self.assertEqual(self.cli("first-run").stdout.strip(), "pending")
+
     def test_feature_command_toggles_local_features(self):
         self.assertEqual(self.cli("feature", "kde", "on").returncode, 0)
         self.assertEqual(S.load_local(self.cfg_path)["features"], ["kde"])
@@ -396,6 +403,20 @@ class UnusedTests(unittest.TestCase):
             self.assertEqual(S.desktop_keys(f), set())
             f.write_text("[Desktop Entry]\nNoDisplay=true\n")
             self.assertIsNone(S.desktop_keys(f))
+
+    def test_desktop_keys_dangling_link_skipped(self):
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t, "x.desktop")
+            f.symlink_to(Path(t, "missing"))
+            self.assertIsNone(S.desktop_keys(f))
+
+    def test_dumps_roundtrip_escapes(self):
+        d = {"a": "x\x7fy\"\\\n", "we ird.k": 1, "t": {"k.1": "v", "ok_-": ["a\x7f"]}, "t t": {"z": True}}
+        self.assertEqual(tomllib.loads(S.dumps(d)), d)
+
+    def test_dumps_deep_nesting_raises(self):
+        with self.assertRaises(ValueError):
+            S.dumps({"t": {"u": {"v": 1}}})
 
 
 

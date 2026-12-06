@@ -729,8 +729,9 @@ Stop Windows VM: `cd ~/Projects/dots/windows && docker compose down`
   + every one-time action whose `[once]` state is "never run" (feature-gated). 2026-12-06: `--first-run`
   starts with `_first_run_setup` (numbered profile picker from `sysup.py profiles`, KDE y/N → `sysup.py
   feature`; moved here from install.sh) and ends by stamping local `first_run` (`sysup.py first-run done`,
-  also after failures). While `_first_run_pending` (no stamp; an existing `sysup.log` = old machine →
-  stamped silently), bare `sysup` in a terminal runs it instead of the menu; the menu shows the
+  also after failures). While `_first_run_pending` (`sysup.py first-run`: no stamp and no dated `[once]`
+  entry — dated entries = machine set up before the stamp existed), bare `sysup` in a terminal runs it
+  instead of the menu (checked before the menu/help branch); the menu shows the
   first-run row only while pending;
   repos (`_menu_repos`, 2026-11-26) = `sysup.py repos`: projects.toml entries + the `github`
   account's non-archived repos (`gh repo list`), current `[select] repos` pre-marked (fzf `load:pos(N)+toggle`;

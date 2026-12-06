@@ -28,6 +28,7 @@ import uuid
 from datetime import datetime
 
 SETS = os.path.expanduser("~/.local/share/lightrag")
+INDEX_DEADLINE = 2 * 3600  # seconds wait_indexed may take overall
 UNFINISHED_GRACE = 30  # seconds the pipeline may look idle right after uploads before the counts are trusted
 
 
@@ -54,6 +55,8 @@ def read_env(path):
 
 def ensure_set(name):
     """Return the set's port, creating its .env from another set's if it has none."""
+    if not re.fullmatch(r"[a-z0-9_-]+", name):
+        sys.exit(f"Invalid set name '{name}': use only a-z, 0-9, _ and -.")
     env_path = os.path.join(SETS, name, ".env")
     if os.path.exists(env_path):
         return int(read_env(env_path).get("PORT", 9621))
@@ -65,12 +68,13 @@ def ensure_set(name):
     base = os.path.join(SETS, name)
     with open(others[0]) as f:
         text = f.read()
-    text = re.sub(r"(?m)^PORT=.*$", f"PORT={port}", text)
-    text = re.sub(r"(?m)^WORKING_DIR=.*$", f"WORKING_DIR={base}/rag_storage", text)
-    text = re.sub(r"(?m)^INPUT_DIR=.*$", f"INPUT_DIR={base}/inputs", text)
+    for key, value in (("PORT", port), ("WORKING_DIR", f"{base}/rag_storage"), ("INPUT_DIR", f"{base}/inputs")):
+        text, n = re.subn(rf"(?m)^{key}=.*$", lambda _: f"{key}={value}", text)
+        if not n:
+            text += ("" if text.endswith("\n") else "\n") + f"{key}={value}\n"
     os.makedirs(os.path.join(base, "rag_storage"), exist_ok=True)
     os.makedirs(os.path.join(base, "inputs"), exist_ok=True)
-    with open(env_path, "w") as f:
+    with os.fdopen(os.open(env_path, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600), "w") as f:
         f.write(text)
     print(f"Created set '{name}' on port {port} ({env_path}, settings copied from {others[0]}).")
     return port
@@ -82,14 +86,14 @@ def project_config(root):
     if os.path.exists(path):
         with open(path) as f:
             config = json.load(f)
-    name = config.get("set") or os.path.basename(os.path.abspath(root)).lower()
+    name = config.get("set") or re.sub(r"[^a-z0-9_-]", "-", os.path.basename(os.path.abspath(root)).lower())
     if config.get("sources"):
         files = {p for pattern in config["sources"] for p in glob.glob(pattern, root_dir=root, recursive=True)}
     else:
-        out = subprocess.run(["git", "-C", root, "ls-files", "*.md", "*.txt"], capture_output=True, text=True)
+        out = subprocess.run(["git", "-C", root, "ls-files", "-z", "*.md", "*.txt"], capture_output=True, text=True)
         if out.returncode:
             sys.exit(f"{root} is not a git repository; add a .lightrag.json with \"sources\".")
-        files = set(out.stdout.split("\n")) - {""}
+        files = set(out.stdout.split("\0")) - {""}
     return name, sorted(p for p in files if os.path.isfile(os.path.join(root, p)))
 
 
@@ -165,6 +169,8 @@ def wait_indexed(server, grace):
         if left != last:
             print(f"  {left} doc(s) left to index")
             last = left
+        if time.time() - start > INDEX_DEADLINE:
+            sys.exit(f"Indexing did not finish within {INDEX_DEADLINE // 3600} h: {left} doc(s) still unfinished.")
         time.sleep(10)
 
 

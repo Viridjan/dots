@@ -10,18 +10,27 @@ dir=${SYSUP_REPORTS_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/dots/reports}
 mkdir -p "$dir"
 
 save() {   # one ntfy JSON event on stdin
-    local ev id t title msg att file
+    local ev event='' id='' t='' title='' msg='' att='' file ntitle nmsg
     ev=$(cat)
-    [ "$(jq -r .event <<<"$ev")" = message ] || return 0
-    id=$(jq -r .id <<<"$ev"); t=$(jq -r .time <<<"$ev")
-    title=$(jq -r '.title // "sysup report"' <<<"$ev"); msg=$(jq -r '.message // ""' <<<"$ev")
-    att=$(jq -r '.attachment.url // empty' <<<"$ev")
+    # one jq call; @sh output is safely quoted for eval
+    eval "$(jq -r '@sh "event=\(.event) id=\(.id) t=\(.time) title=\(.title // "sysup report") msg=\(.message // "") att=\(.attachment.url // "")"' <<<"$ev" 2>/dev/null)" || return 0
+    [ "$event" = message ] || return 0
+    # the topic is public: never trust id/time for paths
+    id=${id//[^A-Za-z0-9_-]/_}; [[ $t =~ ^[0-9]+$ ]] || return 0
     file="$dir/$(date -d "@$t" +%F-%H%M%S)-${id}.txt"
-    { echo "$title"; echo "$msg"; echo; [ -n "$att" ] && curl -fsS --max-time 30 "$att"; } > "$file"
+    { echo "$title"; echo "$msg"; echo; } > "$file"
+    # only fetch attachments hosted by ntfy.sh itself
+    if [[ $att == https://ntfy.sh/file/* ]]; then
+        curl -fsS --proto =https --max-filesize 1000000 --max-time 30 "$att" >> "$file" \
+            || echo "(attachment download failed: $att)" >> "$file"
+    fi
     printf '%s\n' "$id" > "$dir/.last"
+    # notify-send renders Pango markup: escape it
+    ntitle=${title//&/&amp;}; ntitle=${ntitle//</&lt;}; ntitle=${ntitle//>/&gt;}
+    nmsg=${msg//&/&amp;}; nmsg=${nmsg//</&lt;}; nmsg=${nmsg//>/&gt;}
     # Click (default action) or "Open report" opens the file; waits in the background.
     ( [ -n "$(notify-send -a sysup -u critical -w -A default=Open -A open="Open report" \
-          "$title" "$msg" 2>/dev/null)" ] && xdg-open "$file" ) >/dev/null 2>&1 &
+          "$ntitle" "$nmsg" 2>/dev/null)" ] && xdg-open "$file" ) >/dev/null 2>&1 &
     echo "saved $file"
 }
 

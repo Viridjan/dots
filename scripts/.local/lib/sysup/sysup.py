@@ -185,15 +185,22 @@ def _val(v) -> str:
         return v.isoformat() if isinstance(v, datetime.date) else str(v)
     if isinstance(v, list):
         return "[" + ", ".join(_val(x) for x in v) + "]"
-    return json.dumps(str(v), ensure_ascii=False)  # JSON strings are valid TOML basic strings
+    if isinstance(v, dict):
+        raise ValueError("nested tables deeper than one level are not supported")
+    # JSON strings are valid TOML basic strings, except a raw DEL (TOML rejects it)
+    return json.dumps(str(v), ensure_ascii=False).replace("\x7f", "\\u007f")
+
+
+def _key(k) -> str:
+    return k if re.fullmatch(r"[A-Za-z0-9_-]+", k) else json.dumps(k, ensure_ascii=False).replace("\x7f", "\\u007f")
 
 
 def dumps(d: dict) -> str:
     """Minimal TOML writer: top-level scalars, then one level of tables. None is omitted."""
-    out = [f"{k} = {_val(v)}" for k, v in d.items() if v is not None and not isinstance(v, dict)]
+    out = [f"{_key(k)} = {_val(v)}" for k, v in d.items() if v is not None and not isinstance(v, dict)]
     for k, v in d.items():
         if isinstance(v, dict):
-            out += ["", f"[{k}]"] + [f"{json.dumps(sk)} = {_val(sv)}" for sk, sv in v.items() if sv is not None]
+            out += ["", f"[{_key(k)}]"] + [f"{_key(sk)} = {_val(sv)}" for sk, sv in v.items() if sv is not None]
     return "\n".join(out) + "\n"
 
 
@@ -453,7 +460,11 @@ def desktop_keys(path: Path) -> set | None:
     """Names a window or launcher entry may use for this app. None if hidden;
     empty for terminal apps (they never get their own window)."""
     keys = {path.stem, path.stem.rsplit(".", 1)[-1]}  # org.gnome.Nautilus → Nautilus
-    for line in path.read_text(errors="replace").splitlines():
+    try:
+        lines = path.read_text(errors="replace").splitlines()
+    except OSError:  # dangling link or vanished file
+        return None
+    for line in lines:
         if line.startswith("[") and line != "[Desktop Entry]":
             break
         k, _, v = line.partition("=")
@@ -878,7 +889,9 @@ def main(argv) -> int:
         if args:
             cfg["first_run"] = datetime.date.today()
             save_local(cfg)
-        print("done" if cfg["first_run"] else "pending")
+        # Stamped one-time actions = set up before first_run existed.
+        old = any(isinstance(v, datetime.date) for v in cfg["once"].values())
+        print("done" if cfg["first_run"] or old else "pending")
         return 0
     if cmd == "report-url" and not args:
         print(report_url(load_repo(), load_local()))

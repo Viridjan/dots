@@ -70,10 +70,11 @@ exit 0''')
         self.mock("paru", 'echo linux-firmware-nfp; echo libfoo')
         self.mock("pacman", 'printf "%s\\n" "pacman $*" >> "$CALLS"')
         self.mock("sudo", '"$@"')
+        self.plan("known-packages.list", "")
         r = self.shell('AUDIT_ORPHAN_REMOVAL=true; check_foreign_orphans')
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("pacman -Rns --noconfirm -- libfoo\n", self.calls())
-        self.assertIn("protected, not removed: linux-firmware-nfp", r.stdout)
+        self.assertIn("protected orphan kept: linux-firmware-nfp", r.stdout)
 
 
 class FirewallTests(ExtrasCase):
@@ -249,8 +250,12 @@ class ServiceTests(ExtrasCase):
         state = self.home / ".state/dots"
         state.mkdir(parents=True)
         managed = state / "managed-units"
-        managed.write_text("system cups\nuser mpd\n")
+        managed.write_text("system cups\nuser mpd\ngone-unit x\n".replace("gone-unit x", "system gone"))
+        # units exist (cat ok) but disable fails; "gone" is not installed any more
+        self.mock("systemctl", 'for a; do [ "$a" = gone ] && exit 1; done; for a; do [ "$a" = cat ] && exit 0; done; exit 1')
+        self.mock("sudo", '"$@"')
         r = self.shell('enable_services; echo FAILED=$_FAILED')
+        self.assertIn("forgotten: gone", r.stdout)
         self.assertIn("FAILED=1", r.stdout)
         self.assertEqual(managed.read_text(), "system cups\nuser mpd\n")
         self.recorder("systemctl")
@@ -613,7 +618,7 @@ _syuu''')
         self.assertIn("adds download/exec lines", r.stdout)
         self.assertTrue((self.home / ".state/dots/aur-review/evil.diff").stat().st_size > 0)
         calls = self.calls()
-        self.assertIn("--recv-keys ABCDEF0123456789", calls)
+        self.assertIn("--recv-keys -- ABCDEF0123456789", calls)
         self.assertIn("paru -Syuu --noconfirm --ignore evil", calls)
 
     def test_clean_update_is_not_flagged(self):
@@ -721,7 +726,7 @@ class PinnedInstallerTests(ExtrasCase):
         self.link("sha256sum", "cmp", "diff", "sh")
         body = self.root / "served.sh"
         body.write_text('echo RAN_V1 >> "$CALLS"\n')
-        self.mock("curl", f'cp "{body}" "$4"')
+        self.mock("curl", f'cp "{body}" "${{@: -1}}"')
         (self.home / "Projects/dots").mkdir(parents=True)
         (self.home / "Projects/dots/.install-scripts.list").write_text("@sh https://example.test/i.sh\n")
         r = self.shell("INTERACTIVE=false; run_install_scripts; echo FAILED=$_FAILED")

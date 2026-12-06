@@ -6,14 +6,19 @@
 # Named -media from when games went there; kept so Steam launch options work.
 set -u
 read -r w h < <(niri msg --json focused-output | jq -r '.modes[.current_mode] | "\(.width) \(.height)"')
+w=${w:-1920} h=${h:-1080}  # focused-output lookup failed: sane defaults
 gamescope -W "$w" -H "$h" -f --adaptive-sync --expose-wayland -- "$@" &
 pid=$!
+games=$(niri msg --json workspaces | jq -r '.[] | select(.name == "main") | .id')
 # ponytail: watches for 120s only, so it never outlives a slow-starting game; raise if windows open later
 timeout 120 niri msg --json event-stream |
   jq --unbuffered -r --argjson pid "$pid" \
     '.WindowOpenedOrChanged.window? | select(.pid == $pid) | "\(.id) \(.workspace_id)"' |
   while read -r id wsid; do
-    games=$(niri msg --json workspaces | jq -r '.[] | select(.name == "main") | .id')
     [ "$wsid" = "$games" ] || niri msg action move-window-to-workspace --window-id "$id" --focus false main
   done &
 wait "$pid"
+rc=$?
+# shellcheck disable=SC2046
+kill $(jobs -p) 2>/dev/null  # stop the watcher once the game is gone
+exit "$rc"

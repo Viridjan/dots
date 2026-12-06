@@ -805,8 +805,23 @@ class BuildTimeEstimateTests(FixtureCase):
         self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
 
 
+class FingerprintTests(FixtureCase):
+    def test_no_reader_deletes_nothing(self):
+        self.mock("fprintd-list", 'echo "No devices available"')
+        self.mock("fprintd-delete", 'echo DELETE >> "$CALLS"')
+        self.mock("fprintd-enroll", 'echo ENROLL >> "$CALLS"')
+        r = self.shell('INTERACTIVE=true; delete_fingerprint; reset_fingerprint; echo "FAILED=$_FAILED"')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("FAILED=0", r.stdout)
+        self.assertFalse(Path(self.env["CALLS"]).exists())
+
+
 class SyyRecoveryTests(FixtureCase):
     """The mirrors-step database sync must recover from an untrusted repo key."""
+
+    def setUp(self):
+        super().setUp()
+        (self.bin / "env").symlink_to("/usr/bin/env")   # sudo env LC_ALL=C pacman -Syy
 
     def test_retries_after_trusting_key(self):
         self.mock("sudo", '"$@"')
@@ -1166,14 +1181,11 @@ class ReviewFollowupTests(FixtureCase):
         r = self.shell(self.MENU_PY + '_menu')   # done (or unknown): no first-run row to pick
         self.assertNotIn("run --first-run", Path(self.env["CALLS"]).read_text())
 
-    def test_existing_machine_counts_as_first_run_done(self):
-        self.env["SYSUP_CONFIG"] = str(self.root / "cfg.toml")
-        r = self.shell('_first_run_pending && echo PENDING || echo NOT')
-        self.assertIn("PENDING", r.stdout, r.stderr)                 # fresh: no log yet
-        log = self.home / ".state/dots/sysup.log"; log.parent.mkdir(parents=True); log.write_text("old run\n")
-        r = self.shell('_first_run_pending && echo PENDING || echo NOT')
-        self.assertIn("NOT", r.stdout, r.stderr)
-        self.assertIn("first_run", (self.root / "cfg.toml").read_text())  # recorded, never asked again
+    def test_first_run_check_precedes_bare_menu(self):
+        # It sat after the bare-sysup branch, which always exits: dead code (2026-12-06).
+        src = Path(SCRIPT).read_text()
+        self.assertLess(src.index("&& _first_run_pending; then"),
+                        src.index("# Bare sysup: menu in a terminal"))
 
     def test_menu_options_toggle_and_pass_through(self):
         # on the main screen: adopt on, clean on, adopt off again, update
@@ -2451,7 +2463,7 @@ class OrphanRemovalTests(FixtureCase):
         r = self.upgrade()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(self.calls(), ["sudo pacman -Rns --noconfirm -- old-dep", "SYUU"])
-        self.assertIn("protected, not removed: linux-firmware", r.stdout)
+        self.assertIn("protected orphan kept: linux-firmware", r.stdout)
 
     def test_failed_removal_does_not_stop_the_upgrade(self):
         self.setup_mocks(rns_rc=1)
@@ -2521,6 +2533,12 @@ _upgrade_system done upgrading''')
     def test_no_restart_when_unchanged(self):
         self.run_upgrade("dux-shell 1-1\\n", "dux-shell 1-1\\n")
         self.assertNotIn("restart", self.calls())
+
+    def test_removed_dms_package_does_not_abort_the_upgrade(self):
+        # only a removal: grep -v prints nothing, exit 1 → pipefail killed the run
+        r = self.run_upgrade("dux-gop 1-1\\nquickshell 1-1\\n", "quickshell 1-1\\n")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("systemctl --user restart dms.service", self.calls())
 
     def test_no_restart_when_dms_not_running(self):
         self.run_upgrade("dux-shell 1-1\\n", "dux-shell 2-1\\n", active=False)
@@ -2742,8 +2760,8 @@ class ConfigFlagTests(FixtureCase):
         r = self.cli("--pkg", "ignore", "x", "com.example.App")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         text = self.cfg.read_text()
-        self.assertIn('"paru" = ["x"]', text)
-        self.assertIn('"flatpak" = ["com.example.App"]', text)
+        self.assertIn('paru = ["x"]', text)
+        self.assertIn('flatpak = ["com.example.App"]', text)
         r = self.cli("--pkg", "profile", "y")  # hostname desktop → profile desktop
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn('"y"', (self.home / "Projects/dots/profiles/desktop.toml").read_text())
@@ -2770,6 +2788,6 @@ class ConfigFlagTests(FixtureCase):
                        '_RESULT_STATES=(ok fail ok)\n_stamp_once')
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         text = self.cfg.read_text()
-        self.assertRegex(text, r'"services" = \d{4}-\d\d-\d\d')
+        self.assertRegex(text, r'"?services"? = \d{4}-\d\d-\d\d')
         self.assertNotIn("fish", text)
         self.assertNotIn("audit", text)
