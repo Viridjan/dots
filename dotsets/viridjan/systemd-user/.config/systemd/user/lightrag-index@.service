@@ -7,4 +7,6 @@ Type=oneshot
 Nice=19
 IOSchedulingClass=idle
 # %i = folder name under ~/Projects; the set and sources come from its .lightrag.json.
+# Progress lines reach the journal as they happen, not at exit.
+Environment=PYTHONUNBUFFERED=1
 ExecStart=%h/.local/bin/lightrag-index %h/Projects/%i
