@@ -1,34 +1,42 @@
 # dots
 
 GNU Stow dotfiles for CachyOS + niri.
-Supports two machines: **desktop** (tower, RX 6700 XT) and **surface** (Surface Pro 9).
+Profiles: **desktop** (tower, RX 6700 XT), **surface** (Surface Pro 9), **plancia** (7900X + RTX 4070 SUPER).
+
+Install everything on a fresh CachyOS machine (as your user, in a terminal):
 
 ```bash
-bash ~/Projects/dots/scripts/.local/bin/sysup
+bash <(curl -fsSL https://raw.githubusercontent.com/Viridjan/dots/main/install.sh)
 ```
 
 ---
 
 ## Fresh install
 
-### 1. Set hostname
+### 1. One command
 
 ```bash
-sudo hostnamectl set-hostname desktop   # or: surface
+bash <(curl -fsSL https://raw.githubusercontent.com/Viridjan/dots/main/install.sh)
 ```
 
-### 2. SSH key → GitHub
+[`install.sh`](install.sh) installs git, fzf and python, clones this repo over HTTPS to
+`~/Projects/dots` (or pulls it if present), asks for the profile when the hostname
+matches none in `profiles/`, then runs `sysup --first-run` (the menu's first run:
+sources, install, links, DMS, services + every one-time action not done yet). It needs
+a terminal, so use `bash <(curl …)`, not `curl … | bash`. Safe to re-run.
+
+Your other repos (`projects.toml`) clone over SSH, so on a brand-new machine they fail
+until the "Create SSH key and add it to GitHub" one-time action has run; then
+`sysup --actions repos`. To push this repo, switch it to SSH:
+`git -C ~/Projects/dots remote set-url origin git@github.com:Viridjan/dots.git`.
+
+### 2. By hand (same result)
 
 ```bash
-ssh-keygen -t ed25519 -C "viridjan"
-cat ~/.ssh/id_ed25519.pub   # add this to github.com/settings/keys
-```
-
-### 3. Clone and run the bootstrap script
-
-```bash
-git clone git@github.com:Viridjan/dots.git ~/Projects/dots
-cd ~/Projects/dots && bash scripts/.local/bin/sysup
+sudo pacman -S --needed git fzf python
+git clone https://github.com/Viridjan/dots.git ~/Projects/dots
+bash ~/Projects/dots/scripts/.local/bin/sysup --profile desktop   # only if the hostname matches no profile
+bash ~/Projects/dots/scripts/.local/bin/sysup --first-run
 ```
 
 `sysup` does everything:
@@ -48,7 +56,7 @@ LibreOffice is excluded from installation. Both `libreoffice-fresh` and
 update actions remove either edition when installed. The LibreOffice niri
 window rule has also been removed.
 
-### 4. Personal setup (after the script)
+### 3. Personal setup (after the script)
 
 The old printed checklist is now a set of one-time actions (`sysup --status`). Each
 entry checks first and does nothing when already done; one that needs you

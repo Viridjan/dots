@@ -15,6 +15,7 @@ does everything; its TOML side is one stdlib helper,
 
 ```bash
 sysup --update / --check / --status / --help
+sysup --first-run                                               # menu's first run; install.sh (repo root, curl one-liner in README) ends with it
 python3 -B scripts/.local/lib/sysup/sysup.py plan /tmp/plan      # write the run plan sysup reads
 sysup --actions sources,install                                   # run exactly these action IDs
 python3 -B -m unittest discover -s tests -v                      # all tests (mocked; no system changes)

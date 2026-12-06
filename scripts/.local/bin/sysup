@@ -4509,6 +4509,8 @@ usage() {
     echo "  (no args)           Menu (in a terminal, needs fzf); this help otherwise"
     echo "  --yes, -y           Full bootstrap, non-interactive"
     echo "  --actions, -a A,B   Run exactly these action IDs (list: --help-actions)"
+    echo "  --first-run         The menu's first run: sources, install, links, DMS, services"
+    echo "                      + every one-time action never run (what install.sh starts)"
     echo "  --update, -u        Upgrade + install listed packages, clean caches"
     echo "  --check, -c         Audit: orphans, rebuilds, pacnew, firmware"
     echo ""
@@ -4587,6 +4589,9 @@ while [[ $# -gt 0 ]]; do
             [[ -n "$ACTION" ]] && die "More than one action given ($ACTION, $1). Use --help."
             [[ "${2:-}" == 1 || "${2:-}" == 2 ]] || die "--restore needs 1 (newest) or 2"
             RESTORE_N=$2; shift; ACTION=--restore ;;
+        --first-run)
+            [[ -n "$ACTION" ]] && die "More than one action given ($ACTION, $1). Use --help."
+            ACTION=--first-run ;;
         --actions=*|--actions|-a)
             [[ -n "$ACTION" ]] && die "More than one action given ($ACTION, $1). Use --help."
             if [[ "$1" == --actions || "$1" == -a ]]; then
@@ -4620,6 +4625,10 @@ if [[ -z "$ACTION" ]]; then
         [[ -t 0 && -t 1 ]] && warn "fzf is not installed; showing help instead of the menu"
         usage; exit 0
     fi
+fi
+if [[ "$ACTION" == --first-run ]]; then
+    SYSUP_ACTIONS=$(_first_run_ids) || die "cannot list the first-run actions (see the error above)"
+    ACTION=--actions
 fi
 case "$ACTION" in
     ""|--actions|--yes|-y|--update|-u|--check|-c|--restore) ;;
