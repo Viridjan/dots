@@ -3,12 +3,6 @@
 GNU Stow dotfiles for CachyOS + niri.
 Profiles: **desktop** (tower, RX 6700 XT), **surface** (Surface Pro 9), **plancia** (7900X + RTX 4070 SUPER).
 
-Install everything on a fresh CachyOS machine (as your user, in a terminal):
-
-```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Viridjan/dots/main/install.sh)
-```
-
 ---
 
 ## Fresh install
