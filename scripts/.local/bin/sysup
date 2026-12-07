@@ -844,7 +844,7 @@ _drop_failed_mirrors() {
         hit=false
         for f in "${_MIRRORLISTS[@]}"; do
             grep -q "$re" "$f" 2>/dev/null || continue
-            grep -v "$re" "$f" | grep -q '^Server' || continue
+            grep -q '^Server' <<< "$(grep -v "$re" "$f")" || continue
             sudo sed -i "s|$re|#&|" "$f" && hit=true
         done
         ! $hit || dropped+=("$host")
@@ -1796,7 +1796,7 @@ _stow_niri_cfg() {
         if ! out=$(niri validate -c "$stage/config.kdl" 2>&1); then
             rm -rf "$stage"
             _record "niri-config" fail "niri validate failed; links unchanged"
-            warn "niri config invalid — links left unchanged: $(printf '%s\n' "$out" | grep -v DEBUG | grep -m3 -E 'Error|×|╰' | tr '\n' ' ' || true)"
+            warn "niri config invalid — links left unchanged: $(grep -v DEBUG <<< "$out" | grep -E 'Error|×|╰' | head -n 3 | tr '\n' ' ' || true)"
             return 0
         fi
         rm -rf "$stage"
@@ -2102,8 +2102,8 @@ _adopt_backup() {
     # Refuse unknown conflict formats and probe errors, never silently adopt.
     local _targets
     _targets=$(printf '%s\n' "$_err" | _conflict_paths)
-    if [[ $rc != 1 || -z "$_targets" ]] || printf '%s\n' "$_err" | grep '^ *\* ' | grep -qv -e ' since neither a link nor a directory and --adopt not specified$' \
-        -e '^ *\* existing target is neither a link nor a directory: '; then
+    if [[ $rc != 1 || -z "$_targets" ]] || grep '^ *\* ' <<< "$_err" | grep -v -e ' since neither a link nor a directory and --adopt not specified$' \
+        -e '^ *\* existing target is neither a link nor a directory: ' >/dev/null; then
         warn "Cannot safely parse stow conflicts; adoption cancelled: $_err"
         return 1
     fi
@@ -2332,7 +2332,7 @@ setup_ssh_key() {
         return 0
     fi
     body=$(awk '{print $2}' "$key.pub")
-    if gh ssh-key list 2>/dev/null | grep -qF "$body"; then
+    if grep -qF "$body" <<< "$(gh ssh-key list 2>/dev/null)"; then
         ok "SSH key already on GitHub"
     elif gh ssh-key add "$key.pub" --title "$(hostname)" >/dev/null 2>&1; then
         ok "SSH key added to GitHub as $(hostname)"
@@ -2618,7 +2618,7 @@ optimize_system() {
     fi
 
     # 3. Mask lvm2-monitor if no LVM volumes present
-    if ! lsblk -no FSTYPE 2>/dev/null | grep -q "LVM2_member"; then
+    if ! grep -q "LVM2_member" <<< "$(lsblk -no FSTYPE 2>/dev/null)"; then
         if [[ "$(systemctl is-enabled lvm2-monitor.service 2>/dev/null)" != "masked" ]]; then
             sudo systemctl mask lvm2-monitor.service &>/dev/null \
                 && ok "masked: lvm2-monitor (no LVM)" || warn "could not mask lvm2-monitor"
@@ -2643,7 +2643,7 @@ optimize_system() {
     fi
 
     # 5. AMD GPU performance level (desktop only; persistent udev rule)
-    if _has_feature amd-gpu-tuning && lspci 2>/dev/null | grep -qi "VGA.*AMD\|Display.*AMD\|VGA.*ATI"; then
+    if _has_feature amd-gpu-tuning && grep -qi "VGA.*AMD\|Display.*AMD\|VGA.*ATI" <<< "$(lspci 2>/dev/null)"; then
         local _rule=/etc/udev/rules.d/99-amdgpu-performance.rules
         if [[ ! -f "$_rule" ]]; then
             printf 'ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x1002", ATTR{class}=="0x030000", ATTR{power_dpm_force_performance_level}="high"\n' \
@@ -2678,6 +2678,34 @@ optimize_system() {
 _LIMINE_DEFAULT=${SYSUP_LIMINE_DEFAULT:-/etc/default/limine}
 _GRUB_DEFAULT=${SYSUP_GRUB_DEFAULT:-/etc/default/grub}
 
+# limine-update, with its output made readable: it prints ANSI colours, a literal "\t"
+# and staircased lines. A config it reports as conflicting (an old ESP copy such as
+# /boot/EFI/limine/limine.conf: firmware starting Limine from that folder loads it instead
+# of the generated /boot/limine.conf) is moved aside to <file>.sysup-old, then it reruns.
+_limine_update() {
+    local out rc=0 c moved=() esp
+    esp=$(sed -nE 's/^ESP_PATH="?([^"]*)"?/\1/p' "$_LIMINE_DEFAULT" 2>/dev/null | tail -n 1)
+    out=$(sudo limine-update 2>&1) || rc=$?
+    out=$(printf '%s\n' "$out" | sed -E 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\\t/ /g; s/\r//g; s/[[:space:]]+/ /g; s/^ //' || true)
+    while IFS= read -r c; do
+        [[ "$c" == /*/limine.conf && "$c" != "${esp:-/boot}/limine.conf" ]] || continue
+        if sudo mv -- "$c" "$c.sysup-old"; then moved+=("$c"); fi
+    done < <(grep -oE 'conflicting config: /[^ ]+' <<< "$out" | sed 's/^conflicting config: //' || true)
+    if (( ${#moved[@]} )); then
+        ok "limine: old config moved aside (only ${esp:-/boot}/limine.conf is used now): ${moved[*]/%/ → .sysup-old}"
+        rc=0; out=$(sudo limine-update 2>&1) || rc=$?
+        out=$(printf '%s\n' "$out" | sed -E 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\\t/ /g; s/\r//g; s/[[:space:]]+/ /g; s/^ //' || true)
+    fi
+    local warns
+    warns=$(grep -E 'WARNING|ERROR|[Ee]rror' <<< "$out" | sed -E 's/^(WARNING|ERROR):? *//' | tr '\n' ' ' || true)
+    if (( rc )); then
+        warn "limine-update failed (exit $rc): ${warns:-$(tail -n 1 <<< "$out")}"
+    elif [[ -n "$warns" ]]; then
+        warn "limine-update: ${warns% }"
+    fi
+    return "$rc"
+}
+
 # Drop `splash` from the kernel command line (limine: KERNEL_CMDLINE lines; GRUB:
 # GRUB_CMDLINE_LINUX*), so boot shows text instead of the Plymouth screen with three
 # dots that sat there ~10-30 s before the login screen (user, 2026-12-07). The stamp
@@ -2687,17 +2715,17 @@ _no_boot_splash() {
     for f in "$_LIMINE_DEFAULT" "$_GRUB_DEFAULT"; do
         [[ -f "$f" ]] || continue
         if [[ "$f" == "$_LIMINE_DEFAULT" ]]; then
-            re='^KERNEL_CMDLINE'; regen=(limine-update)
+            re='^KERNEL_CMDLINE'; regen=(_limine_update)
         else
-            re='^GRUB_CMDLINE_LINUX'; regen=(grub-mkconfig -o /boot/grub/grub.cfg)
+            re='^GRUB_CMDLINE_LINUX'; regen=(sudo grub-mkconfig -o /boot/grub/grub.cfg)
         fi
-        if ! grep -E "$re" "$f" | grep -qE '(["[:space:]])splash([[:space:]"])'; then
+        if ! grep -qE '(["[:space:]])splash([[:space:]"])' <<< "$(grep -E "$re" "$f")"; then
             [[ -e "$STAMP_DIR/no-splash" ]] && { ok "boot splash: off"; continue; }
         else
             sudo sed -i -E "/$re/{s/([\"[:space:]])splash([[:space:]\"])/\1\2/g; s/  +/ /g; s/\" /\"/; s/ \"/\"/}" "$f" \
                 || { _failw boot-splash "could not edit $f"; continue; }
         fi
-        if sudo "${regen[@]}" >/dev/null; then
+        if "${regen[@]}"; then
             mkdir -p "$STAMP_DIR"; _mark_done no-splash
             ok "boot splash: off (${f##*/}; text boot from the next start)"
         else
@@ -2729,7 +2757,7 @@ _limine_lts_default() {
         sudo sed -i "s|^BOOT_ORDER=.*|BOOT_ORDER=\"$want\"|" "$_LIMINE_DEFAULT"
     else
         printf 'BOOT_ORDER="%s"\n' "$want" | sudo tee -a "$_LIMINE_DEFAULT" >/dev/null
-    fi && sudo limine-update && { mkdir -p "$STAMP_DIR"; _mark_done limine-lts; } \
+    fi && _limine_update && { mkdir -p "$STAMP_DIR"; _mark_done limine-lts; } \
         && ok "limine: BOOT_ORDER=\"$want\" (LTS default; reboot to use it)" \
         || { warn "limine: could not make the LTS kernel the default — check BOOT_ORDER in $_LIMINE_DEFAULT, then: sudo limine-update"
              _record limine-lts fail "BOOT_ORDER/limine-update failed"; }
@@ -3954,7 +3982,7 @@ check_malware_scan() {
 check_secureboot_certs() {
     _has_feature linux-surface || return 0
     command -v mokutil &>/dev/null || return 0
-    mokutil --sb-state 2>/dev/null | grep -q 'SecureBoot enabled' || return 0
+    grep -q 'SecureBoot enabled' <<< "$(mokutil --sb-state 2>/dev/null)" || return 0
     local kek db need=()
     kek=$(mokutil --kek 2>/dev/null || true)
     db=$(mokutil --db 2>/dev/null || true)

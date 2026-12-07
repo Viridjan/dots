@@ -25,4 +25,4 @@ Log lives at `~/.local/state/dots/vjupdate.log` (rotated `.1`–`.3`). Warnings 
 
 Deliberately **not** automated in vjupdate: resolving pacnew is a per-file judgment call and automating it would eventually clobber a customized config. Reporting-only is correct.
 
-**Open item:** limine warns `Detected conflicting config: /boot/EFI/limine/limine.conf` on every kernel upgrade — two configs exist and `/boot/limine.conf` is being ignored in favour of the EFI one. Needs a `sudo diff` of the pair before deleting either; unresolved as of 2026-09-14. See [[project-state]].
+**Resolved 2026-12-07 (in sysup):** limine warned `Detected conflicting config: /boot/EFI/limine/limine.conf`. Firmware BootCurrent is `\EFI\BOOT\BOOTX64.EFI` (reads /boot/limine.conf, the generated one — LTS default took effect); the stale file is only read via the `Limine` entry (`\EFI\limine\limine_x64.efi`). `_limine_update` moves any reported conflict to `<file>.sysup-old` and reruns limine-update. See [[project-state]].

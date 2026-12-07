@@ -383,7 +383,10 @@ sysup --actions automount
 # /home mounts after systemd-sysctl at boot. Skipped: umask 027 (AUR builds would ship
 # files others can't read), modules_disabled, sysrq=0, bpf_jit_harden (OpenSnitch eBPF));
 # _no_boot_splash (2026-12-07, user): drops `splash` from limine KERNEL_CMDLINE / GRUB_CMDLINE_LINUX*
-# + limine-update / grub-mkconfig (stamp no-splash only after the rebuild): text boot, no Plymouth dots screen
+# + limine-update / grub-mkconfig (stamp no-splash only after the rebuild): text boot, no Plymouth dots screen;
+# every limine-update goes through _limine_update: output de-ANSI'd/one line (its WARNINGs → warn), and a config
+# it reports as conflicting (/boot/EFI/limine/limine.conf, read when firmware starts \EFI\limine\limine_x64.efi)
+# is moved to <file>.sysup-old, then it reruns
 sysup --actions optimize
 
 # Add pam_gnome_keyring.so to /etc/pam.d/greetd (idempotent; fixes keyring unlock prompt)

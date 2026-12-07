@@ -74,7 +74,9 @@ upgrade lists as a table, one package per row; paru follows it too). It also com
 **No boot splash (2026-12-07).** The optimize action removes `splash` from the kernel
 command line (`/etc/default/limine` `KERNEL_CMDLINE`, or `/etc/default/grub` on GRUB machines) and
 rebuilds the boot config, so startup shows text instead of the Plymouth screen with three dots
-that sat there 10-30 s before the login screen.
+that sat there 10-30 s before the login screen. If `limine-update` reports a conflicting config
+(an old `/boot/EFI/limine/limine.conf`, which Limine reads instead of `/boot/limine.conf` when the
+firmware starts it from that folder), sysup moves it to `limine.conf.sysup-old` and reruns the update.
 
 **LTS kernel (2026-12-05).** Profiles with feature `lts-kernel` (desktop, plancia) list
 `linux-cachyos-lts` and mainline `linux-cachyos` (+ headers); the optimize action moves `*lts`

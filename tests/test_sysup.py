@@ -1744,6 +1744,24 @@ class NoBootSplashTests(FixtureCase):
         self.assertIn("boot splash: off", self.run_it())
         self.assertEqual(self.calls(), "")                     # done: no second rebuild
 
+    def test_conflicting_limine_config_moved_aside_and_output_readable(self):
+        # limine-update's real output: colour codes, literal \t, staircased lines
+        self.limine.write_text('ESP_PATH="/boot"\nKERNEL_CMDLINE[default]+="quiet splash rw"\n')
+        self.mock("sudo", 'printf "%s\\n" "sudo $*" >> "$CALLS"\n'
+                  'if [ "$1" = limine-update ] && ! grep -q "^sudo mv" "$CALLS"; then\n'
+                  '  printf "\\033[1;33mWARNING: Detected conflicting config:\\033[0m /boot/EFI/limine/limine.conf\\n'
+                  '                WARNING: One or more conflicting Limine config files were detected.\\n'
+                  '  \\\\t Limine will load one of these files\\n" >&2; fi\n'
+                  'case "$1" in limine-update|mv) exit 0;; esac; "$@"')
+        out = self.run_it()
+        self.assertIn("sudo mv -- /boot/EFI/limine/limine.conf /boot/EFI/limine/limine.conf.sysup-old", self.calls())
+        self.assertEqual(self.calls().count("sudo limine-update"), 2)          # rerun after the move
+        self.assertIn("old config moved aside", out)
+        self.assertNotIn("\\t", out)
+        self.assertNotIn("\x1b[1;33m", out)
+        self.assertNotIn("WARNING", out)                                      # clean second run
+        self.assertIn("FAILED=0", out)
+
     def test_grub_splash_last_word(self):
         self.grub.write_text('GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"\nGRUB_TIMEOUT=5\n')
         self.run_it()
