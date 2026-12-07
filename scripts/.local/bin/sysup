@@ -2665,6 +2665,9 @@ optimize_system() {
     # 8. LTS kernel boots first (limine machines with feature lts-kernel).
     _limine_lts_default
 
+    # 9. No boot splash: text boot instead of the CachyOS Plymouth screen (user, 2026-12-07).
+    _no_boot_splash
+
     return 0
 }
 
@@ -2673,6 +2676,35 @@ optimize_system() {
 # BOOT_ORDER pattern that matches; limine-update rewrites /boot/limine.conf.
 # The Surface boots GRUB (no /etc/default/limine): vjsurface handles it.
 _LIMINE_DEFAULT=${SYSUP_LIMINE_DEFAULT:-/etc/default/limine}
+_GRUB_DEFAULT=${SYSUP_GRUB_DEFAULT:-/etc/default/grub}
+
+# Drop `splash` from the kernel command line (limine: KERNEL_CMDLINE lines; GRUB:
+# GRUB_CMDLINE_LINUX*), so boot shows text instead of the Plymouth screen with three
+# dots that sat there ~10-30 s before the login screen (user, 2026-12-07). The stamp
+# is written only after the boot config was regenerated, so a failed update retries.
+_no_boot_splash() {
+    local f re regen
+    for f in "$_LIMINE_DEFAULT" "$_GRUB_DEFAULT"; do
+        [[ -f "$f" ]] || continue
+        if [[ "$f" == "$_LIMINE_DEFAULT" ]]; then
+            re='^KERNEL_CMDLINE'; regen=(limine-update)
+        else
+            re='^GRUB_CMDLINE_LINUX'; regen=(grub-mkconfig -o /boot/grub/grub.cfg)
+        fi
+        if ! grep -E "$re" "$f" | grep -qE '(["[:space:]])splash([[:space:]"])'; then
+            [[ -e "$STAMP_DIR/no-splash" ]] && { ok "boot splash: off"; continue; }
+        else
+            sudo sed -i -E "/$re/{s/([\"[:space:]])splash([[:space:]\"])/\1\2/g; s/  +/ /g; s/\" /\"/; s/ \"/\"/}" "$f" \
+                || { _failw boot-splash "could not edit $f"; continue; }
+        fi
+        if sudo "${regen[@]}" >/dev/null; then
+            mkdir -p "$STAMP_DIR"; _mark_done no-splash
+            ok "boot splash: off (${f##*/}; text boot from the next start)"
+        else
+            _failw boot-splash "${regen[0]} failed — splash removed from $f but the boot config was not rebuilt"
+        fi
+    done
+}
 _limine_lts_default() {
     _has_feature lts-kernel || return 0
     [[ -f "$_LIMINE_DEFAULT" ]] || return 0

@@ -71,6 +71,11 @@ delay, the AMD GPU performance udev rule, and pacman's `VerbosePkgLists` (instal
 upgrade lists as a table, one package per row; paru follows it too). It also comments out CachyOS's `DisableDownloadTimeout`, so a stalled download aborts instead of hanging forever (both also re-checked before every upgrade). Step 7 (EFI cleanup) stays manual
 (EFI needs review); step 8 (autologin) is a DMS setting.
 
+**No boot splash (2026-12-07).** The optimize action removes `splash` from the kernel
+command line (`/etc/default/limine` `KERNEL_CMDLINE`, or `/etc/default/grub` on GRUB machines) and
+rebuilds the boot config, so startup shows text instead of the Plymouth screen with three dots
+that sat there 10-30 s before the login screen.
+
 **LTS kernel (2026-12-05).** Profiles with feature `lts-kernel` (desktop, plancia) list
 `linux-cachyos-lts` and mainline `linux-cachyos` (+ headers); the optimize action moves `*lts`
 to the front of `BOOT_ORDER` in `/etc/default/limine` and runs `limine-update`, so LTS boots

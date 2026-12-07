@@ -381,7 +381,9 @@ sysup --actions automount
 # (backend systemd, banaction ufw, sshd jail; fail2ban in [systemd].enable), lynis/custom.prf
 # (skip-test for every suggestion decided against). COPIED, not stowed:
 # /home mounts after systemd-sysctl at boot. Skipped: umask 027 (AUR builds would ship
-# files others can't read), modules_disabled, sysrq=0, bpf_jit_harden (OpenSnitch eBPF))
+# files others can't read), modules_disabled, sysrq=0, bpf_jit_harden (OpenSnitch eBPF));
+# _no_boot_splash (2026-12-07, user): drops `splash` from limine KERNEL_CMDLINE / GRUB_CMDLINE_LINUX*
+# + limine-update / grub-mkconfig (stamp no-splash only after the rebuild): text boot, no Plymouth dots screen
 sysup --actions optimize
 
 # Add pam_gnome_keyring.so to /etc/pam.d/greetd (idempotent; fixes keyring unlock prompt)

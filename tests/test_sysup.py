@@ -1716,6 +1716,41 @@ class QbittorrentSavePathTests(FixtureCase):
         self.assertEqual(self.conf.read_text(), self.CONF)
 
 
+class NoBootSplashTests(FixtureCase):
+    """optimize drops `splash` from the kernel command line (limine and GRUB)."""
+
+    def setUp(self):
+        super().setUp()
+        self.limine, self.grub = self.root / "limine", self.root / "grub"
+        self.mock("sudo", 'printf "%s\\n" "sudo $*" >> "$CALLS"; case "$1" in limine-update|grub-mkconfig) exit 0;; esac; "$@"')
+
+    def run_it(self):
+        self.env.update(SYSUP_LIMINE_DEFAULT=str(self.limine), SYSUP_GRUB_DEFAULT=str(self.grub))
+        r = self.shell('_no_boot_splash; echo "FAILED=$_FAILED"')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return r.stdout
+
+    def calls(self):
+        p = self.root / "calls"
+        return p.read_text() if p.exists() else ""
+
+    def test_limine_splash_removed_once(self):
+        self.limine.write_text('TIMEOUT=5\nKERNEL_CMDLINE[default]+="quiet nowatchdog splash rw root=UUID=x"\n')
+        self.assertIn("FAILED=0", self.run_it())
+        self.assertEqual(self.limine.read_text(),
+                         'TIMEOUT=5\nKERNEL_CMDLINE[default]+="quiet nowatchdog rw root=UUID=x"\n')
+        self.assertIn("sudo limine-update", self.calls())
+        (self.root / "calls").unlink()
+        self.assertIn("boot splash: off", self.run_it())
+        self.assertEqual(self.calls(), "")                     # done: no second rebuild
+
+    def test_grub_splash_last_word(self):
+        self.grub.write_text('GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"\nGRUB_TIMEOUT=5\n')
+        self.run_it()
+        self.assertEqual(self.grub.read_text(), 'GRUB_CMDLINE_LINUX_DEFAULT="quiet"\nGRUB_TIMEOUT=5\n')
+        self.assertIn("sudo grub-mkconfig -o /boot/grub/grub.cfg", self.calls())
+
+
 class LimineLtsDefaultTests(FixtureCase):
     """Feature lts-kernel: linux-cachyos-lts moves to the front of limine's BOOT_ORDER."""
 
