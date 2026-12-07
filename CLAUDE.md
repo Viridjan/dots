@@ -932,7 +932,10 @@ Stop Windows VM: `cd ~/Projects/dots/windows && docker compose down`
   grep (`_syuu_fail_detail`, build times, mirrors, conflicts); `_cleanup` cleans the
   main log. Ctrl-C in a pty build goes to paru only, recorded as a failure.
 - **Exit status is meaningful.** Phases record ok/fail/skip; `print_recap`
-  prints the table and returns non-zero if anything failed. Unexpected phase
+  prints the table and returns non-zero if anything failed. Same layout for every
+  command (2026-12-07): rows without `phase:`/`action:` prefixes, unselected phases
+  omitted, a phase row only when the phase recorded nothing itself, then one
+  `N ok · N skipped · N failed · N warnings` line and the warnings. Unexpected phase
   failures abort and print a recap through the runtime ERR trap. Never wrap
   the phase invocation in `if` or `||`: that disables errexit for the whole
   call tree, allowing failed keyring operations to be stamped successful.

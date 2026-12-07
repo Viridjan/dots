@@ -551,10 +551,8 @@ _skipped() { [[ " ${SKIP_PHASES:-} " == *" $1 "* ]]; }
 
 _run_phase() {
     local name="$1"; shift
-    if _skipped "$name"; then
-        _record "phase:$name" skip "not selected"
-        return 0
-    fi
+    # Unselected phases stay out of the recap, so every command shows only what ran.
+    _skipped "$name" && return 0
     local label="$name"
     [[ "$name" == "configure" ]] && label="configs"
     section "$label"
@@ -563,8 +561,10 @@ _run_phase() {
     # ERR trap records it and prints the recap before exiting. Recoverable
     # failures are handled and recorded explicitly at their call sites.
     _ACTIVE_PHASE="phase:$name"
+    local start=${#_RESULT_NAMES[@]}
     "$@"
-    _record "phase:$name" ok
+    # A phase that recorded its own steps is already in the recap.
+    (( ${#_RESULT_NAMES[@]} > start )) || _record "phase:$name" ok
     _ACTIVE_PHASE=""
     return 0
 }
@@ -4038,29 +4038,30 @@ check_arch_audit() {
 
 # ─── Warnings recap ──────────────────────────────────────
 print_recap() {
-    if [[ ${#_RESULT_NAMES[@]} -gt 0 ]]; then
-        _banner "$CYN" "Results"
-        local i mark col
-        for i in "${!_RESULT_NAMES[@]}"; do
-            case "${_RESULT_STATES[$i]}" in
-                ok)   mark="✓"; col="$GRN" ;;
-                fail) mark="✗"; col="$RED" ;;
-                *)    mark="–"; col="$YEL" ;;
-            esac
-            printf '%b  %s %-28s%b%s\n' "$col" "$mark" "${_RESULT_NAMES[$i]}" "$NC" \
-                "${_RESULT_NOTES[$i]:+  (${_RESULT_NOTES[$i]})}"
-        done
-    fi
-
-    if [[ ${#WARNINGS[@]} -eq 0 ]]; then
-        echo ""; ok "no warnings"
-    else
+    # Same layout for every command: the steps that ran, one totals line, the warnings.
+    _banner "$CYN" "Results"
+    local i mark col n_ok=0 n_skip=0 n_fail=0
+    for i in "${!_RESULT_NAMES[@]}"; do
+        case "${_RESULT_STATES[$i]}" in
+            ok)   mark="✓"; col="$GRN"; (( ++n_ok )) ;;
+            fail) mark="✗"; col="$RED"; (( ++n_fail )) ;;
+            *)    mark="–"; col="$YEL"; (( ++n_skip )) ;;
+        esac
+        local name=${_RESULT_NAMES[$i]#phase:}
+        printf '%b  %s %-28s%b%s\n' "$col" "$mark" "${name#action:}" "$NC" \
+            "${_RESULT_NOTES[$i]:+  (${_RESULT_NOTES[$i]})}"
+    done
+    (( ${#_RESULT_NAMES[@]} )) || echo "  (nothing to do)"
+    col=$GRN; (( ${#WARNINGS[@]} + n_skip )) && col=$YEL; (( n_fail )) && col=$RED
+    printf '\n%b  %d ok · %d skipped · %d failed · %d warnings%b\n' \
+        "$col" "$n_ok" "$n_skip" "$n_fail" "${#WARNINGS[@]}" "$NC"
+    if (( ${#WARNINGS[@]} )); then
         _banner "$YEL" "⚠  Warnings / Errors (${#WARNINGS[@]})"
         for w in "${WARNINGS[@]}"; do
             echo -e "${YEL}  [!] $w${NC}"
         done
-        echo ""
     fi
+    echo ""
     _offer_fixes
     # Exit status reflects whether the requested work actually succeeded, so a
     # failed run is visible to a caller/cron after recoverable failures too.

@@ -117,6 +117,30 @@ update
         self.assertNotEqual(r.returncode, 0, r.stdout)
         self.assertEqual(r.stdout.count("  Results"), 1, r.stdout)
 
+    def test_recap_layout_is_the_same_for_every_command(self):
+        # Unselected phases and the phase:/action: prefixes never show; every
+        # command ends with the same totals line, even with nothing recorded.
+        r = self.shell('''
+_init_runtime
+SKIP_PHASES="sources install dotfiles audit"
+phase_configure() { _act optimize true; }
+_run_phase sources false
+_run_phase configure phase_configure
+_run_phase audit false
+warn "one warning"
+print_recap
+_RESULT_NAMES=(); _RESULT_STATES=(); _RESULT_NOTES=(); WARNINGS=()
+print_recap
+''')
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertNotIn("not selected", r.stdout)
+        self.assertNotIn("phase:", r.stdout)
+        self.assertNotIn("action:", r.stdout)
+        self.assertIn("✓ optimize", r.stdout)
+        self.assertIn("1 ok · 0 skipped · 0 failed · 1 warnings", r.stdout)
+        self.assertIn("(nothing to do)", r.stdout)
+        self.assertIn("0 ok · 0 skipped · 0 failed · 0 warnings", r.stdout)
+
     def test_backup_failure_prevents_adoption(self):
         self.fixture_repo()
         self.conflict_mock()
