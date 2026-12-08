@@ -269,6 +269,11 @@ remove = [
     "wlr-randr",
     "brightnessctl",
     "gpsd",
+    # Other compositors (2026-12-08, user): only niri and KDE Plasma stay as sessions.
+    # CachyOS editions ship them (Plancia's greeter listed Hyprland, Hyprland uwsm, Sway).
+    "hyprland", "cachyos-hyprland-settings", "xdg-desktop-portal-hyprland",
+    "hyprlock", "hypridle", "hyprpaper", "uwsm",
+    "sway", "swaybg", "swaylock", "swayidle", "xdg-desktop-portal-wlr", "waybar", "wofi",
 ]
 
 hold = [
