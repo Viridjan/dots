@@ -1,6 +1,6 @@
 # sysup: vjupdate without the TUI
 
-Date: 2026-11-07. Replaces the vj half of `2026-10-21-vjupdate-tui-design.md`.
+Date: 2026-11-07.
 
 ## Goal
 

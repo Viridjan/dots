@@ -61,7 +61,7 @@ sysup --help       # every option; sysup -ha lists the action IDs
 
 | Doc | Covers |
 |---|---|
-| [docs/setup.md](docs/setup.md) | first run, personal setup, wifi, calendar, SuiteCRM, Windows VM, Surface, KDE, failure reports |
+| [docs/setup.md](docs/setup.md) | first run, personal setup, wifi, calendar, Windows VM, Surface, KDE, failure reports |
 | [docs/sysup.md](docs/sysup.md) | sysup command line, re-applying dotfiles, stow, package lists, contributing |
 | [docs/desktop.md](docs/desktop.md) | niri workspaces, helpers, gaming |
 | [docs/system.md](docs/system.md) | local AI (ollama), Btrfs snapshots, CachyOS optimisations |

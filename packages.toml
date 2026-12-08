@@ -134,7 +134,7 @@ install = [
     "godot",
     "rust",
 
-    # Containers (Windows VM, Milvus, SuiteCRM)
+    # Containers (Windows VM, Milvus)
     "docker",
     "docker-compose",
 

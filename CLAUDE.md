@@ -8,8 +8,7 @@ does everything; its TOML side is one stdlib helper,
 `scripts/.local/lib/sysup/sysup.py`. No TUI (vj was removed 2026-11-08). Machines are **profiles** (`profiles/*.toml`), configs are
 **dotfile sets** (`dotsets/<name>/`), per-machine choices live in
 `~/.config/sysup/config.toml` (not in git). Design:
-`docs/superpowers/specs/2026-11-07-sysup-design.md` (replaces
-`docs/superpowers/specs/2026-10-21-vjupdate-tui-design.md`).
+`docs/superpowers/specs/2026-11-07-sysup-design.md`.
 
 ## Commands
 
@@ -93,7 +92,7 @@ dots/
   .github/        ← CI: unittest suite + shellcheck on push
   tests/          ← NOT a stow package — sysup, sysup.py, backup, vjsurface unittest suites (mocked system commands)
   docs/            ← human docs split from README (2026-12-06): setup, sysup, desktop, system, claude-code, rag-tools
-  docs/superpowers/ ← specs and plans
+  docs/superpowers/ ← sysup design spec
 ```
 
 Paths like `niri/.config/niri/…`, `desktop/…`, `claude/…` further down are
