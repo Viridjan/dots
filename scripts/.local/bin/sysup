@@ -4150,6 +4150,11 @@ check_firmware() {
     case "$rc" in
         0|2)
             list=$(jq -r '.Devices[]? | "\(.Name // "?") \(.Version // "?") → \(.Releases[0].Version // "?")"' <<< "$json" 2>/dev/null || true)
+            # Feature no-secure-boot (Plancia, 2026-12-08: the user keeps Secure Boot off):
+            # updates to the Secure Boot key databases (dbx/KEK/db/UEFI CA) do nothing there.
+            if _has_feature no-secure-boot; then
+                list=$(grep -viE 'dbx|kek|uefi ca|secure ?boot|^UEFI db ' <<< "$list" || true)
+            fi
             if [[ -n "$list" ]]; then
                 warn "firmware updates available: ${list//$'\n'/; } — fix offered at the end, or: fwupdmgr update"
                 _queue_fix firmware "${list//$'\n'/; }"
@@ -4285,6 +4290,7 @@ check_malware_scan() {
 # CAs fail to boot until the firmware db/KEK carry them. linux-surface
 # machines boot with Secure Boot on; report only.
 check_secureboot_certs() {
+    _has_feature no-secure-boot && return 0
     _has_feature linux-surface || return 0
     command -v mokutil &>/dev/null || return 0
     grep -q 'SecureBoot enabled' <<< "$(mokutil --sb-state 2>/dev/null)" || return 0

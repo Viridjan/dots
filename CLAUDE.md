@@ -177,6 +177,8 @@ relative to `dotsets/viridjan/` (moved there 2026-10-21).
   the profile, mainline = fallback entry. Surface: `vjsurface` picks `linux-surface-lts` when
   `pacman -Si` finds it, else `linux-surface`),
   `no-dev-logins` (plancia, 2026-12-08: `check_logins` skips GitHub, SSH key and Claude),
+  `no-secure-boot` (plancia, 2026-12-08: Secure Boot stays off — `check_firmware` drops dbx/KEK/db/UEFI CA
+  updates, `check_secureboot_certs` skips),
   `all-repos` (desktop, surface: every projects.toml repo),
   `nvidia` (plancia; every install/--update runs `_nvidia_setup`: the niri VRAM profile + `sudo chwd -a -f` while
   mkinitcpio still has `kms` and no `10-chwd-kms.conf` drop-in, then warns "reboot needed" (2026-12-08); also the one-time

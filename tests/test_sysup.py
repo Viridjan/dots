@@ -1136,6 +1136,12 @@ fi
         self.assertIn("firmware updates available: System Firmware 1.0 → 1.2", r.stdout + r.stderr)
         self.assertIn("firmware\tSystem Firmware 1.0 → 1.2", r.stdout)
 
+    def test_no_secure_boot_skips_key_database_updates(self):
+        self.mock("fwupdmgr", 'if [[ "$1" == refresh ]]; then exit 0; fi\n'
+                  'echo \'{"Devices":[{"Name":"UEFI dbx","Version":"1","Releases":[{"Version":"2"}]}]}\'; exit 0')
+        r = self.shell('_init_runtime\nSYSUP_FEATURES=no-secure-boot; check_firmware')
+        self.assertIn("no firmware updates", r.stdout, r.stdout + r.stderr)
+
     def test_update_preserves_failure_detail(self):
         r = self.shell('''
 detect_machine() { :; }
