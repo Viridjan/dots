@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """List every configured keyboard shortcut on this machine, one row each:
-source, key, action. `shortcuts [REGEX]` keeps rows whose key matches.
+source, key, action. `shortcuts [REGEX]` keeps rows whose key matches;
+`shortcuts --json` feeds the shortcut overlay (niri binds + docs/app-shortcuts.md).
 
 Sources: niri binds (config.kdl + includes, as niri reads them), fish bindings,
 and the user key configs of alacritty, micro, mpv, Claude Code,
@@ -141,7 +142,91 @@ def apps():
                     add(f"KDE ({group})", cur.replace("\\t", " / "), k)
 
 
+DOC = Path(__file__).resolve().parents[3] / "docs/app-shortcuts.md"
+APP_DIRS = [HOME / ".local/share/applications", HOME / ".local/share/flatpak/exports/share/applications",
+            Path("/var/lib/flatpak/exports/share/applications"), Path("/usr/share/applications")]
+
+
+def cells(line):
+    return [c.strip().strip("`").strip() for c in line.strip().strip("|").split("|")]
+
+
+def doc_apps():
+    """App sections of docs/app-shortcuts.md: [(title, [[key, action, changeable]])]."""
+    out, title, rows = [], None, []
+    try:
+        lines = DOC.read_text().splitlines()
+    except OSError:
+        return out
+    for i, line in enumerate(lines):
+        if line.startswith("### ") or line.startswith("## "):
+            if title and rows:
+                out.append((title, rows))
+            title, rows = (line[4:].strip() if line.startswith("### ") else None), []
+        elif title and line.startswith("|") and not re.match(r"^\|[\s|:-]+\|$", line.strip()):
+            nxt = lines[i + 1].strip() if i + 1 < len(lines) else ""
+            if re.match(r"^\|[\s|:-]+\|$", nxt):
+                continue  # header row
+            c = cells(line)
+            if len(c) >= 2 and c[0]:
+                rows.append([c[0], c[1], c[-1] if len(c) >= 3 else ""])
+    if title and rows:
+        out.append((title, rows))
+    return out
+
+
+def desktop_ids():
+    """Launcher Name (lowercase) -> lowercase ids a window's app_id may carry."""
+    ids, seen = {}, set()
+    for d in APP_DIRS:
+        for f in sorted(d.glob("*.desktop")) if d.is_dir() else []:
+            if f.name in seen:
+                continue
+            seen.add(f.name)
+            e = {}
+            for line in f.read_text(errors="replace").splitlines():
+                if line.startswith("[") and line != "[Desktop Entry]":
+                    break
+                k, _, v = line.partition("=")
+                e.setdefault(k.strip(), v.strip())
+            name = e.get("Name", "").lower()
+            if not name:
+                continue
+            got = ids.setdefault(name, set())
+            got.add(f.name[:-8].lower())
+            if e.get("StartupWMClass"):
+                got.add(e["StartupWMClass"].lower())
+            exe = e.get("Exec", "").split()
+            if exe and Path(exe[0]).name not in ("flatpak", "env", "sh", "bash"):
+                got.add(Path(exe[0]).name.lower())
+    return ids
+
+
+def norm(s):
+    """Compare app names/ids without case, spaces or dashes (QuiverLauncher = quiver-launcher)."""
+    return re.sub(r"[^a-z0-9.+]", "", s.lower())
+
+
+def as_json():
+    """For the shortcut overlay: niri binds + per-app sections keyed by window app_id."""
+    niri()
+    names = desktop_ids()
+    apps = []
+    for title, rows in doc_apps():
+        t = norm(title.split(" (")[0])
+        ids = {t, norm(title.split()[0])}
+        for name, got in names.items():
+            if norm(name) and (t.startswith(norm(name)) or norm(name).startswith(t)):
+                ids |= {norm(g) for g in got}
+        apps.append({"title": title, "ids": sorted(ids), "rows": rows})
+    system = [[k, a, "Yes"] for src, k, a in ROWS if src.startswith("niri")]
+    print(json.dumps({"system": system, "apps": apps}))
+    return 0
+
+
 def main():
+    if sys.argv[1:] == ["--json"]:
+        return as_json()
     pat = re.compile(sys.argv[1], re.I) if len(sys.argv) > 1 else None
     niri(); fish(); apps()
     rows = [r for r in ROWS if not pat or pat.search(r[1])]

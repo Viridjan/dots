@@ -38,6 +38,15 @@ Where new apps open (`launcher-ws`, started in `config.kdl`):
 - **Started by Claude Code or Codex** — the app opens unfocused on the workspace of the agent's
   terminal, rules included. An app that is already running opens its new window where you are.
 
+**Shortcut and PDF overlays** (top-right, above every window, clicks and keys pass through):
+
+- **⌘⌥K** toggles `shortcut-overlay`: the shortcuts of the focused app from
+  [app-shortcuts.md](app-shortcuts.md), with "edit"/"fixed" for whether the app lets you change
+  each one; niri's own shortcuts when the app isn't listed. It follows focus.
+- `pdf-overlay FILE.pdf [--opacity 0.85] [--size 1000] [--corner tr|tl|br|bl]`, then
+  `pdf-overlay next | prev | goto N | opacity X | toggle | close`.
+- `shortcuts [REGEX]` lists every configured shortcut (niri, fish, app key configs).
+
 ## Gaming
 
 ### Steam game launchers

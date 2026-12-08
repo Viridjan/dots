@@ -1,0 +1,119 @@
+// Shortcut overlay: top-right, above every window, click-through (empty input
+// mask, no keyboard focus). Shows the shortcuts of the focused app from
+// `shortcuts --json` (docs/app-shortcuts.md), niri's own binds when the focused
+// app has no section. Follows focus through niri's event stream.
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Io
+import QtQuick
+
+ShellRoot {
+    id: root
+    property var data: ({ system: [], apps: [] })
+    property string appId: ""
+    readonly property var current: pick(appId)
+    readonly property int maxRows: Math.floor(((Quickshell.screens.length ? Quickshell.screens[0].height : 1080) * 0.85 - 60) / 19)
+
+    function norm(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9.+]/g, "") }
+    function pick(id) {
+        const n = norm(id)
+        if (n)
+            for (const a of data.apps)
+                for (const i of a.ids)
+                    if (n === i || n.startsWith(i + ".") || n.endsWith("." + i))
+                        return { title: a.title.replace(/ \(.*/, ""), rows: a.rows }
+        return { title: "niri", rows: data.system }
+    }
+
+    Process {
+        running: true
+        command: ["shortcuts", "--json"]
+        stdout: StdioCollector { onStreamFinished: root.data = JSON.parse(text) }
+    }
+    Process {
+        id: focused
+        running: true
+        command: ["niri", "msg", "--json", "focused-window"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const w = JSON.parse(text || "null")
+                root.appId = w ? w.app_id : ""
+            }
+        }
+    }
+    Process {
+        running: true
+        command: ["niri", "msg", "--json", "event-stream"]
+        stdout: SplitParser {
+            onRead: line => {
+                if (line.startsWith('{"WindowFocusChanged"') && !focused.running)
+                    focused.running = true
+            }
+        }
+    }
+
+    PanelWindow {
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "shortcut-overlay"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        exclusionMode: ExclusionMode.Ignore
+        color: "transparent"
+        anchors { top: true; right: true }
+        margins { top: 16; right: 16 }
+        implicitWidth: 560
+        implicitHeight: box.height
+        mask: Region {}
+
+        Rectangle {
+            id: box
+            width: parent.width
+            height: col.height + 24
+            radius: 12
+            color: "#d9101014"
+            border.color: "#40ffffff"
+
+            Column {
+                id: col
+                x: 14; y: 12
+                width: parent.width - 28
+                spacing: 2
+                Text {
+                    text: root.current.title + "  ·  " + root.current.rows.length + " shortcuts"
+                    color: "#d0bcff"; font.pixelSize: 15; font.bold: true
+                    bottomPadding: 6
+                }
+                Repeater {
+                    model: root.current.rows.slice(0, root.maxRows)
+                    Row {
+                        required property var modelData
+                        spacing: 10
+                        Text {
+                            width: 170; elide: Text.ElideRight
+                            text: modelData[0]; color: "#ffffff"
+                            font.family: "monospace"; font.pixelSize: 12
+                        }
+                        Text {
+                            width: col.width - 170 - 40 - 20; elide: Text.ElideRight
+                            text: modelData[1]; color: "#dddddd"; font.pixelSize: 12
+                        }
+                        Text {
+                            width: 40; horizontalAlignment: Text.AlignRight
+                            text: modelData[2] === "Yes" ? "edit" : modelData[2] === "No" ? "fixed" : ""
+                            color: modelData[2] === "Yes" ? "#8fd18f" : "#888888"; font.pixelSize: 10
+                        }
+                    }
+                }
+                Text {
+                    visible: root.current.rows.length > root.maxRows
+                    text: "+" + (root.current.rows.length - root.maxRows) + " more — docs/app-shortcuts.md"
+                    color: "#999999"; font.pixelSize: 11; topPadding: 4
+                }
+            }
+        }
+    }
+
+    IpcHandler {
+        target: "shortcuts"
+        function quit(): void { Qt.quit() }
+    }
+}

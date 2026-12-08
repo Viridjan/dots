@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Toggle the click-through shortcut overlay (top-right): shortcuts of the focused
+# app, niri's when it has none. Bound to Mod+Alt+K in dms/binds.kdl.
+QML="${XDG_DATA_HOME:-$HOME/.local/share}/shortcut-overlay/shell.qml"
+qs ipc -p "$QML" call shortcuts quit 2>/dev/null && exit 0
+setsid -f qs -p "$QML" >/dev/null 2>&1
