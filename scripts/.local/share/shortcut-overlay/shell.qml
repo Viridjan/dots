@@ -11,6 +11,8 @@ ShellRoot {
     id: root
     property var data: ({ system: [], apps: [] })
     property string appId: ""
+    property int offset: 0  // first row shown; ⌘⌥↓/↑ scroll a page (the panel takes no input)
+    onAppIdChanged: offset = 0
     readonly property var current: pick(appId)
     readonly property int maxRows: Math.floor(((Quickshell.screens.length ? Quickshell.screens[0].height : 1080) * 0.85 - 60) / 19)
 
@@ -79,11 +81,13 @@ ShellRoot {
                 spacing: 2
                 Text {
                     text: root.current.title + "  ·  " + root.current.rows.length + " shortcuts"
+                          + (root.current.rows.length > root.maxRows
+                             ? "  ·  " + (root.offset + 1) + "–" + Math.min(root.offset + root.maxRows, root.current.rows.length) : "")
                     color: "#d0bcff"; font.pixelSize: 15; font.bold: true
                     bottomPadding: 6
                 }
                 Repeater {
-                    model: root.current.rows.slice(0, root.maxRows)
+                    model: root.current.rows.slice(root.offset, root.offset + root.maxRows)
                     Row {
                         required property var modelData
                         spacing: 10
@@ -105,7 +109,9 @@ ShellRoot {
                 }
                 Text {
                     visible: root.current.rows.length > root.maxRows
-                    text: "+" + (root.current.rows.length - root.maxRows) + " more — docs/app-shortcuts.md"
+                    text: root.offset + root.maxRows < root.current.rows.length
+                          ? "+" + (root.current.rows.length - root.offset - root.maxRows) + " more  ·  ⌘⌥↓ scroll"
+                          : "end  ·  ⌘⌥↑ back"
                     color: "#999999"; font.pixelSize: 11; topPadding: 4
                 }
             }
@@ -115,5 +121,10 @@ ShellRoot {
     IpcHandler {
         target: "shortcuts"
         function quit(): void { Qt.quit() }
+        function down(): void {
+            const last = Math.max(0, root.current.rows.length - root.maxRows)
+            root.offset = Math.min(last, root.offset + root.maxRows - 2)
+        }
+        function up(): void { root.offset = Math.max(0, root.offset - root.maxRows + 2) }
     }
 }

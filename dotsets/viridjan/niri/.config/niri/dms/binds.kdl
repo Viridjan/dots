@@ -31,6 +31,8 @@ binds {
     Mod+Shift+N hotkey-overlay-title="Notepad" { spawn "dms" "ipc" "call" "notepad" "toggle"; }
     Mod+G hotkey-overlay-title="Keybinds Cheatsheet" { spawn "dms" "ipc" "call" "keybinds" "toggle" "niri"; }
     Mod+Alt+K hotkey-overlay-title="Shortcut overlay (focused app)" { spawn "shortcut-overlay"; }
+    Mod+Alt+Down { spawn "shortcut-overlay" "down"; }
+    Mod+Alt+Up { spawn "shortcut-overlay" "up"; }
     Mod+Shift+Space hotkey-overlay-title="Toggle Bar" { spawn "dms" "ipc" "call" "bar" "toggle" "id" "default"; }
 
     // === Security ===
