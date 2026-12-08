@@ -14,9 +14,6 @@
 
 - [ ] Boots to a text console (2026-12-08): `sysup --actions install,services`, reboot → DMS greeter with the niri
       session (`_ensure_graphical_login`: greetd as display manager, graphical.target, dms-greeter).
-- [ ] sysup rename (2026-11-08): `~/Projects/dots/scripts/.local/bin/sysup --actions stow-symlinks,services`
-      (by full path: the old `vjupdate`/`vj` links point at deleted files). Confirm: `sysup --status` shows
-      profile `plancia`; `systemctl --user list-timers | grep sysup-check`.
 - [ ] `pacman -Q python-textual` — no longer listed; remove with `sudo pacman -Rns python-textual` if nothing else needs it.
 - [ ] Italian spell check: `sysup --actions install` (hunspell-it/en_gb/en_us); Joplin: add `"it"` to
       `spellChecker.languages` in `~/.config/joplin-desktop/settings.json` (Joplin closed; create the file if missing);
