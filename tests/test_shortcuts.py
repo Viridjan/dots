@@ -71,17 +71,32 @@ class SplitKeysTests(unittest.TestCase):
         self.assertEqual(len(sk("Hard-coded (unverified): Ctrl+B/I, Esc close", "")), 1)
 
 
-class GroupSpotifyTests(unittest.TestCase):
-    def test_media_keys_grouped_under_one_header(self):
+class GroupTests(unittest.TestCase):
+    def setUp(self):
         import importlib.machinery, importlib.util
         loader = importlib.machinery.SourceFileLoader("shortcuts_mod2", str(SCRIPT))
-        mod = importlib.util.module_from_spec(importlib.util.spec_from_loader("shortcuts_mod2", loader))
-        loader.exec_module(mod)
+        self.mod = importlib.util.module_from_spec(importlib.util.spec_from_loader("shortcuts_mod2", loader))
+        loader.exec_module(self.mod)
+
+    def test_niri_rows_grouped_by_action_type(self):
         rows = [["Mod+Q", "close-window", "Yes"],
                 ["XF86AudioPlay", 'spawn "playerctl" "--player=spotify" "play-pause"', "Yes"],
-                ["Mod+F", "maximize-column", "Yes"],
+                ["Mod+1", "focus-workspace 1", "Yes"],
+                ["Mod+Left", "focus-column-left", "Yes"],
+                ["Mod+V", 'spawn "dms" "ipc" "call" "clipboard" "toggle" [Clipboard Manager]', "Yes"],
                 ["Ctrl+XF86AudioRaiseVolume", 'spawn "dms" "ipc" "call" "mpris" "increment" "3"', "Yes"]]
-        self.assertEqual(mod.group_spotify(rows), [
-            ["Mod+Q", "close-window", "Yes"], ["", "Spotify", "header"],
-            ["XF86AudioPlay", "Play / pause", "Yes"], ["Ctrl+XF86AudioRaiseVolume", "Volume up", "Yes"],
-            ["Mod+F", "maximize-column", "Yes"]])
+        self.assertEqual(self.mod.group_niri(rows), [
+            ["", "Focus", "header"], ["Mod+Left", "focus-column-left", "Yes"],
+            ["", "Windows", "header"], ["Mod+Q", "close-window", "Yes"],
+            ["", "Workspaces", "header"], ["Mod+1", "focus-workspace 1", "Yes"],
+            ["", "Spotify", "header"], ["XF86AudioPlay", "Play / pause", "Yes"],
+            ["Ctrl+XF86AudioRaiseVolume", "Volume up", "Yes"],
+            ["", "Desktop", "header"], ["Mod+V", "Clipboard Manager", "Yes"]])
+
+    def test_app_rows_grouped_by_command_id_prefix(self):
+        rows = [["Ctrl+Z", "Undo (`edit.undo`)", "Yes"], ["Ctrl+O", "Open (`file.open`)", "Yes"],
+                ["Ctrl+Y", "Redo (`edit.redo`)", "Yes"]]
+        self.assertEqual(self.mod.group_by_command_id(rows), [
+            ["", "Edit", "header"], rows[0], rows[2], ["", "File", "header"], rows[1]])
+        plain = [["Ctrl+Z", "Undo", "Yes"], ["Ctrl+O", "Open (`file.open`)", "Yes"]]
+        self.assertEqual(self.mod.group_by_command_id(plain), plain)

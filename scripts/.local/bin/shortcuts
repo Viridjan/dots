@@ -245,27 +245,64 @@ def as_json():
         sections.append({"title": title, "ids": sorted(ids), "rows": rows})
     # the overlay's own keys (show, scroll, tabs) are not listed in it
     system = [[k, a, "Yes"] for src, k, a in ROWS if src.startswith("niri") and "shortcut-overlay" not in a]
-    print(json.dumps({"system": group_spotify(system), "apps": sections}))
+    for sec in sections:
+        sec["rows"] = group_by_command_id(sec["rows"])
+    print(json.dumps({"system": group_niri(system), "apps": sections}))
 
 
 SPOTIFY = [("play-pause", "Play / pause"), ("next", "Next track"), ("previous", "Previous track"),
            ('mpris" "increment', "Volume up"), ('mpris" "decrement', "Volume down")]
+DMS_LABELS = [('audio" "increment', "Volume up"), ('audio" "decrement', "Volume down"), ('audio" "micmute', "Mute microphone"),
+              ('audio" "mute', "Mute"), ('brightness" "increment', "Brightness up"), ('brightness" "decrement', "Brightness down")]
+# niri action -> group, first match wins; groups are shown in this order
+NIRI_GROUPS = [("Launch", ("launcher-ws",)), ("Focus", ("focus-", "next-window", "previous-window", "toggle-overview")),
+               ("Move windows", ("move-column", "move-window")), ("Windows", ("window-rules", "-window", "-column", "column-width", "window-height", "expel")),
+               ("Workspaces", ("workspace",)), ("Spotify", ("spotify", "mpris")), ("Volume", ("audio",)),
+               ("Brightness", ("brightness",)), ("Screenshots", ("screenshot",)), ("Screen sharing", ("dynamic-cast",)),
+               ("Desktop", ("",))]
 
 
-def group_spotify(rows):
-    """Media keys (playerctl --player=spotify, DMS mpris) under one "Spotify" header, where the first one was."""
-    def label(action):
-        if "spotify" not in action and "mpris" not in action:
-            return None
+def with_headers(rows, group_of, order=None):
+    """Rows regrouped by group_of(row) (stable), each group under a ["", name, "header"] row."""
+    groups = {}
+    for r in rows:
+        groups.setdefault(group_of(r), []).append(r)
+    out = []
+    for name in (order or list(groups)):
+        if groups.get(name):
+            out += [["", name, "header"]] + groups[name]
+    return out
+
+
+def niri_label(action):
+    if "spotify" in action or "mpris" in action:
         return next((name for cmd, name in SPOTIFY if cmd in action), action)
-    hits = [[k, label(a), c] for k, a, c in rows if label(a)]
-    if not hits:
-        return rows
-    first = next(i for i, r in enumerate(rows) if label(r[1]))
-    rest = [r for r in rows if not label(r[1])]
-    return rest[:first] + [["", "Spotify", "header"]] + hits + rest[first:]
-    return 0
+    title = re.search(r"\[(.+)\]$", action)  # hotkey-overlay-title
+    if title:
+        return title.group(1)
+    return next((name for cmd, name in DMS_LABELS if cmd in action), action)
 
+
+def group_niri(rows):
+    def group_of(r):
+        a = r[1]
+        for key, group in (("workspace", "Workspaces"), ("screenshot", "Screenshots"), ("dynamic-cast", "Screen sharing")):
+            if key in a:  # before Focus/Move/Windows: focus-workspace, screenshot-window, set-dynamic-cast-window
+                return group
+        return next(g for g, keys in NIRI_GROUPS if any(k in a for k in keys))
+    grouped = with_headers(rows, group_of, [g for g, _ in NIRI_GROUPS])
+    return [r if r[2] == "header" else [r[0], niri_label(r[1]), r[2]] for r in grouped]
+
+
+def group_by_command_id(rows):
+    """Craft apps: rows carry (`edit.undo`)-style ids; group by the id's prefix (Edit, View, …)."""
+    def prefix(r):
+        m = re.search(r"\(`?([a-zA-Z]+)\.[\w.]+`?\)", r[1])
+        return m.group(1).capitalize() if m else "Other"
+    if sum(prefix(r) != "Other" for r in rows) < 0.8 * len(rows):
+        return rows
+    groups = with_headers(rows, prefix)
+    return groups
 
 def main():
     if sys.argv[1:] == ["--json"]:
