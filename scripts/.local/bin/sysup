@@ -2290,6 +2290,7 @@ enable_services() {
         warn "service lists missing from the run plan — nothing enabled or disabled"
         return 0
     fi
+    _set_hostname
     info "Enabling services..."
     while read -r kind u; do
         [[ -n "$u" ]] || continue
@@ -2337,6 +2338,21 @@ enable_services() {
     mv "$managed.tmp" "$managed"
     _ensure_graphical_login
     ufw_allow
+}
+
+# Profile set_hostname (plan env SYSUP_SET_HOSTNAME): the desktop is vj-desktop
+# since 2026-12-08. Only the static hostname; a running session keeps the old
+# name until the next login.
+_set_hostname() {
+    local want=${SYSUP_SET_HOSTNAME:-} now
+    [[ -n "$want" ]] || return 0
+    now=$(hostnamectl hostname 2>/dev/null || uname -n)
+    [[ "$now" == "$want" ]] && return 0
+    if sudo hostnamectl hostname "$want"; then
+        ok "hostname: $now → $want (applies fully after the next login)"
+    else
+        _failw hostname "could not set the hostname to $want"
+    fi
 }
 
 # Boot into the greeter, not a text console (Plancia booted to a TTY, 2026-12-08):

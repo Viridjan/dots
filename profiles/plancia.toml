@@ -32,5 +32,5 @@ install = [
 enable = ["limine-snapper-sync.service"]
 
 [autostart]
-# Login commands (niri spawn-sh-at-startup); see profiles/desktop.toml.
+# Login commands (niri spawn-sh-at-startup); see profiles/vj_desktop.toml.
 apps = ["/usr/lib/polkit-kde-authentication-agent-1", "wl-paste --watch cliphist store", "udiskie"]

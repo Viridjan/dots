@@ -51,5 +51,5 @@ install = [
 enable = ["iio-sensor-proxy", "thermald"]
 
 [autostart]
-# Login commands (niri spawn-sh-at-startup); see profiles/desktop.toml.
+# Login commands (niri spawn-sh-at-startup); see profiles/vj_desktop.toml.
 apps = ["iio-niri listen --monitor eDP-1"]

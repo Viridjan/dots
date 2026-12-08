@@ -118,3 +118,5 @@ dotsets/*/claude/.claude/ponytail-statusline.sh
 
 # /graphify output: generated on demand, not tracked (2026-12-06)
 graphify-out/
+# Claude Code telemetry retries: rewritten by every session
+dotsets/*/claude/.claude/telemetry/

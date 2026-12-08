@@ -2302,6 +2302,18 @@ class PruneUnlistedTests(FixtureCase):
         self.assertNotIn("linux", calls)                               # protected: never offered
 
 
+class HostnameTests(FixtureCase):
+    def test_sets_profile_hostname_once(self):
+        self.mock("hostnamectl", 'echo desktop')
+        self.mock("sudo", 'printf "%s\\n" "sudo $*" >> "$CALLS"')
+        r = self.shell('SYSUP_SET_HOSTNAME=vj-desktop; _set_hostname')
+        self.assertIn("sudo hostnamectl hostname vj-desktop", (self.root / "calls").read_text(), r.stdout + r.stderr)
+        self.mock("hostnamectl", 'echo vj-desktop')
+        (self.root / "calls").unlink()
+        self.shell('SYSUP_SET_HOSTNAME=vj-desktop; _set_hostname')
+        self.assertFalse((self.root / "calls").exists())
+
+
 class GraphicalLoginTests(FixtureCase):
     def setUp(self):
         super().setUp()

@@ -59,7 +59,7 @@ dots/
       brave/          → /etc/brave/policies/managed/  (Brave managed policy; stow -t /)
       claude/         → ~/.claude/  (settings.json, keybindings.json, statusline.sh + segment scripts)
       DankMaterialShell/ → ~/.config/DankMaterialShell/
-      desktop/        → ~/.config/niri/cfg/{display,input,surface-layout}.kdl (profile desktop; ln, not stow)
+      vj_desktop/     → ~/.config/niri/cfg/{display,input,surface-layout}.kdl (profile vj_desktop, renamed from desktop 2026-12-08; ln, not stow)
       fish/           → ~/.config/fish/  (fastfetch logo = vj-logo.txt, "Vj" in figlet Slant Relief, used as given minus each row's first and last character and with every `_` turned into a space (2026-11-29) — see fish_greeting in config.fish;
                         functions/claude.fish launches the Claude binary directly; the old tmux retry wrapper
                         used POSIX syntax that fish rejected, closing the session with [exited])
@@ -68,7 +68,7 @@ dots/
       mimeapps/       → ~/.config/mimeapps.list  (set via `xdg-mime default`; then `kbuildsycoca6` or KDE apps keep the old handler;
                         `_vlc_video_defaults` (dotfiles deploy) adds every `video/*` in vlc.desktop)
       niri/           → ~/.config/niri/  (file-level links, see below)
-      surface/        → same files as desktop/, for profile surface
+      surface/        → same files as vj_desktop/, for profile surface
       plancia/        → same files, for profile plancia (Plancia-PC: 7900X + RTX 4070 SUPER; no output
                         block, empty xkb = system keymap, infra-only autostart; 2026-10-31)
       systemd-user/   → ~/.config/systemd/user/  (sysup-check.timer: weekly report-only --check)
@@ -95,7 +95,7 @@ dots/
   docs/superpowers/ ← sysup design spec
 ```
 
-Paths like `niri/.config/niri/…`, `desktop/…`, `claude/…` further down are
+Paths like `niri/.config/niri/…`, `vj_desktop/…`, `claude/…` further down are
 relative to `dotsets/viridjan/` (moved there 2026-10-21).
 
 ### Profiles, dotfile sets, local config (2026-10-21)
@@ -205,6 +205,10 @@ relative to `dotsets/viridjan/` (moved there 2026-10-21).
   moves `~/.config/sysup/config.toml` there once (`migrate_config`; `[last]`
   dotfiles/repos → `[select]`), never over an existing new file; `vjsurface`
   reads the old path until then. Saved atomically.
+- **Profile rename (2026-12-08):** `desktop` → `vj_desktop`. `PROFILE_RENAMES` in sysup.py rewrites a local
+  config's old name (`effective`); `dotsets/viridjan/desktop` is a compatibility symlink (symlinked dirs are
+  never stow packages) until the desktop has relinked; profile `set_hostname = "vj-desktop"` → plan env
+  `SYSUP_SET_HOSTNAME` → `_set_hostname` (start of the services action, `hostnamectl hostname`).
 - **Adding a friend:** `profiles/<name>.toml` for their hardware and/or
   `dotsets/<name>/` with their stow packages (+ `<profile>/` dirs for niri
   machine files). `.gitignore` secret rules use `dotsets/*/`, so they apply to
@@ -233,7 +237,7 @@ EOF
 `claude` may need `sysup --adopt` on a fresh machine (absorbs existing real files, backing them up first).
 `~/.claude` is unfolded (file-level links). Claude Code writing a memory file or plugin script replaces its link with a real file → `stow conflict in 'claude'`. `_warn_unfolded` skips `.claude` (unfolded on purpose). `ponytail-statusline.sh` is untracked + ignored (the plugin rewrites it every session; `statusline.sh` reads the plugin cache copy). If live is newer: `mv` it over the repo copy, then `stow --restow -t ~ claude`.
 
-`desktop/`, `surface/` and `plancia/` inside a set are not stow packages: `_stow_niri_cfg` links the files of the dir named after the active profile.
+`vj_desktop/`, `surface/` and `plancia/` inside a set are not stow packages: `_stow_niri_cfg` links the files of the dir named after the active profile.
 
 ## Niri config structure
 
@@ -252,9 +256,9 @@ niri/.config/niri/
                         mostly live INLINE here (see "Resolved 2026-08-24" note below) +
                         `include` for machine-specific and dms/ overrides
   cfg/                ← empty as of 2026-08-24; only machine-pkg files symlink here (below)
-    display.kdl         (NOT in niri pkg — comes from desktop/ or surface/; SOLE output source for DP-1)
-    input.kdl           (NOT in niri pkg — comes from desktop/ or surface/; keyboard layout)
-    surface-layout.kdl  (NOT in niri pkg — comes from desktop/ or surface/; machine-specific overrides)
+    display.kdl         (NOT in niri pkg — comes from vj_desktop/ or surface/; SOLE output source for DP-1)
+    input.kdl           (NOT in niri pkg — comes from vj_desktop/ or surface/; keyboard layout)
+    surface-layout.kdl  (NOT in niri pkg — comes from vj_desktop/ or surface/; machine-specific overrides)
   dms/                ← DankMaterialShell overrides; NOT stow-symlinked (copied via the export / dms-import actions)
     alttab.kdl        (recent-windows corner-radius — REGENERATED by DMS every start, don't hand-edit)
     binds.kdl         (keybinds — the live source; genuinely NOT regenerated, safe to hand-edit)
@@ -276,7 +280,7 @@ niri/.config/niri/
 ### Include order in config.kdl
 
 ```
-cfg/autostart (optional; generated by sysup from [autostart]) → cfg/surface-layout → cfg/input  (machine-specific; from desktop/ or surface/ pkg)
+cfg/autostart (optional; generated by sysup from [autostart]) → cfg/surface-layout → cfg/input  (machine-specific; from vj_desktop/ or surface/ pkg)
 → dms/colors → dms/layout → dms/alttab → dms/binds → dms/cursor → dms/wpblur
 → cfg/display  (sole output source; dms/outputs is deliberately NOT included)
 ```
@@ -301,13 +305,13 @@ Both rows were proven empirically on 2026-08-25, not assumed:
 - `cfg/keybinds.kdl` — heavy overlap with `dms/binds.kdl` plus real conflicts (e.g. `Mod+Shift+Left` bound to `focus-monitor-left` here vs `move-column-left` in `dms/binds.kdl` — re-including as-is would have hit the duplicate-keybind silent-reload-failure trap below). **Deleted**; ported the 3 genuinely-missing binds (`Mod+E` dolphin, `Mod+B` brave-browser, `Mod+TAB` focus-workspace-previous) into `dms/binds.kdl` instead.
 - `cfg/rules.kdl` — had a mix of genuinely-missing rules (dgop-monitor/spotify-player-TUI/vesktop/libreoffice column widths, thunderbird/whatsie/TelegramDesktop → social workspace, steam-game fullscreen+VRR) and one broad, risky global rule (`open-focused false` with no `match` — would've silently stopped *any* newly-opened window from grabbing focus unless a more specific rule said otherwise). **Deleted**; ported the safe additive rules into `config.kdl`'s existing inline `window-rule` blocks, skipped the global-focus rule per user decision (see `[[niri-gaming]]` memory). Reversed 2026-11-08: a global `open-focused false` rule is now the first inline `window-rule` in `config.kdl`, at user request. 2026-11-24: no niri exception — `launcher-ws watch` focuses Alacritty/`brave-*` only when they are the first window after a launcher (⌘Space) or shortcut (`launcher-ws run`, ⌘⏎/⌘⌥B) record; script-opened ones stay unfocused (user: "strictly by shortcuts and launcher"). Also focused: a non-floating terminal/browser window opened while the same app has focus (Ctrl+N / Ctrl+Shift+N in Brave). 2026-11-28: password prompts take focus (rule after the global one: `polkit-kde-authentication-agent`, `gcr-prompter`, `pinentry`). Telegram (`org.telegram.desktop`): `open-fullscreen false` (its media viewer asked for fullscreen on every image) + title `^Media viewer$` floats (title unverified).
 - `cfg/layout.kdl`, `cfg/animation.kdl` — real value conflicts with what's actually live via `dms/layout.kdl`/inline `config.kdl` (gaps 13px vs live 4px, focus-ring 4px vs live 2px, corner-radius 15px vs live 12px, snappier critically-damped springs vs live's bouncier ones). User chose to keep the current look/feel rather than restore these. **Deleted**.
-- machine-pkg `cfg/input.kdl` (`desktop/`/`surface/`) — set `layout "us" variant "intl"`, genuinely missing (inline `input{}`'s `xkb{}` was empty, silently falling back to system locale instead of the documented "us intl"). **Restored** — added `include "cfg/input.kdl"` to `config.kdl`.
+- machine-pkg `cfg/input.kdl` (`vj_desktop/`/`surface/`) — set `layout "us" variant "intl"`, genuinely missing (inline `input{}`'s `xkb{}` was empty, silently falling back to system locale instead of the documented "us intl"). **Restored** — added `include "cfg/input.kdl"` to `config.kdl`.
 
 `niri/.config/niri/cfg/` is now empty (nothing left to symlink there); `_stow_niri_cfg` in sysup no longer has a loop for it — only the machine-pkg loop (`display`/`input`/`surface-layout`) remains.
 
 ### What to edit
 
-- **Output config** (resolution, refresh rate, VRR): edit `cfg/display.kdl` (desktop/surface pkg) directly — it is the **only** `output` block in the tree, because `dms/outputs.kdl` is no longer included. Do **not** re-add that include hoping "last wins": keyed nodes take the FIRST occurrence, so re-adding it before this file would silently make every edit here inert again (see Merge semantics above). Reload live without a relogin: `niri msg output <name> mode "<mode>"` / `niri msg output <name> vrr [--on-demand] on|off` — **temporary**, not saved to file, and it *outlives a config reload* (niri keeps the override until the file's output config actually changes), so it is easy to mistake a stale CLI override for a working config. A plain `niri msg action load-config-file` reloads the config but does **not** force a live modeset on an already-connected output. Validate first with `niri validate -c ~/.config/niri/config.kdl` and **check its exit code** — a parse error aborts the reload silently, leaving the last-good config running and making a broken test look like "nothing changed".
+- **Output config** (resolution, refresh rate, VRR): edit `cfg/display.kdl` (vj_desktop/surface pkg) directly — it is the **only** `output` block in the tree, because `dms/outputs.kdl` is no longer included. Do **not** re-add that include hoping "last wins": keyed nodes take the FIRST occurrence, so re-adding it before this file would silently make every edit here inert again (see Merge semantics above). Reload live without a relogin: `niri msg output <name> mode "<mode>"` / `niri msg output <name> vrr [--on-demand] on|off` — **temporary**, not saved to file, and it *outlives a config reload* (niri keeps the override until the file's output config actually changes), so it is easy to mistake a stale CLI override for a working config. A plain `niri msg action load-config-file` reloads the config but does **not** force a live modeset on an already-connected output. Validate first with `niri validate -c ~/.config/niri/config.kdl` and **check its exit code** — a parse error aborts the reload silently, leaving the last-good config running and making a broken test look like "nothing changed".
 - **Layout/animations/misc/screenshot-path**: edit inline in `config.kdl` directly (the `layout {}`, `animations {}`, `input {}`, `environment {}` blocks near the top, `screenshot-path` near the bottom). Nothing under `cfg/` handles these anymore — see "Resolved 2026-08-24" above for why.
 - **Keybinds**: edit `dms/binds.kdl` — the sole live source. Confirmed *not* regenerated by DMS (unlike `colors`/`layout`/`alttab`/`wpblur`/`outputs` — see the regeneration table below), so hand edits stick. But it's a live *copy* under `~/.config/niri/dms/`, not a symlink — edit the repo file then `cp` it live (or `sysup --actions dms-import`) to apply.
 - **Workspaces** (2026-10-29; names shared by every machine, declaration order = monitor order, `niri-ws-order` at login restores it): 1 social, 2 media (dgop, Spotify since 2026-11-17, Steam and Quiver launchers),
@@ -319,11 +323,11 @@ Both rows were proven empirically on 2026-08-25, not assumed:
   without a reload, then `niri-ws-order` (a reload after a rename shuffled them, 2026-12-06).
 - **Brave's app-id is `brave-origin`** (not `brave-browser`): match `^brave-`. Its PiP title follows the UI language (`Picture-in-picture` en-GB, `Picture in picture` en-US/it; strings in `/opt/brave-origin-bin/locales/*.pak`) — the PiP and width rules never matched until 2026-11-24.
 - **Window rules**: edit the inline `window-rule {}` blocks in `config.kdl` (per-app column widths, workspace assignments, gaming fullscreen/VRR rules are all there together, in file order — later rules override earlier ones for the same property on a matching window).
-- **Machine-specific niri overrides**: both `desktop/` and `surface/` packages provide identically-named `.kdl` files under `cfg/`. `sysup` symlinks the active machine's version into `~/.config/niri/cfg/`. `config.kdl` includes them unconditionally — the machine-specific content differs, or one side is empty. Current files:
+- **Machine-specific niri overrides**: both `vj_desktop/` and `surface/` packages provide identically-named `.kdl` files under `cfg/`. `sysup` symlinks the active machine's version into `~/.config/niri/cfg/`. `config.kdl` includes them unconditionally — the machine-specific content differs, or one side is empty. Current files:
   - Login apps (2026-12-06, replaced `autostart-machine.kdl`): `[autostart] apps` (shell commands) in `packages.toml` + profile + local `[autostart]` add/remove → `resolve()` → plan `autostart.kdl` (`spawn-sh-at-startup`, `json.dumps` escaping) → `_stow_niri_cfg` copies it to `~/.config/niri/cfg/autostart.kdl` (real file; `include optional=true`, so a machine without it still validates). Placement stays in config.kdl window rules. Desktop's list includes the `niri msg output DP-1 vrr off` line (2026-08-25). Vesktop launches via XDG autostart (`~/.config/autostart/vesktop.desktop`). Terminal for spawned TUIs is `alacritty`.
   - `input.kdl` — sets keyboard `layout "us" variant "intl"` (both machines); surface additionally tunes touchpad/touchscreen/stylus.
   - `surface-layout.kdl` — surface sets `proportion 0.8` **twice** (0.5 until 2026-11-01): once in a `layout { default-column-width }` (singleton — wins over `config.kdl`'s inline empty one, since later-wins) and once in a bare `window-rule { default-column-width }` (repeatable — included after the inline per-app width rules, so it overrides all of them). Desktop is a comment-only stub.
-  - To add a new machine-specific override: create the `.kdl` in both `desktop/` and `surface/` packages, add `include "cfg/<name>.kdl"` to `config.kdl`, and add `<name>` to the `for f in ...` loop in `sysup`'s `_stow_niri_cfg` (the machine-pkg loop — `display input surface-layout`).
+  - To add a new machine-specific override: create the `.kdl` in both `vj_desktop/` and `surface/` packages, add `include "cfg/<name>.kdl"` to `config.kdl`, and add `<name>` to the `for f in ...` loop in `sysup`'s `_stow_niri_cfg` (the machine-pkg loop — `display input surface-layout`).
   - Content common to both machines but that needs to differ slightly: put shared parts in `config.kdl` inline, machine-specific delta in the per-machine file.
 - **DMS overrides** — direction depends on whether DMS regenerates the file:
   - `DMS_MANUAL` (`alttab` `binds` `cursor` `layout` `windowrules` `wpblur`): edit **live** under `~/.config/niri/dms/`, then `sysup --actions export` to copy into the repo and commit. Note the array name overstates things — only `binds`, `cursor` and `windowrules` are truly hand-editable; `layout`, `alttab` and `wpblur` get regenerated from `settings.json` at every DMS start, so hand edits there are lost (change the DMS setting instead). They stay in this list because regeneration is deterministic, so exporting them is a harmless no-op.
@@ -1064,7 +1068,7 @@ Failed npm/uv installs now print their output tail and put the last line in the 
 | Corner radius | 12px | dms/layout.kdl + dms/alttab.kdl |
 | Shadow | on; softness 30, spread 5, offset x=0 y=5 | config.kdl (inline `layout{}`) — its `color "#0007"` is overridden, see next row |
 | Shadow color | #00000070 | dms/colors.kdl (DMS-generated) — `layout` blocks merge across includes with later winning, so this beats config.kdl's inline `#0007` |
-| Keyboard layout | us intl | cfg/input.kdl (desktop/surface pkg; restored 2026-08-24 — was silently inert before) |
+| Keyboard layout | us intl | cfg/input.kdl (vj_desktop/surface pkg; restored 2026-08-24 — was silently inert before) |
 | Screenshot path | ~/Pictures/Screenshots/ | config.kdl (inline `screenshot-path`) |
 | Terminal keybind | ⌘⏎ | dms/binds.kdl |
 | App keybinds | none since 2026-12-08 (user: only ⌘⏎ terminal launches an app; was ⌘⌥B/S/D/W/T/M — `nirius focus-or-spawn` (jump to open window, else launch; 2026-10-28)) | dms/binds.kdl |

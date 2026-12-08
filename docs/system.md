@@ -84,7 +84,7 @@ to the front of `BOOT_ORDER` in `/etc/default/limine` and runs `limine-update`, 
 by default and mainline stays the next entry (rollback: pick it in the boot menu). On Plancia
 the NVIDIA module must exist for both kernels (`sudo chwd -a -f`). The Surface boots GRUB:
 `vjsurface` installs and boots `linux-surface-lts` when the linux-surface repo ships it,
-otherwise `linux-surface` (generic LTS kernels lack the touch/pen patches). Output mode/VRR is set in `dotsets/viridjan/desktop/.config/niri/cfg/display.kdl`
+otherwise `linux-surface` (generic LTS kernels lack the touch/pen patches). Output mode/VRR is set in `dotsets/viridjan/vj_desktop/.config/niri/cfg/display.kdl`
 (`mode "3440x1440@165"`, VRR omitted entirely = off), which is the **only**
 `output` block in the config tree — DankMaterialShell's auto-detected
 `dms/outputs.kdl` is deliberately **not** included. Include order does not

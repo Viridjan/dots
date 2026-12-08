@@ -144,7 +144,8 @@ class Repo:
         d = self.root / "dotsets" / str(dotset)
         if dotset in (None, "none") or not d.is_dir():
             return []
-        names = [p.name for p in d.iterdir() if p.is_dir() and p.name not in self.profiles]
+        # A symlinked dir is a renamed profile's old name (desktop → vj_desktop), not a package.
+        names = [p.name for p in d.iterdir() if p.is_dir() and not p.is_symlink() and p.name not in self.profiles]
         mine = {n.split("@", 1)[0]: n for n in names if n.endswith(f"@{profile}")}
         return sorted(mine.get(n, n) for n in names if "@" not in n) \
             + sorted(v for b, v in mine.items() if b not in names)
@@ -397,13 +398,25 @@ def write_plan(repo: Repo, cfg: dict, outdir: Path, stow_selected=None, repos_se
            "SYSUP_DOTSET_DIR": set_dir, "SYSUP_FEATURES": " ".join(features(repo, cfg)),
            "SYSUP_TEXT_SCALE": str(cfg["display"].get("text_scale", "")),
            # Failure reports (ntfy topic); a local `[report] url = ""` turns them off.
-           "SYSUP_REPORT_URL": report_url(repo, cfg)}
+           "SYSUP_REPORT_URL": report_url(repo, cfg),
+           # profile set_hostname: the services action makes it this machine's hostname
+           "SYSUP_SET_HOSTNAME": str(repo.profiles.get(cfg.get("profile"), {}).get("set_hostname", ""))}
     (outdir / "env").write_text("".join(f"{k}={shlex.quote(v)}\n" for k, v in env.items()))
+
+
+# Renamed profiles: a local config naming the old one is moved to the new name.
+PROFILE_RENAMES = {"desktop": "vj_desktop"}  # 2026-12-08
 
 
 def effective(repo: Repo) -> dict:
     """Local config with profile/dotset filled from the hostname when unset or stale."""
     cfg = load_local()
+    new = PROFILE_RENAMES.get(cfg.get("profile"))
+    if new and new in repo.profiles:
+        cfg["profile"] = new
+        raw = load_local()
+        raw["profile"] = new
+        save_local(raw)
     if not valid_choice(cfg, repo):
         host = os.environ.get("HOSTNAME") or socket.gethostname()
         name = host_profile(repo, host)

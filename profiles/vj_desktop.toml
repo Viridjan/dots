@@ -1,6 +1,9 @@
 description = "Tower \u2014 AMD RX 6700 XT, i5-13400F"
 # Substring of the hostname; preselected on first run and used by `sysup` without a config.
 hostname = "desktop"
+# Set as this machine's hostname by the services action (renamed from "desktop" 2026-12-08;
+# "_" is not allowed in hostnames). Still contains "desktop", so the match above keeps working.
+set_hostname = "vj-desktop"
 # Default dotfile set (dotsets/<name>/); each machine may pick another.
 dotset = "viridjan"
 # Behaviour switches read by sysup (_has_feature).

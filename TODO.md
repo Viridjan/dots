@@ -2,6 +2,9 @@
 
 - [ ] Plancia: Dux Calendar is the calendar (2026-11-10). After `sysup --actions install,stow-symlinks,services`:
       `dcal account add google` (browser sign-in), confirm `dcal account list` shows `ok`. Confirm `xdg-mime query default text/calendar` = `dev.duxlabs.calendar.desktop`.
+- [ ] Desktop: profile renamed to `vj_desktop`, hostname `vj-desktop` (2026-12-08). Run `sysup --actions stow-symlinks,services`
+      (relinks `~/.config/niri/cfg/*` to `dotsets/viridjan/vj_desktop/`, sets the hostname; the local config is renamed
+      by itself), log out/in. Then delete the compatibility link `dotsets/viridjan/desktop` from the repo.
 - [ ] Desktop: GPU (RX 6700 XT, behind riser) links at PCIe 4.0 x8, not x16 (2026-11-29). BIOS PCIE1 back to x16
       (root port `max_link_width` = 16), card still trains x8. Power off, unplug, reseat both riser ends; if still 8,
       test the card straight in the slot (16 there = riser fault). Check:

@@ -2,7 +2,7 @@
 # Moves every window started by Quiver Launcher to the "main" workspace (index 3),
 # unfocused. Window rules can't: niri matches app-id/title, not the parent
 # process, and each app Quiver launches has its own app-id. Started from the
-# desktop's [autostart] (profiles/desktop.toml); runs for the whole session.
+# desktop's [autostart] (profiles/vj_desktop.toml); runs for the whole session.
 set -u
 
 # Real pid of a window. XWayland windows report xwayland-satellite's pid to

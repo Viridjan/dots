@@ -259,6 +259,19 @@ class ResolveTests(Tmp):
         self.assertNotIn("base", (out / "paru-install.list").read_text().split())
         self.assertEqual(S.unlisted_rows(out, explicit={"base": "paru"}), [])
 
+    def test_renamed_profile_is_moved_in_local_config(self):
+        (self.dots / "profiles/desktop.toml").rename(self.dots / "profiles/vj_desktop.toml")
+        repo = S.load_repo(self.dots)
+        self.cfg_path.parent.mkdir(parents=True, exist_ok=True)
+        self.cfg_path.write_text('profile = "desktop"\ndotset = "mine"\n')
+        with patch.dict(os.environ, {"SYSUP_CONFIG": str(self.cfg_path)}):
+            self.assertEqual(S.effective(repo)["profile"], "vj_desktop")
+        self.assertEqual(S.load_local(self.cfg_path)["profile"], "vj_desktop")
+
+    def test_symlinked_old_profile_dir_is_not_a_package(self):
+        (self.dots / "dotsets/mine/old").symlink_to("desktop")
+        self.assertNotIn("old", self.repo.stow_pkgs("mine", "desktop"))
+
     def test_unlisted_rows(self):
         out = self.root / "plan"
         S.write_plan(self.repo, self.cfg, out)
