@@ -134,6 +134,11 @@ Supply-chain checks (after the June 2026 "Atomic Arch" AUR attack):
 - Package files vs. their sha256 sums (`paccheck`), every 60 days, needs sudo
   (report: `~/.local/state/dots/paccheck.txt`).
 - Surface with Secure Boot on: firmware missing the 2023 Microsoft certificates.
+- Firmware updates fwupd offers (BIOS, SSD, devices): each listed in the report; after a run in a
+  terminal sysup asks before installing them. Plancia keeps Secure Boot off, so its Secure Boot
+  key-list updates (dbx, KEK) are left out there.
+- On NVIDIA machines every install/update applies CachyOS's driver setup (`chwd`) when it is
+  missing, and niri's graphics-memory profile; it says when a reboot is needed.
 - CPU vulnerabilities the kernel reports as unmitigated.
 
 Usage comes from DankMaterialShell (launcher history + per-window focus time in
