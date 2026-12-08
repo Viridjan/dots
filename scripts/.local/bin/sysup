@@ -3783,7 +3783,9 @@ check_foreign_orphans() {
     echo "$orphans"
     if ! $AUDIT_ORPHAN_REMOVAL; then
         _queue_fix orphans "$(echo $orphans)"
-        warn "Orphan removal skipped — fix offered at the end, or enable orphan-removal"; return
+        # Not a warning (2026-12-08, user: it showed in every report): --update removes
+        # orphans before upgrading anyway (_remove_orphans).
+        info "$(wc -w <<< "$orphans") orphan(s) left — the next --update removes them"; return
     fi
     _remove_orphans "$(echo $orphans)"
 }
