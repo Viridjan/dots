@@ -1,6 +1,7 @@
 """Isolated regressions. SYSUP_SCRIPT can point at a pre-fix snapshot."""
 import os
 import fcntl
+import threading
 from pathlib import Path
 import json
 import shlex
@@ -532,6 +533,18 @@ print_recap
         r = self.cli("--actions", "launchers")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual((state / "sysup.log.1").read_text(), "original log")
+
+    def test_lock_wait_runs_after_the_other_sysup_finishes(self):
+        state = self.home / ".state/dots"
+        state.mkdir(parents=True)
+        (self.home / "Projects/dots").mkdir(parents=True, exist_ok=True)
+        lock = (state / "sysup.lock").open("w")
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        threading.Timer(1, lock.close).start()
+        self.env["SYSUP_LOCK_WAIT"] = "8"
+        r = self.cli("--actions", "launchers")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("waiting up to", r.stdout + r.stderr)
 
     # Children that outlive a run must not hold the lock: an orphaned `sleep 60`
     # from the sudo loop blocked the next menu run for up to a minute.
@@ -2189,6 +2202,20 @@ class VmSetupFeatureTests(FixtureCase):
         self.assertNotIn("/mnt/data", calls)
         self.assertNotIn("docker", calls)
         self.assertTrue(r.stdout.strip().endswith("skip"), r.stdout)
+
+
+class MalwareReportTests(FixtureCase):
+    def test_check_reports_failed_definitions_and_continues(self):
+        r = self.shell('_update_malware_defs() { return 1; }\n'
+                       'check_aur_malware_report\necho AFTER\nprint_recap')
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("AFTER", r.stdout)
+        self.assertIn("failed to update definitions", r.stdout + r.stderr)
+
+    def test_gate_still_stops(self):
+        r = self.shell('_update_malware_defs() { return 1; }\ncheck_aur_malware\necho AFTER')
+        self.assertNotEqual(r.returncode, 0)
+        self.assertNotIn("AFTER", r.stdout)
 
 
 class GraphicalLoginTests(FixtureCase):

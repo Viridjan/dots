@@ -81,6 +81,9 @@ The `systemd-user` package installs `sysup-check.timer`: once a week it runs
 notification if anything failed. `sysup --status` shows the last result,
 e.g. `check 2d ago: 1 failed (pacman-db)`. Run it now with
 `systemctl --user start sysup-check.service`.
+If another sysup is running (an `--update`), it waits up to 2 hours for it instead of skipping
+the week. A malware scan that can't run (offline, definitions not updated) counts as one failed
+check; the other checks still run and the results are saved.
 
 ### Security tools
 

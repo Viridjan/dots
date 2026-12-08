@@ -787,7 +787,10 @@ Stop Windows VM: `cd ~/Projects/dots/windows && docker compose down`
 - **Weekly check timer.** Dotset package `systemd-user` ships
   `sysup-check.{service,timer}` (weekly, Persistent, nice/idle);
   `packages.toml` `[systemd].user` enables the timer. On failure it calls
-  `notify-send`.
+  `notify-send`. The service sets `SYSUP_LOCK_WAIT=7200`: `_init_runtime` then
+  `flock -w`s instead of dying on a held lock (2026-12-08: a check started with an --update
+  skipped its week). `AUDIT_CHECKS` runs `check_aur_malware_report` (`_MALWARE_SOFT`): its
+  `_malware_fail` records `aur-malware` failed and returns; the update/bootstrap gates still `die`.
 - **Provider names (2026-10-31).** `pacman -Qq X` answers for a package that
   *provides* X (`vectorcraft` → `vectorcraft-bin`, `wine` → `wine-cachyos`), so
   `_remove_conflicts`/`_demote_packages` compare the printed name to X before

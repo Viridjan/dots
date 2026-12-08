@@ -515,7 +515,12 @@ _init_runtime() {
     # life of the process, so the kernel releases it on any exit, including kill.
     exec {_LOCK_FD}>"$LOCK_FILE"
     if ! flock -n "$_LOCK_FD"; then
-        die "another sysup is already running (lock: $LOCK_FILE) — wait for it to finish"
+        # SYSUP_LOCK_WAIT (seconds): the weekly check timer waits out a running
+        # --update instead of skipping its week (2026-12-08).
+        local wait=${SYSUP_LOCK_WAIT:-0}
+        (( wait > 0 )) && echo "another sysup is running — waiting up to $(( wait / 60 )) min for it to finish..."
+        (( wait > 0 )) && flock -w "$wait" "$_LOCK_FD" \
+            || die "another sysup is already running (lock: $LOCK_FILE) — wait for it to finish"
     fi
 
     for _i in 2 1; do
@@ -3780,11 +3785,20 @@ _benign_systemd_hit() {
     ! grep -qF -- "$t" <<< "$kk"                          # listed = altered
 }
 
+# The gates (update, bootstrap) must stop on any unverified scan; the audit /
+# --check run only reports it, so one offline moment doesn't drop every later check
+# and the saved results (2026-12-04: the weekly check died here, nothing saved).
+_malware_fail() {
+    ${_MALWARE_SOFT:-false} || die "$*"
+    _failw aur-malware "$*"
+}
+check_aur_malware_report() { local _MALWARE_SOFT=true; check_aur_malware; }
+
 check_aur_malware() {
     local repo_dir="$HOME/.local/share/aur-malware-check"
     info "Checking AUR malware (supply chain attack scan)..."
     _update_malware_defs \
-        || die "aur-malware-check: failed to update definitions — cannot proceed without them"
+        || { _malware_fail "aur-malware-check: failed to update definitions — cannot proceed without them"; return 0; }
     local result rc=0
     # || rc=$? is load-bearing: aur_check exits non-zero exactly when it finds
     # something, and set -e would kill the script here before the reporting
@@ -3819,7 +3833,7 @@ check_aur_malware() {
             # clean verdict must come with rc=0.
             if [[ $rc -ne 0 ]]; then
                 echo "$result"
-                die "aur malware check: scanner reported clean but exited $rc — inconsistent, cannot verify, aborting"
+                { _malware_fail "aur malware check: scanner reported clean but exited $rc — inconsistent, cannot verify, aborting"; return 0; }
             fi
             ok "aur malware check: clean" ;;
         1)
@@ -3827,7 +3841,7 @@ check_aur_malware() {
             # honestly instead of claiming an infection nobody detected.
             echo -e "${YEL}    scan could not fully verify:${NC}"
             [[ -n "$detail" ]] && printf '%s\n' "$detail"
-            die "aur malware check: verification INCOMPLETE (${kinds:-unspecified warnings}) — no indicators found, but the scan was not conclusive; aborting" ;;
+            { _malware_fail "aur malware check: verification INCOMPLETE (${kinds:-unspecified warnings}) — no indicators found, but the scan was not conclusive; aborting"; return 0; } ;;
         2)
             # Only systemd hits, all packaged and unaltered → not an infection.
             local others hits h benign=()
@@ -3841,16 +3855,16 @@ check_aur_malware() {
                 fi
             fi
             echo "$result"
-            die "aur malware check: POSSIBLE INFECTION DETECTED — aborting" ;;
+            { _malware_fail "aur malware check: POSSIBLE INFECTION DETECTED — aborting"; return 0; } ;;
         3)
             echo "$result"
-            die "aur malware check: scanner reported an error (exit_code=3, rc=$rc) — cannot verify, aborting" ;;
+            { _malware_fail "aur malware check: scanner reported an error (exit_code=3, rc=$rc) — cannot verify, aborting"; return 0; } ;;
         unreadable|"")
             [[ -n "$result" ]] && echo "$result"
-            die "aur malware check: scanner produced no usable output (rc=$rc) — cannot verify, aborting" ;;
+            { _malware_fail "aur malware check: scanner produced no usable output (rc=$rc) — cannot verify, aborting"; return 0; } ;;
         *)
             echo "$result"
-            die "aur malware check: unrecognised scanner exit_code '$verdict' — cannot verify, aborting" ;;
+            { _malware_fail "aur malware check: unrecognised scanner exit_code '$verdict' — cannot verify, aborting"; return 0; } ;;
     esac
 }
 
@@ -4270,7 +4284,7 @@ phase_configure() {
 # only reports unless its AUDIT_ACTIONS flag was set (orphans, rebuilds, pacnew).
 AUDIT_CHECKS=(check_held_updates check_foreign_orphans check_unused_apps check_rebuilds
               check_python_rebuilds check_pacnew check_modified_configs check_dms_owner check_surface_kernel
-              check_logins check_firmware check_aur_malware check_aur_health check_pacman_db
+              check_logins check_firmware check_aur_malware_report check_aur_health check_pacman_db
               check_secureboot_certs check_cpu_vulns check_arch_audit check_malware_scan check_lynis_age
               check_package_files)
 _run_audit_checks() { local c; for c in "${AUDIT_CHECKS[@]}"; do "$c"; done; }

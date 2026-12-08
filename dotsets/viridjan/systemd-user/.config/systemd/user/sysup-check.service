@@ -5,5 +5,7 @@ Description=sysup health check (report only; summary in sysup --status)
 Type=oneshot
 Nice=19
 IOSchedulingClass=idle
+# A running sysup (an --update) is waited out for up to 2 h instead of skipping the week.
+Environment=SYSUP_LOCK_WAIT=7200
 # --check never removes anything; a failed check pops a desktop notification.
-ExecStart=/bin/bash -c '%h/.local/bin/sysup --check || notify-send -u critical -a sysup "sysup: health check found problems" "Run sysup --status, or read ~/.local/state/dots/sysup.log"'
+ExecStart=/bin/bash -c '%h/.local/bin/sysup --check || notify-send -u critical -a sysup "sysup: health check failed or found problems" "Run sysup --status, or read ~/.local/state/dots/sysup.log"'
