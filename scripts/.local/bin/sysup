@@ -174,8 +174,25 @@ _offer_fixes() {
     (( ${#_FIXES[@]} )) || return 0
     { $INTERACTIVE && _fix_tty; } || return 0
     _banner "$CYN" "Fixes (${#_FIXES[@]}) — Enter skips"
-    local f fixed=0 left=0
+    local f fixed=0 left=0 p src
     local -A seen=()
+    # Many unlisted packages (a fresh install): ignore them all at once first
+    # (2026-12-08, user), the remaining fixes are then offered one by one.
+    local unl=()
+    for f in "${_FIXES[@]}"; do
+        [[ "$f" == unlisted$'\t'* && ! " ${unl[*]} " == *" ${f#*$'\t'} "* ]] && unl+=("${f#*$'\t'}")
+    done
+    if (( ${#unl[@]} > 1 )); then
+        _ask "${#unl[@]} unlisted packages: [i]gnore all on this machine / Enter: one by one"
+        if [[ "$FIX_REPLY" == i ]]; then
+            for p in "${unl[@]}"; do
+                src=flatpak; [[ "$(pacman -Qq -- "$p" 2>/dev/null)" == "$p" ]] && src=paru
+                if _py add ignore "$src" "$p" >/dev/null; then fixed=$((fixed + 1)); else left=$((left + 1)); fi
+                seen["unlisted"$'\t'"$p"]=1
+            done
+            ok "ignored on this machine: ${unl[*]}"
+        fi
+    fi
     for f in "${_FIXES[@]}"; do
         [[ -v seen["$f"] ]] && continue
         seen["$f"]=1

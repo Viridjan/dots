@@ -2618,6 +2618,15 @@ esac''')
         self.assertIn('"newpkg"', text, r.stdout + r.stderr)
         self.assertIn("# keep", text)
 
+    def test_ignore_all_unlisted_first(self):
+        self.mock("pacman", '[[ "$1" == -Qq ]] && echo "$3"')
+        r = self.answer('_py() { echo "PY $*" >> "$CALLS"; }\n'
+                        '_queue_fix unlisted aa\n_queue_fix unlisted bb\n_offer_fixes\n', "i\n")
+        calls = Path(self.env["CALLS"]).read_text()
+        self.assertIn("PY add ignore paru aa", calls, r.stdout + r.stderr)
+        self.assertIn("PY add ignore paru bb", calls)
+        self.assertIn("2 applied, 0 left", r.stdout)
+
     def test_conflict_names_only_installed_exact(self):
         log = self.root / "log"
         log.write_text(":: foo-bin-1.2-1 and foo-1.0-1 are in conflict\n"
