@@ -232,8 +232,8 @@ def norm(s):
 
 
 def as_json():
-    """For the shortcut overlay: niri binds, terminal-side keys, per-app sections keyed by window app_id."""
-    niri(); fish(); apps()
+    """For the shortcut overlay: niri binds + per-app sections keyed by window app_id."""
+    niri()
     names = desktop_ids()
     sections = []
     for title, rows in doc_apps():
@@ -245,8 +245,7 @@ def as_json():
         sections.append({"title": title, "ids": sorted(ids), "rows": rows})
     # the overlay's own keys (show, scroll, tabs) are not listed in it
     system = [[k, a, "Yes"] for src, k, a in ROWS if src.startswith("niri") and "shortcut-overlay" not in a]
-    terminal = [[f"{k}", f"{a} ({src})", "Yes"] for src, k, a in ROWS if src in ("alacritty", "fish", "claude", "micro")]
-    print(json.dumps({"system": system, "terminal": terminal, "apps": sections}))
+    print(json.dumps({"system": system, "apps": sections}))
     return 0
 
 

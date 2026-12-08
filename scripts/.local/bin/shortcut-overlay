@@ -2,7 +2,7 @@
 # Toggle the click-through shortcut overlay (top-right): shortcuts of the focused
 # app, niri's when it has none. Bound to Mod+Alt+K in dms/binds.kdl.
 #   shortcut-overlay [up|down]     scroll a page (Mod+Alt+Up / Mod+Alt+Down)
-#   shortcut-overlay [left|right]  switch tab: app, niri, Terminal (Mod+Alt+Left / Mod+Alt+Right)
+#   shortcut-overlay [left|right]  switch tab: app, niri (Mod+Alt+Left / Mod+Alt+Right)
 QML="${XDG_DATA_HOME:-$HOME/.local/share}/shortcut-overlay/shell.qml"
 case "${1:-}" in
     up|down|left|right) exec qs ipc -p "$QML" call shortcuts "$1" ;;

@@ -9,14 +9,14 @@ import QtQuick
 
 ShellRoot {
     id: root
-    property var data: ({ system: [], terminal: [], apps: [] })
+    property var data: ({ system: [], apps: [] })
     property string appId: ""
     property int offset: 0  // first row shown; ⌘⌥↓/↑ scroll a page (the panel takes no input)
-    property int tab: 0     // ⌘⌥←/→ switch tabs: focused app (if listed), niri, Terminal
+    property int tab: 0     // ⌘⌥←/→ switch tabs: focused app (if listed), niri
     onAppIdChanged: { tab = 0; offset = 0 }
     onTabChanged: offset = 0
     readonly property var tabs: {
-        const t = [{ title: "niri", rows: data.system }, { title: "Terminal", rows: data.terminal || [] }]
+        const t = [{ title: "niri", rows: data.system }]
         const app = pick(appId)
         return app ? [app].concat(t) : t
     }
