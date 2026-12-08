@@ -16,8 +16,11 @@ install = [
     "linux-cachyos-lts-headers",
     "linux-cachyos",
     "linux-cachyos-headers",
-    # NVIDIA userspace. The driver/kernel module comes from CachyOS chwd at
-    # install time; listing another flavour here could conflict with it.
+    # NVIDIA kernel modules, one per kernel (chwd installed them; listed 2026-12-08 so the
+    # audit knows them and an LTS-only boot keeps its driver).
+    "linux-cachyos-lts-nvidia-open",
+    "linux-cachyos-nvidia-open",
+    # NVIDIA userspace (the kernel modules are listed with the kernels above).
     "nvidia-utils",
     "lib32-nvidia-utils",  # Steam / 32-bit games
     "egl-wayland",         # Wayland EGL on NVIDIA (niri)

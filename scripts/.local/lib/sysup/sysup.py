@@ -374,7 +374,7 @@ def write_plan(repo: Repo, cfg: dict, outdir: Path, stow_selected=None, repos_se
     known = _uniq([p for src in ("paru", "flatpak")
                    for p in (repo.packages.get(src, {}).get("install", [])
                              + prof.get(src, {}).get("install", []) + feature_pkgs(repo, cfg, src)
-                             + cfg[src]["add"])])
+                             + cfg[src]["add"] + repo.packages.get(src, {}).get("keep", []))])
     files = {
         "known-packages.list": known,
         "paru-install.list": r["paru_install"], "paru-remove.list": r["paru_remove"],

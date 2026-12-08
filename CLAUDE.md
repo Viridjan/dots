@@ -511,6 +511,7 @@ Package lists are TOML (`#` comments inside the arrays are fine):
 | `profiles/<name>.toml` `[paru].install` / `[flatpak].install` | Profile-only packages |
 | `packages.toml` `[paru].remove` | Force-removed (`pacman -Rdd`) before install (conflict resolution) |
 | `packages.toml` `[paru].drop` | Uninstalled only if nothing needs them: demoted (`-D --asdeps`) with the local removes, then `-Rns` of new orphans; never a package this machine installs (Hyprland/Sway, 2026-12-08) |
+| `packages.toml` `[paru].keep` | Base system from the OS installer (base, firmware, ucode, bootloader, keyrings…): only known — never installed/removed, not reported unlisted, never offered by prune-unlisted |
 | `packages.toml` `[paru].skip` | Skipped by install + audit even if listed above |
 | `packages.toml` `[paru].hold` | Installed normally but excluded from automatic upgrades and rebuilds |
 | `packages.toml` `[paru].pin` | `repo/name`: held from `-Syuu`, then `pacman -S --needed repo/name` (fixed source repo) |

@@ -105,7 +105,7 @@ install = [
     "vlc",
     "vlc-plugins-all",
     "qbittorrent",
-    "vesktop",
+    "vesktop-bin",  # the CachyOS repo name (provides vesktop): the short name was reported unlisted
     "udiskie",
     "joplin-desktop",
     "poppler-glib",
@@ -296,6 +296,16 @@ skip = [
     # Packages to skip during sysup install phases.
     # One package per line. Lines starting with # are ignored.
     # Edit by hand; read by the install and audit phases of sysup.
+]
+
+# Base system the OS installer puts in (2026-12-08, Plancia's audit): never installed or
+# removed by sysup, only known, so the audit doesn't call them unlisted and prune-unlisted
+# never offers them. Names a machine doesn't have are harmless.
+keep = [
+    "base", "base-devel", "sudo", "paru", "mkinitcpio", "networkmanager",
+    "linux-firmware", "amd-ucode", "intel-ucode", "alsa-firmware", "sof-firmware",
+    "cachyos-keyring", "cachyos-mirrorlist", "cachyos-v3-mirrorlist", "cachyos-v4-mirrorlist",
+    "limine", "limine-mkinitcpio-hook", "limine-snapper-sync", "grub", "efibootmgr", "chwd",
 ]
 
 [flatpak]

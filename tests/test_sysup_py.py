@@ -251,6 +251,14 @@ class ResolveTests(Tmp):
         self.assertNotIn("fish", r["paru_demote"])
         self.assertNotIn("hyprland", r["paru_remove"])
 
+    def test_keep_is_known_not_installed(self):
+        self.repo.packages.setdefault("paru", {})["keep"] = ["base"]
+        out = self.root / "plan"
+        S.write_plan(self.repo, self.cfg, out)
+        self.assertIn("base", (out / "known-packages.list").read_text().split())
+        self.assertNotIn("base", (out / "paru-install.list").read_text().split())
+        self.assertEqual(S.unlisted_rows(out, explicit={"base": "paru"}), [])
+
     def test_unlisted_rows(self):
         out = self.root / "plan"
         S.write_plan(self.repo, self.cfg, out)
