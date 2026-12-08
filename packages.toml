@@ -333,7 +333,9 @@ enable = [
 # User units (systemctl --user). sysup-check.timer: weekly report-only
 # health check, unit files in dotset package systemd-user.
 # dsearch: DMS file search backend; dcal: Dux Calendar sync + reminders (2026-11-10)
-user = ["psd", "sysup-check.timer", "dsearch", "dcal"]
+# dms.service: the DMS shell (bar, launcher, wallpaper); WantedBy=niri.service. Not enabled on a
+# fresh install, so niri came up empty on Plancia (2026-12-08).
+user = ["dms.service", "psd", "sysup-check.timer", "dsearch", "dcal"]
 
 [npm]
 # Global npm tools (prefix ~/.local, see CLAUDE.md). Installed if missing.

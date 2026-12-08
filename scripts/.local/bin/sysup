@@ -2224,8 +2224,13 @@ enable_services() {
     info "Enabling services..."
     while read -r kind u; do
         [[ -n "$u" ]] || continue
-        local tag="$u"; [[ "$kind" == user ]] && tag="$u (user)"
-        if _sc "$kind" enable --now "$u"; then
+        local tag="$u" now_flag=--now; [[ "$kind" == user ]] && tag="$u (user)"
+        # From a text console (no graphical session) graphical user units like
+        # dms.service can't start: enable them for the next login only.
+        if [[ "$kind" == user ]] && ! systemctl --user is-active --quiet graphical-session.target 2>/dev/null; then
+            now_flag=""
+        fi
+        if _sc "$kind" enable $now_flag "$u"; then
             ok "enabled: $tag"
             now+="$kind $u"$'\n'
         else
