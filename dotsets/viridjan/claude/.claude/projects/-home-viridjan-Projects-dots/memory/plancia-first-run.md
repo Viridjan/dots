@@ -14,5 +14,5 @@ cloned without feature `all-repos`; Hyprland/Sway in `[paru].drop`. Plancia work
 
 **Why:** a fresh machine must come up with one sysup run; each of these stopped it.
 **How to apply:** for other-machine trouble read the ntfy report first ([[feedback-report-vs-log]]). Plancia's
-agreety shell lacks ~/.local/bin on PATH — use `$HOME/Projects/dots/scripts/.local/bin/sysup`. Unresolved:
+agreety shell lacks ~/.local/bin on PATH — use `$HOME/Projects/dots/scripts/.local/bin/sysup`. Unlisted apps from the CachyOS install: `sysup --actions prune-unlisted` (2026-12-08; not yet run there). Unresolved:
 `sudo: timed out reading password` mid-upgrade (cause unknown). See [[feedback-stow-repo-wins]].
