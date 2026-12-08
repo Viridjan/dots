@@ -12,6 +12,8 @@
 
 ## Plancia, once each
 
+- [ ] Boots to a text console (2026-12-08): `sysup --actions install,services`, reboot → DMS greeter with the niri
+      session (`_ensure_graphical_login`: greetd as display manager, graphical.target, dms-greeter).
 - [ ] sysup rename (2026-11-08): `~/Projects/dots/scripts/.local/bin/sysup --actions stow-symlinks,services`
       (by full path: the old `vjupdate`/`vj` links point at deleted files). Confirm: `sysup --status` shows
       profile `plancia`; `systemctl --user list-timers | grep sysup-check`.
