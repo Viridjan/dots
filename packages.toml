@@ -278,6 +278,12 @@ drop = [
     "hyprland", "cachyos-hyprland-settings", "xdg-desktop-portal-hyprland",
     "hyprlock", "hypridle", "hyprpaper", "uwsm",
     "sway", "swaybg", "swaylock", "swayidle", "xdg-desktop-portal-wlr", "waybar", "wofi",
+    # Apps the one-app-per-scope cleanups dropped (2026-10-30, 2026-12-08) that machines still had
+    # (Surface ignored them locally): Brave, Spotify flatpak, MailCraft, Dux Calendar, Bambu
+    # Studio flatpak and the uv graphifyy cover their jobs.
+    "firefox", "btop", "goverlay", "meld", "protonup-qt", "zathura", "zathura-pdf-poppler",
+    "vial-appimage", "xclicker", "orca-bambustudio-appimage", "spotify-launcher",
+    "proton-mail-bin", "khal", "graphify-bin",
 ]
 
 hold = [
@@ -306,6 +312,26 @@ keep = [
     "linux-firmware", "amd-ucode", "intel-ucode", "alsa-firmware", "sof-firmware",
     "cachyos-keyring", "cachyos-mirrorlist", "cachyos-v3-mirrorlist", "cachyos-v4-mirrorlist",
     "limine", "limine-mkinitcpio-hook", "limine-snapper-sync", "grub", "efibootmgr", "chwd",
+    # The rest of a CachyOS install (moved from the Surface's local [ignored], 2026-12-08)
+    "linux-cachyos", "linux-cachyos-headers", "linux-cachyos-lts", "linux-cachyos-lts-headers",
+    "linux-firmware-marvell", "linux-firmware-intel", "linux-firmware-amdgpu", "linux-firmware-nvidia",
+    "linux-firmware-realtek", "linux-firmware-atheros", "linux-firmware-mediatek", "accountsservice", "alsa-plugins", "alsa-utils", "pipewire-alsa",
+    "pipewire-pulse", "wireplumber", "bluez", "bluez-hid2hci", "bluez-libs", "bluez-obex", "bluez-utils",
+    "btrfs-progs", "cryptsetup", "device-mapper", "dmraid", "dosfstools", "e2fsprogs", "exfatprogs",
+    "f2fs-tools", "fsarchiver", "jfsutils", "lvm2", "mdadm", "mtools", "nfs-utils", "nilfs-utils",
+    "xfsprogs", "efitools", "os-prober", "grub-btrfs-support", "grub-hook", "plymouth",
+    "cachyos-fish-config", "cachyos-grub-theme", "cachyos-hooks", "cachyos-micro-settings",
+    "cachyos-plymouth-bootanimation", "cachyos-plymouth-theme", "cachyos-rate-mirrors",
+    "cachyos-settings", "cachyos-wallpapers", "cpupower", "power-profiles-daemon", "hwdetect", "hwinfo",
+    "dmidecode", "hdparm", "lsscsi", "sg3_utils", "sysfsutils", "usb_modeswitch", "usbutils",
+    "ethtool", "bind", "dnsmasq", "inetutils", "iwd", "modemmanager", "netctl", "nss-mdns",
+    "wpa_supplicant", "xl2tpd", "gst-libav", "gst-plugin-pipewire", "gst-plugin-va", "gst-plugins-bad",
+    "gst-plugins-ugly", "mesa-utils", "opencl-mesa", "lib32-opencl-mesa", "vpl-gpu-rt", "libgsf",
+    "libopenraw", "cantarell-fonts", "noto-fonts", "noto-fonts-cjk", "noto-fonts-emoji",
+    "ttf-bitstream-vera", "ttf-dejavu", "ttf-liberation", "ttf-opensans", "bash-completion", "diffutils",
+    "less", "logrotate", "lsb-release", "man-db", "man-pages", "nano", "nano-syntax-highlighting",
+    "perl", "pkgfile", "python", "python-defusedxml", "python-packaging", "reflector", "s-nail",
+    "texinfo", "wget", "which", "xdg-user-dirs",
 ]
 
 [flatpak]

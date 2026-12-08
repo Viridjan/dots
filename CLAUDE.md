@@ -171,6 +171,8 @@ relative to `dotsets/viridjan/` (moved there 2026-10-21).
   `/etc/default/limine` `BOOT_ORDER` (`SYSUP_LIMINE_DEFAULT`) + `limine-update`; both kernels listed in
   the profile, mainline = fallback entry. Surface: `vjsurface` picks `linux-surface-lts` when
   `pacman -Si` finds it, else `linux-surface`),
+  `no-dev-logins` (plancia, 2026-12-08: `check_logins` skips GitHub, SSH key and Claude),
+  `all-repos` (desktop, surface: every projects.toml repo),
   `nvidia` (plancia: shows the one-time
   `nvidia-niri` action — niri wiki's GLVidHeapReuseRatio=0 app profile in
   `/etc/nvidia/nvidia-application-profiles-rc.d/`; `sysup --status` hides one-time

@@ -3665,10 +3665,12 @@ check_dms_owner() {
 # for tools that are installed, so a finished machine prints nothing.
 check_logins() {
     info "Checking logins..."
-    local need=()
-    if command -v gh &>/dev/null && ! gh auth token &>/dev/null; then need+=("GitHub: gh auth login"); fi
-    if ! compgen -G "$HOME/.ssh/id_*.pub" >/dev/null; then need+=("SSH key for git@ clones/pushes: ssh-keygen -t ed25519, add the .pub on GitHub"); fi
-    if command -v claude &>/dev/null && [[ ! -f "$HOME/.claude/.credentials.json" ]]; then need+=("Claude Code: run claude, then /login"); fi
+    local need=() dev=true
+    # Feature no-dev-logins (Plancia, 2026-12-08): GitHub and Claude are never logged in there.
+    _has_feature no-dev-logins && dev=false
+    if $dev && command -v gh &>/dev/null && ! gh auth token &>/dev/null; then need+=("GitHub: gh auth login"); fi
+    if $dev && ! compgen -G "$HOME/.ssh/id_*.pub" >/dev/null; then need+=("SSH key for git@ clones/pushes: ssh-keygen -t ed25519, add the .pub on GitHub"); fi
+    if $dev && command -v claude &>/dev/null && [[ ! -f "$HOME/.claude/.credentials.json" ]]; then need+=("Claude Code: run claude, then /login"); fi
     if command -v codex &>/dev/null && [[ ! -f "$HOME/.codex/auth.json" ]]; then need+=("Codex: codex login"); fi
     if command -v vesktop &>/dev/null && [[ ! -d "$HOME/.config/vesktop/sessionData" ]]; then need+=("Vesktop: open it and log in to Discord"); fi
     local m
