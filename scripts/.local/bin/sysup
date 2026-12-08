@@ -229,7 +229,7 @@ prune_unlisted() {
                 $1 != g { g = $1; print "\t── " (g == 1 ? "apps (marked: uninstall)" : "system packages (unmarked: keep)") " ──\t" }
                 { print $2 "\t" $3 "\t" $4 }')
     marks=$(awk -F'\t' 'NR > 1 && $1 == "" { grp++ } NR > 1 && $1 != "" && grp == 1 { printf "pos(%d)+toggle+", NR }' <<< "$input")
-    tmp=$(_menu_pick "Uninstall marked" "{ pacman -Qi {3} 2>/dev/null || flatpak info {3} 2>/dev/null; } | grep -m3 -E '^ *(Description|Descrizione|Name|Nome|Required By|Richiesto da)'" \
+    tmp=$(_menu_pick "Uninstall marked" "{ LC_ALL=C pacman -Qi {3} 2>/dev/null || flatpak info {3} 2>/dev/null; } | grep -m3 -E '^ *(Description|Name|Required By)'" \
         --bind="load:${marks}first" <<< "$input") || { info "nothing changed"; return 0; }
     while IFS=$'\t' read -r n _; do
         [[ -n "$n" && "$n" != RUN ]] || continue
@@ -1623,7 +1623,7 @@ _demote_packages() {
     # (hyprland under cachyos-hyprland-settings): warn only about what is left.
     for pkg in "${pkgs[@]}"; do
         [[ "$(pacman -Qq "$pkg" 2>/dev/null)" == "$pkg" ]] || continue
-        warn "kept as dependency (still required by: $(pacman -Qi "$pkg" 2>/dev/null | sed -n 's/^Required By *: //p')): $pkg"
+        warn "kept as dependency (still required by: $(LC_ALL=C pacman -Qi "$pkg" 2>/dev/null | sed -n 's/^Required By *: //p')): $pkg"
     done
     _record "demote" ok
 }
@@ -1704,7 +1704,8 @@ _review_aur_updates() {
 # has ("None" = orphan, "No" = not flagged), "-<TAB>name" per one it lacks.
 # One paru -Sai = one RPC call. Empty output = no answer (offline).
 _aur_info() {
-    paru -Sai "$@" 2>&1 | awk -F' *: ' '
+    # LC_ALL=C: Plancia's Italian locale printed "Nome"/"Manutentore", so every audit said "no answer".
+    LC_ALL=C paru -Sai "$@" 2>&1 | awk -F' *: ' '
         /^Name /        { n = $2 }
         /^Maintainer /  { m = $2 }
         /^Out Of Date / { print n "\t" m "\t" $2 }
