@@ -186,6 +186,59 @@ _offer_fixes() {
     info "fixes: $fixed applied, $left left"
 }
 
+# System packages a fresh install marks explicit but no list names (drivers,
+# bootloader, CachyOS config): offered unmarked by prune-unlisted, so a review
+# keeps them unless the user marks one.
+_SYSTEM_PKG_RE='^(nvidia.*|.*-dkms|.*-headers|.*-utils|mesa.*|vulkan-.*|lib32-.*|xf86-.*|xorg-.*|grub.*|efibootmgr|os-prober|plymouth.*|chwd|cachyos-.*|.*-settings|pipewire.*|wireplumber|alsa-.*|sof-firmware|btrfs-progs|dosfstools|e2fsprogs|exfatprogs|ntfs-3g|snapper|snap-pac|networkmanager.*|wpa_supplicant|iwd|bluez.*|power-profiles-daemon|ufw|dmidecode|man-db|man-pages|.*-meta)$'
+
+# Uninstall apps no package list knows (2026-12-08: a fresh CachyOS install
+# brings many). One picker: apps start marked, system-like packages unmarked.
+# Marked: pacman packages are demoted and removed only when nothing needs them
+# (_demote_packages), flatpaks uninstalled. Unmarked: added to local [ignored].
+prune_unlisted() {
+    if ! _fix_tty || ! command -v fzf &>/dev/null; then
+        warn "prune-unlisted needs a terminal and fzf"; return 0
+    fi
+    local rows src name pick=() keep=() tmp input marks n
+    rows=$(_py unlisted "$SYSUP_PLAN_DIR") || { _failw prune-unlisted "cannot list unlisted apps"; return 0; }
+    [[ -n "$rows" ]] || { ok "no unlisted apps"; return 0; }
+    # Rows: key (src:name), display, preview arg. Two groups: apps, then system.
+    input=$(while IFS=$'\t' read -r src name; do
+                _is_protected "$name" && continue
+                [[ "$src" == paru && "$name" =~ $_SYSTEM_PKG_RE ]] && g=2 || g=1
+                printf '%s\t%s:%s\t   %-40s %s\t%s\n' "$g" "$src" "$name" "$name" "$src" "$name"
+            done <<< "$rows" | sort -t$'\t' -k1,1 -k3,3 \
+            | awk -F'\t' 'BEGIN { print "RUN\t▶ Uninstall marked\t" }
+                $1 != g { g = $1; print "\t── " (g == 1 ? "apps (marked: uninstall)" : "system packages (unmarked: keep)") " ──\t" }
+                { print $2 "\t" $3 "\t" $4 }')
+    marks=$(awk -F'\t' 'NR > 1 && $1 == "" { grp++ } NR > 1 && $1 != "" && grp == 1 { printf "pos(%d)+toggle+", NR }' <<< "$input")
+    tmp=$(_menu_pick "Uninstall marked" "{ pacman -Qi {3} 2>/dev/null || flatpak info {3} 2>/dev/null; } | grep -m3 -E '^ *(Description|Descrizione|Name|Nome|Required By|Richiesto da)'" \
+        --bind="load:${marks}first" <<< "$input") || { info "nothing changed"; return 0; }
+    while IFS=$'\t' read -r n _; do
+        [[ -n "$n" && "$n" != RUN ]] || continue
+        if grep -qxF "$n" <<< "$tmp"; then pick+=("$n"); else keep+=("$n"); fi
+    done <<< "$input"
+    if (( ${#pick[@]} )); then
+        printf '    %s\n' "${pick[@]#*:}"
+        _confirm "Uninstall these ${#pick[@]} (pacman ones only if nothing needs them)? [y/N]" \
+            || { info "nothing changed"; return 0; }
+    fi
+    local plan; plan=$(mktemp -d) || return 0
+    for n in "${pick[@]}"; do [[ "$n" == paru:* ]] && printf '%s\n' "${n#paru:}"; done > "$plan/paru-demote.list"
+    SYSUP_PLAN_DIR="$plan" _demote_packages
+    rm -rf -- "$plan"
+    for n in "${pick[@]}"; do
+        [[ "$n" == flatpak:* ]] || continue
+        flatpak uninstall -y --noninteractive -- "${n#flatpak:}" && ok "uninstalled: ${n#flatpak:}" \
+            || warn "flatpak uninstall failed: ${n#flatpak:}"
+    done
+    for n in "${keep[@]}"; do
+        _py add ignore "${n%%:*}" "${n#*:}" >/dev/null || warn "could not ignore ${n#*:}"
+    done
+    (( ${#keep[@]} )) && ok "kept and ignored from now on: ${#keep[@]} (local config [ignored])"
+    return 0
+}
+
 # LABEL STOW-ARGS... (run in the stow dir): move every live file stow reports in
 # the way to $STAMP_DIR/stow-replaced-<time>/LABEL/, keeping its path. Returns 1
 # when nothing was moved (nothing to retry).
@@ -4236,7 +4289,7 @@ phase_sources() {
 phase_install()  { install_all; }
 phase_dotfiles() { deploy_dotfiles; dms_import; }
 # Action IDs for --actions (fish completion reads this line).
-MENU_ORDER=(sources install services snapper automount optimize keyboard kernels greeter keyring-pam nvidia-niri install-scripts fish dms-plugins export claude caveman-code ollama vms repos launchers lostfiles lynis dotfiles-export stow-symlinks dms-import audit orphan-removal rebuild pacnew-merge git-identity ssh-key fingerprint fingerprint-delete fingerprint-reset bitwarden wifi-export wifi-import yubikey-pin surface-secureboot)
+MENU_ORDER=(sources install services snapper automount optimize keyboard kernels greeter keyring-pam nvidia-niri install-scripts fish dms-plugins export claude caveman-code ollama vms repos launchers lostfiles lynis dotfiles-export stow-symlinks dms-import audit orphan-removal prune-unlisted rebuild pacnew-merge git-identity ssh-key fingerprint fingerprint-delete fingerprint-reset bitwarden wifi-export wifi-import yubikey-pin surface-secureboot)
 # Merged IDs (2026-11-24); old names still work with --actions.
 declare -A ACTION_ALIASES=([steam-launchers]=launchers [app-launchers]=launchers
     [python-rebuild]=rebuild [dms-export]=export)
@@ -4387,6 +4440,7 @@ phase_configure() {
     # Audit-dependent actions are resolved in bootstrap() from the AUDIT_ACTIONS
     # table (which also enables the audit phase); nothing to set here.
     _sel "launchers"       && _act launchers maintain_launchers
+    _sel "prune-unlisted"  && _act prune-unlisted prune_unlisted
     _sel "lostfiles"       && _act lostfiles report_unowned_files
     _sel "lynis"           && _act lynis report_lynis
 

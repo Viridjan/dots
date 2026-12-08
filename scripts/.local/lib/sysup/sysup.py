@@ -5,6 +5,7 @@ config edits sysup's flags make. Stdlib only. Called by bash as
 Commands:
   plan DIR                            write the run plan sysup reads
   unused PLANDIR [DAYS]               unlisted / unused apps (default 60 days)
+  unlisted PLANDIR                    source<TAB>name of explicit installs in no list
   add WHERE SRC NAME [PROFILE]        WHERE: shared profile local remove ignore; SRC: paru flatpak
   choose PROFILE [DOTSET]             set this machine's profile (and dotfile set)
   feature NAME on|off                 turn an optional feature on/off for this machine (e.g. kde)
@@ -90,6 +91,7 @@ ACTIONS = {
     "stow-symlinks": ("dotfiles", "Refresh configuration links", "Refresh Stow/niri links. Conflicts stay unless --adopt was passed."),
     "dms-import": ("dotfiles", "Apply repository DMS settings", "Overwrite the live DMS overrides, including colors. No Git pull."),
     "audit": ("health", "Check system health", "Inspect packages, firmware, malware and database integrity."),
+    "prune-unlisted": ("packages", "Uninstall unlisted apps", "Pick from every installed app no package list knows; marked ones are uninstalled (only if nothing needs them), unmarked ones are ignored from then on."),
     "orphan-removal": ("packages", "Remove orphan packages", "Remove unused dependencies. Also runs the system health check."),
     "rebuild": ("packages", "Rebuild affected packages", "Reinstall packages flagged by rebuild-detector or built for an old Python; holds excluded. Runs the health check."),
     "pacnew-merge": ("health", "Merge pending configuration files", "Review .pacnew files interactively with pacdiff. Runs the health check."),
@@ -517,13 +519,8 @@ def apps() -> dict:
     return out
 
 
-def report(plan: Path, days: int, now: float | None = None, installed=None, seen=None, explicit=None) -> list:
-    """Lines to print; empty when nothing to report. `explicit`: every explicitly
-    installed package/flatpak (unlisted check); `installed`: apps with a launcher."""
-    installed = apps() if installed is None else installed
-    explicit = set(detect_explicit()) if explicit is None else explicit
-    seen, first = last_seen() if seen is None else seen
-    now = time.time() if now is None else now
+def listed_names(plan: Path) -> set:
+    """Every package/flatpak name a plan list mentions (installed, removed, ignored...)."""
     listed = set()
     for name in ("known-packages.list", "paru-install.list", "paru-skip.list", "paru-remove.list", "paru-demote.list",
                  "flatpak-install.list", "flatpak-remove.list", "ignore.list"):
@@ -531,6 +528,24 @@ def report(plan: Path, days: int, now: float | None = None, installed=None, seen
             listed |= set((plan / name).read_text().split())
         except OSError:
             pass
+    return listed
+
+
+def unlisted_rows(plan: Path, explicit=None) -> list:
+    """`source<TAB>name` for each explicit install no list mentions (prune-unlisted action)."""
+    explicit = detect_explicit() if explicit is None else explicit
+    listed = listed_names(plan)
+    return [f"{src}\t{n}" for n, src in sorted(explicit.items()) if n not in listed]
+
+
+def report(plan: Path, days: int, now: float | None = None, installed=None, seen=None, explicit=None) -> list:
+    """Lines to print; empty when nothing to report. `explicit`: every explicitly
+    installed package/flatpak (unlisted check); `installed`: apps with a launcher."""
+    installed = apps() if installed is None else installed
+    explicit = set(detect_explicit()) if explicit is None else explicit
+    seen, first = last_seen() if seen is None else seen
+    now = time.time() if now is None else now
+    listed = listed_names(plan)
     lines = []
     unlisted = sorted(a for a in explicit if a not in listed)
     if unlisted:
@@ -862,6 +877,9 @@ def main(argv) -> int:
         write_plan(repo, cfg, Path(args[0]),
                    stow_selected=cfg["select"].get("dotfiles"), repos_selected=cfg["select"].get("repos"),
                    repos_seen=cfg["select"].get("repos_seen"))
+        return 0
+    if cmd == "unlisted" and len(args) == 1:
+        print("\n".join(unlisted_rows(Path(args[0]))))
         return 0
     if cmd == "unused" and len(args) in (1, 2) and (len(args) == 1 or args[1].isdigit()):
         print("\n".join(report(Path(args[0]), int(args[1]) if len(args) == 2 else 60)))

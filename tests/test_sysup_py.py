@@ -251,6 +251,12 @@ class ResolveTests(Tmp):
         self.assertNotIn("fish", r["paru_demote"])
         self.assertNotIn("hyprland", r["paru_remove"])
 
+    def test_unlisted_rows(self):
+        out = self.root / "plan"
+        S.write_plan(self.repo, self.cfg, out)
+        rows = S.unlisted_rows(out, explicit={"fish": "paru", "gimp": "paru", "org.x.App": "flatpak"})
+        self.assertEqual(rows, ["paru\tgimp", "flatpak\torg.x.App"])
+
     def test_without_all_repos_only_dots_is_cloned(self):
         self.repo.profiles["desktop"]["features"] = ["amd-gpu-tuning"]
         out = self.root / "plan"

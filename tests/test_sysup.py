@@ -2283,6 +2283,25 @@ class StowRepoWinsTests(FixtureCase):
         self.assertIn("rc=1", r.stdout)
 
 
+class PruneUnlistedTests(FixtureCase):
+    def test_marked_apps_uninstalled_unmarked_ignored(self):
+        # fzf mock accepts the pre-marked rows: everything in the first (apps) group.
+        self.mock("fzf", 'awk -F"\\t" \'$1 == "" { g++ } g == 1 && $1 != "" { print }\'')
+        self.mock("flatpak", 'printf "%s\\n" "flatpak $*" >> "$CALLS"')
+        r = self.shell(
+            "_fix_tty() { return 0; }\n_confirm() { return 0; }\n"
+            "_py() { case $1 in unlisted) printf 'paru\\tgimp\\nparu\\tnvidia-open-dkms\\nflatpak\\torg.foo.App\\nparu\\tlinux\\n' ;;"
+            " add) echo \"ADD $*\" >> \"$CALLS\" ;; esac; }\n"
+            "_demote_packages() { echo \"DEMOTE $(tr '\\n' ' ' < \"$SYSUP_PLAN_DIR/paru-demote.list\")\" >> \"$CALLS\"; }\n"
+            "prune_unlisted")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        calls = (self.root / "calls").read_text()
+        self.assertIn("DEMOTE gimp ", calls)
+        self.assertIn("flatpak uninstall -y --noninteractive -- org.foo.App", calls)
+        self.assertIn("ADD add ignore paru nvidia-open-dkms", calls)   # system-like: kept, ignored
+        self.assertNotIn("linux", calls)                               # protected: never offered
+
+
 class GraphicalLoginTests(FixtureCase):
     def setUp(self):
         super().setUp()
