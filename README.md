@@ -67,3 +67,4 @@ sysup --help       # every option; sysup -ha lists the action IDs
 | [docs/system.md](docs/system.md) | local AI (ollama), Btrfs snapshots, CachyOS optimisations |
 | [docs/claude-code.md](docs/claude-code.md) | Claude Code setup |
 | [docs/rag-tools.md](docs/rag-tools.md) | Milvus, LightRAG, Claude Context |
+| [docs/app-shortcuts.md](docs/app-shortcuts.md) | built-in keyboard shortcuts of the apps in use |
