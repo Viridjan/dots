@@ -83,7 +83,7 @@ dots/
                         .githooks/nicotine-clean blanks `passw` + drops [statistics] on commit — the live file
                         keeps both; registered by deploy_dotfiles. A pull that changes it blanks the local password)
       nirinit/        → ~/.config/nirinit/  (skip list: apps the niri autostart already opens)
-  scripts/        → ~/.local/bin/ + ~/.local/lib/sysup/ (sysup.py, automount.sh)  (sysup, vjsurface, start-windows, start-battlenet, gamescope-media, social-order,
+  scripts/        → ~/.local/bin/ + ~/.local/lib/sysup/ (sysup.py, automount.sh)  (sysup, vjsurface, shortcuts (every configured shortcut: niri binds, Crosses ZMK combos/holds, fish, app key configs; `shortcuts REGEX` filters keys), start-windows, start-battlenet, gamescope-media, social-order,
                     launcher-ws: Mod+Space (and `launcher-ws run [--app-id RE] CMD` shortcuts) record the workspace, `launcher-ws watch` moves the launched app back
                     unless a rule placed it; apps started by claude/codex go unfocused to the agent terminal's workspace; stowed --no-folding,
                     always from the repo root — tooling, not part of a dotfile set)

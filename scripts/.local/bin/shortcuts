@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""List every configured keyboard shortcut on this machine, one row each:
+source, key, action. `shortcuts [REGEX]` keeps rows whose key matches.
+
+Sources: niri binds (config.kdl + includes, as niri reads them), the Crosses ZMK
+keyboard (combos + home-row mods, from ~/Projects/crosses-zmk), fish bindings,
+and the user key configs of alacritty, micro, mpv, Claude Code, spotify-player,
+VSCodium, Sublime Text, KDE global shortcuts. Built-in defaults of apps
+(browsers, Electron apps, GTK/Qt apps) live in their binaries, not in files,
+so only what a config changes is listed."""
+import json
+import os
+import re
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+HOME = Path.home()
+CFG = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
+ROWS = []
+
+
+def add(src, key, action):
+    ROWS.append((src, " ".join(str(key).split()), " ".join(str(action).split())))
+
+
+def strip_kdl_comments(text):
+    out = []
+    for line in text.splitlines():
+        # drop // comments outside strings
+        q = False
+        for i, c in enumerate(line):
+            if c == '"' and (i == 0 or line[i - 1] != "\\"):
+                q = not q
+            elif not q and line.startswith("//", i):
+                line = line[:i]
+                break
+        out.append(line)
+    return "\n".join(out)
+
+
+def niri_files(path, seen):
+    if path in seen or not path.is_file():
+        return
+    seen.append(path)
+    text = strip_kdl_comments(path.read_text(errors="replace"))
+    yield path, text
+    for m in re.finditer(r'^\s*include\s+(?:optional=true\s+)?"([^"]+)"', text, re.M):
+        yield from niri_files((path.parent / m.group(1)), seen)
+
+
+def niri():
+    root = CFG / "niri/config.kdl"
+    for path, text in niri_files(root, []):
+        for block in re.finditer(r"^\s*binds\s*\{", text, re.M):
+            i, depth = block.end(), 1
+            stmt_start = i
+            while i < len(text) and depth:
+                c = text[i]
+                if c == '"':
+                    i += 1
+                    while i < len(text) and text[i] != '"':
+                        i += 2 if text[i] == "\\" else 1
+                elif c == "{":
+                    depth += 1
+                elif c == "}":
+                    depth -= 1
+                    if depth == 1:  # end of one bind
+                        stmt = text[stmt_start:i + 1]
+                        m = re.match(r"\s*(\S+)([^{]*)\{(.*)\}", stmt, re.S)
+                        if m:
+                            title = re.search(r'hotkey-overlay-title="([^"]*)"', m.group(2))
+                            act = m.group(3).strip().rstrip(";")
+                            add(f"niri ({path.name})", m.group(1),
+                                f"{act}" + (f"  [{title.group(1)}]" if title else ""))
+                        stmt_start = i + 1
+                i += 1
+
+
+def zmk():
+    d = HOME / "Projects/crosses-zmk/config"
+    if not d.is_dir():
+        return
+    for f in sorted(d.glob("*.dtsi")):
+        for m in re.finditer(r"^ZMK_COMBO\((\w+),\s*([^,]+),\s*([^,]+),", f.read_text(), re.M):
+            add("keyboard (ZMK combo)", f"{m.group(3).strip()} together", m.group(2).strip())
+    km = d / "crosses.keymap"
+    if km.is_file():
+        base = re.search(r"default_layer\s*\{.*?bindings\s*=\s*<(.*?)>;", km.read_text(), re.S)
+        mods = {"G": "Super", "A": "Alt", "C": "Ctrl", "S": "Shift"}
+        for side, mod, key in re.findall(r"HM([LR])_([GACS])\((\w+)\)", base.group(1) if base else ""):
+            add("keyboard (ZMK hold)", f"hold {key}", f"{mods[mod]} ({'left' if side == 'L' else 'right'} hand)")
+
+
+def fish():
+    try:
+        out = subprocess.run(["fish", "-c", "bind --user"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return
+    for line in out.splitlines():
+        p = line.split(None, 2)
+        if len(p) == 3 and p[0] == "bind":
+            add("fish", p[1], p[2])
+
+
+def load_toml(p):
+    try:
+        return tomllib.loads(p.read_text())
+    except (OSError, tomllib.TOMLDecodeError):
+        return {}
+
+
+def load_json(p):
+    try:
+        # VSCodium/Sublime allow // comments
+        return json.loads(re.sub(r"^\s*//.*$", "", p.read_text(), flags=re.M))
+    except (OSError, ValueError):
+        return None
+
+
+def apps():
+    for b in load_toml(CFG / "alacritty/alacritty.toml").get("keyboard", {}).get("bindings", []):
+        key = "+".join(filter(None, [b.get("mods", "").replace("|", "+"), b.get("key", "")]))
+        add("alacritty", key, b.get("action") or b.get("chars") or b.get("command"))
+    j = load_json(CFG / "micro/bindings.json") or {}
+    for k, v in j.items():
+        add("micro", k, v)
+    j = load_json(HOME / ".claude/keybindings.json") or {}
+    for ctx in j.get("bindings", []):
+        for k, v in ctx.get("bindings", {}).items():
+            add(f"claude ({ctx.get('context', '')})", k, v)
+    for b in load_toml(CFG / "spotify-player/keymap.toml").get("keymaps", []):
+        add("spotify-player", b.get("key_sequence"), b.get("command"))
+    j = load_json(CFG / "VSCodium/User/keybindings.json") or []
+    for b in j if isinstance(j, list) else []:
+        add("VSCodium", b.get("key"), b.get("command"))
+    for f in (CFG / "sublime-text/Packages/User").glob("*.sublime-keymap"):
+        for b in load_json(f) or []:
+            add("sublime-text", ", ".join(b.get("keys", [])), b.get("command"))
+    inp = CFG / "mpv/input.conf"
+    if inp.is_file():
+        for line in inp.read_text().splitlines():
+            p = line.split(None, 1)
+            if len(p) == 2 and not line.lstrip().startswith("#"):
+                add("mpv", p[0], p[1])
+    kg = CFG / "kglobalshortcutsrc"
+    if kg.is_file():
+        group = ""
+        for line in kg.read_text().splitlines():
+            if line.startswith("["):
+                group = line.strip("[]")
+            elif "=" in line and not line.startswith("_"):
+                k, v = line.split("=", 1)
+                cur = v.split(",")[0]
+                if cur and cur != "none":
+                    add(f"KDE ({group})", cur.replace("\\t", " / "), k)
+
+
+def main():
+    pat = re.compile(sys.argv[1], re.I) if len(sys.argv) > 1 else None
+    niri(); zmk(); fish(); apps()
+    rows = [r for r in ROWS if not pat or pat.search(r[1])]
+    w0 = max((len(r[0]) for r in rows), default=0)
+    w1 = min(max((len(r[1]) for r in rows), default=0), 32)
+    for src, key, act in rows:
+        print(f"{src:<{w0}}  {key:<{w1}}  {act}")
+    if not rows:
+        print("no shortcuts match", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
