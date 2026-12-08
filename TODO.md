@@ -2,7 +2,6 @@
 
 - [ ] Plancia: Dux Calendar is the calendar (2026-11-10). After `sysup --actions install,stow-symlinks,services`:
       `dcal account add google` (browser sign-in), confirm `dcal account list` shows `ok`. Confirm `xdg-mime query default text/calendar` = `dev.duxlabs.calendar.desktop`.
-- [ ] LTS kernel (2026-12-05; desktop done). Plancia (both NVIDIA module flavours installed and listed, 2026-12-08): `sysup --update`, `sysup --actions optimize`, `sudo chwd -a -f`, reboot, `uname -r` + `nvidia-smi`.
 - [ ] Desktop: GPU (RX 6700 XT, behind riser) links at PCIe 4.0 x8, not x16 (2026-11-29). BIOS PCIE1 back to x16
       (root port `max_link_width` = 16), card still trains x8. Power off, unplug, reseat both riser ends; if still 8,
       test the card straight in the slot (16 there = riser fault). Check:
