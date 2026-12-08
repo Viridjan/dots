@@ -1,7 +1,7 @@
 # dots
 
 GNU Stow dotfiles for CachyOS + niri, managed by one script, `sysup`.
-Profiles: **desktop** (tower, RX 6700 XT), **surface** (Surface Pro 9), **plancia** (7900X + RTX 4070 SUPER).
+Profiles: **vj_desktop** (tower, RX 6700 XT; hostname vj-desktop), **surface** (Surface Pro 9), **plancia** (7900X + RTX 4070 SUPER).
 
 ## Install
 
