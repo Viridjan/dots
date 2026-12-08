@@ -2637,6 +2637,32 @@ esac''')
         self.assertIn("pull failed", r.stdout + r.stderr)
         self.assertIn("DONE", r.stdout)
 
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_diverged_clone_rebases_local_commits(self):
+        (self.bin / "git").unlink()
+        for n in ("git", "timeout", "env", "id", "uname", "ls", "wc", "touch", "chmod"):
+            if shutil.which(n) and not (self.bin / n).exists():
+                (self.bin / n).symlink_to(shutil.which(n))
+        g = lambda *a, cwd=None: subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True,
+                                                env={**self.env, "PATH": os.environ["PATH"], "GIT_CONFIG_GLOBAL": "/dev/null",
+                                                     "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
+                                                     "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"})
+        up, dots, other = self.root / "up.git", self.home / "Projects/dots", self.root / "other"
+        g("init", "-q", "--bare", "-b", "main", str(up))
+        g("clone", "-q", str(up), str(dots))
+        (dots / "a").write_text("1\n"); g("add", "a", cwd=dots); g("commit", "-qm", "a", cwd=dots); g("push", "-q", "origin", "HEAD:main", cwd=dots)
+        g("clone", "-q", str(up), str(other))
+        (other / "b").write_text("upstream\n"); g("add", "b", cwd=other); g("commit", "-qm", "b", cwd=other); g("push", "-q", cwd=other)
+        (dots / "c").write_text("local\n"); g("add", "c", cwd=dots); g("commit", "-qm", "c", cwd=dots)  # diverged
+        (dots / "a").write_text("edited\n")  # uncommitted edit survives
+        self.env["GIT_CONFIG_GLOBAL"] = "/dev/null"
+        r = self.run_check_raw("")
+        self.assertIn("rebased", r.stdout + r.stderr)
+        self.assertIn("EXEC", r.stdout)
+        self.assertEqual((dots / "b").read_text(), "upstream\n")
+        self.assertEqual((dots / "c").read_text(), "local\n")
+        self.assertEqual((dots / "a").read_text(), "edited\n")
+
     def test_many_commits_behind_does_not_die_of_sigpipe(self):
         # 2026-11-24: 11 incoming commits + `git log | head -n 10` → exit 141.
         r = self.run_check(5000, "")

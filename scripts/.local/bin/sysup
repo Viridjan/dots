@@ -382,12 +382,22 @@ _check_repo_current() {
     # -n, not `| head`: head closing the pipe early SIGPIPEs git → pipefail exit 141.
     info "dots is $behind commit(s) behind — pulling"
     git -C "$DOTS_DIR" log --oneline -n 10 'HEAD..@{u}' | sed 's/^/    /'
+    local id=()
+    # A fresh machine has no git identity yet; a rebase needs one for the replayed commits.
+    git -C "$DOTS_DIR" config user.email >/dev/null || id=(-c user.name=sysup -c user.email=sysup@localhost)
     if git -C "$DOTS_DIR" pull --ff-only; then
         ok "pulled — relaunching"
-        export SYSUP_SELF_UPDATED=1
-        exec "$DOTS_DIR/scripts/.local/bin/sysup" "$@"
+    # Diverged (Plancia 2026-12-08: local commits made the pull ask for a merge):
+    # replay local commits on top of upstream, uncommitted edits stashed and put back.
+    elif git -C "$DOTS_DIR" "${id[@]}" pull --rebase --autostash --quiet; then
+        ok "local commits rebased onto upstream — relaunching"
+    else
+        git -C "$DOTS_DIR" rebase --abort 2>/dev/null || true
+        warn "pull failed (local commits conflict with upstream) — continuing with this version; fix with: git -C ~/Projects/dots status"
+        return 0
     fi
-    warn "pull failed (local changes or diverged) — continuing with this version"
+    export SYSUP_SELF_UPDATED=1
+    exec "$DOTS_DIR/scripts/.local/bin/sysup" "$@"
 }
 
 # ─── Cleanup ─────────────────────────────────────────────
