@@ -243,7 +243,8 @@ def as_json():
             if norm(name) and (t.startswith(norm(name)) or norm(name).startswith(t)):
                 ids |= {norm(g) for g in got}
         sections.append({"title": title, "ids": sorted(ids), "rows": rows})
-    system = [[k, a, "Yes"] for src, k, a in ROWS if src.startswith("niri")]
+    # the overlay's own keys (show, scroll, tabs) are not listed in it
+    system = [[k, a, "Yes"] for src, k, a in ROWS if src.startswith("niri") and "shortcut-overlay" not in a]
     terminal = [[f"{k}", f"{a} ({src})", "Yes"] for src, k, a in ROWS if src in ("alacritty", "fish", "claude", "micro")]
     print(json.dumps({"system": system, "terminal": terminal, "apps": sections}))
     return 0
