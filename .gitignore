@@ -115,3 +115,6 @@ dotsets/*/micro/.config/micro/buffers/
 dotsets/*/nicotine/.config/nicotine/config.old
 # Rewritten by the ponytail plugin every session (stow conflict when tracked)
 dotsets/*/claude/.claude/ponytail-statusline.sh
+
+# /graphify output: generated on demand, not tracked (2026-12-06)
+graphify-out/
