@@ -245,7 +245,25 @@ def as_json():
         sections.append({"title": title, "ids": sorted(ids), "rows": rows})
     # the overlay's own keys (show, scroll, tabs) are not listed in it
     system = [[k, a, "Yes"] for src, k, a in ROWS if src.startswith("niri") and "shortcut-overlay" not in a]
-    print(json.dumps({"system": system, "apps": sections}))
+    print(json.dumps({"system": group_spotify(system), "apps": sections}))
+
+
+SPOTIFY = [("play-pause", "Play / pause"), ("next", "Next track"), ("previous", "Previous track"),
+           ('mpris" "increment', "Volume up"), ('mpris" "decrement', "Volume down")]
+
+
+def group_spotify(rows):
+    """Media keys (playerctl --player=spotify, DMS mpris) under one "Spotify" header, where the first one was."""
+    def label(action):
+        if "spotify" not in action and "mpris" not in action:
+            return None
+        return next((name for cmd, name in SPOTIFY if cmd in action), action)
+    hits = [[k, label(a), c] for k, a, c in rows if label(a)]
+    if not hits:
+        return rows
+    first = next(i for i, r in enumerate(rows) if label(r[1]))
+    rest = [r for r in rows if not label(r[1])]
+    return rest[:first] + [["", "Spotify", "header"]] + hits + rest[first:]
     return 0
 
 

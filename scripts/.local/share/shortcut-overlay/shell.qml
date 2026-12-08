@@ -127,8 +127,10 @@ ShellRoot {
                             font.family: "monospace"; font.pixelSize: 12
                         }
                         Text {
+                            readonly property bool header: modelData[2] === "header"  // group title, e.g. Spotify
                             width: col.width - 170 - 40 - 20; elide: Text.ElideRight
-                            text: modelData[1]; color: "#dddddd"; font.pixelSize: 12
+                            text: modelData[1]; color: header ? "#d0bcff" : "#dddddd"
+                            font.pixelSize: 12; font.bold: header
                         }
                         Text {
                             width: 40; horizontalAlignment: Text.AlignRight

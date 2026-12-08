@@ -69,3 +69,19 @@ class SplitKeysTests(unittest.TestCase):
         self.assertEqual(sk("`Ctrl+U` `Ctrl+B` `Ctrl+I`", "underline / bold / italic"),
                          [("Ctrl+U", "underline"), ("Ctrl+B", "bold"), ("Ctrl+I", "italic")])
         self.assertEqual(len(sk("Hard-coded (unverified): Ctrl+B/I, Esc close", "")), 1)
+
+
+class GroupSpotifyTests(unittest.TestCase):
+    def test_media_keys_grouped_under_one_header(self):
+        import importlib.machinery, importlib.util
+        loader = importlib.machinery.SourceFileLoader("shortcuts_mod2", str(SCRIPT))
+        mod = importlib.util.module_from_spec(importlib.util.spec_from_loader("shortcuts_mod2", loader))
+        loader.exec_module(mod)
+        rows = [["Mod+Q", "close-window", "Yes"],
+                ["XF86AudioPlay", 'spawn "playerctl" "--player=spotify" "play-pause"', "Yes"],
+                ["Mod+F", "maximize-column", "Yes"],
+                ["Ctrl+XF86AudioRaiseVolume", 'spawn "dms" "ipc" "call" "mpris" "increment" "3"', "Yes"]]
+        self.assertEqual(mod.group_spotify(rows), [
+            ["Mod+Q", "close-window", "Yes"], ["", "Spotify", "header"],
+            ["XF86AudioPlay", "Play / pause", "Yes"], ["Ctrl+XF86AudioRaiseVolume", "Volume up", "Yes"],
+            ["Mod+F", "maximize-column", "Yes"]])
