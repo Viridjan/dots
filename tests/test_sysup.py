@@ -1941,17 +1941,6 @@ class OllamaUpdateTests(FixtureCase):
         r = self.shell('SYSUP_FEATURES="ollama-model"; update_ollama')
         self.assertEqual((r.returncode, self.calls()), (0, []), r.stdout + r.stderr)
 
-class MpdServiceTests(FixtureCase):
-    def test_services_creates_mpd_data_directory_before_start(self):
-        self.plan('systemd-enable.list', '')
-        self.plan('systemd-user.list', 'mpd\n')
-        self.mock('systemctl', '''
-[[ "$*" == "--user enable --now mpd" ]] || exit 1
-[[ -d "$HOME/.local/share/mpd" ]] || exit 1
-''')
-        r = self.shell('enable_services; print_recap')
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertTrue((self.home / '.local/share/mpd').is_dir())
 
 
 class InstallFailureDetailTests(FixtureCase):

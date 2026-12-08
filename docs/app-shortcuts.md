@@ -14,8 +14,6 @@ column says whether the app lets you reassign that key; each app's section says 
 | App | Where | Keys | Changeable |
 |---|---|---|---|
 | SolidCraft | sketch | **P** = Project, **O** = Offset (read from `solidcraft-cli commands`) | No |
-| rmpc | anywhere | **p** = pause/play; **o** then **p** = decoders, **o** then **o** = outputs (read from `rmpc config`) | Yes |
-| cliamp | anywhere | **p** = playlist manager, **o** = file browser | No |
 | Bambu Studio | 3D view | **P** = paint seam gizmo | No |
 | Quiver Launcher | item focused | **O** = options menu | Yes |
 | PhotoCraft | Select Mask | **O** = onion skin, **P** = show original (partly verified) | Yes |
@@ -821,113 +819,7 @@ Single keys with no modifier: `O`, `G`, Enter, Esc, Home, arrows, PgUp, PgDn.  �
 | Esc in dialogs | Close | Yes |
 Bindings are remappable in Settings. Text fields keep their own keys. Gamepad bindings also exist.
 
-### cliamp (~/.local/bin/cliamp v1.63.2)
 
-Changeable: **No** — fixed (docs list no remapping; only the seek step is configurable).
-Source: official docs `https://raw.githubusercontent.com/bjarneo/cliamp/main/docs/keybindings.md` (main branch; installed binary is v1.63.2, some keys may differ). In-app: `?` or Ctrl+K. `--help` has no keymap. No config.toml present (~/.config/cliamp only has log/socket), so defaults apply. Reliability: medium-high.
-Single keys with no modifier are used heavily. ⚠ P/O: `p` = Playlist manager, `o` = file browser, `O` = Podcasts provider, `P` = Plex provider.
-
-| Key | Action | Changeable |
-|---|---|---|
-| Space | Play / pause | No |
-| s | Stop | No |
-| > or . | Next track | No |
-| < or , | Previous track | No |
-| Left / Right | Seek -/+5 s | No |
-| Shift+Left/Right | Seek -/+30 s | No |
-| N then j | Seek to N*10 % | No |
-| + / - | Volume up / down | No |
-| ] / [ | Speed +/-0.25x (lyrics: timing offset) | No |
-| m | Mono | No |
-| Ctrl+J | Jump to time | No |
-| Tab / Shift+Tab | Cycle controls | No |
-| j k / Up Down | Move cursor | No |
-| PgUp/PgDn, Ctrl+U/Ctrl+D | Page | No |
-| Home End / g G | Top / bottom | No |
-| Shift+Up/Down | Move track in playlist | No |
-| Ctrl+O | Reverse playlist order | No |
-| h l | Adjust focused setting | No |
-| Enter | Play selected | No |
-| / | Filter playlist | No |
-| Ctrl+X | Expand/collapse playlist | No |
-| Ctrl+Z | Undo playlist change | No |
-| o | Open file browser ⚠ P/O | No |
-| b, Esc | Back to provider | No |
-| e / Alt+E | EQ preset next / previous | No |
-| t | Theme picker | No |
-| v / Ctrl+V / V | Visualizer cycle / pick / fullscreen | No |
-| Ctrl+H | Toggle album headers | No |
-| Ctrl+G | Toggle hint bar | No |
-| Ctrl+B | Toggle settings pane | No |
-| f | Toggle favourite | No |
-| * then 0-5 | Rate (Navidrome) | No |
-| Ctrl+F | Search in provider (or YouTube) | No |
-| u | Load URL | No |
-| d | Audio device picker | No |
-| y | Lyrics; r retries lookup | No |
-| i | Item info | No |
-| Ctrl+I | Metadata panel | No |
-| Ctrl+S | Save track to downloads | No |
-| w | Write track to local playlist | No |
-| N | Provider browser | No |
-| L / R / O / S / P / J / E / Y / C / X / M / Q / T / I / K / U / B | Open provider: Local / Radio / Podcasts ⚠ / Spotify / Plex ⚠ / Jellyfin / Emby / YouTube / SoundCloud / Mixcloud / NetEase / Qobuz / Tidal / iBroadcast / Bandcamp / Telegram / Audiobookshelf | No |
-| a / A | Queue toggle / queue manager (c clear, x remove, d device) | No |
-| F | Subscribed shows overlay | No |
-| x | Remove highlighted track | No |
-| p | Playlist manager ⚠ P/O (in it: `p` plays all from top / add to start in the save picker) | No |
-| r | Cycle repeat | No |
-| z | Toggle shuffle | No |
-| q (in pickers/overlays) | Close | No |
-| Ctrl+K, ? | Keymap | No |
-Remote control (not keys): `cliamp toggle|next|prev|status`.
-
-### rmpc (0.11.0)
-
-Changeable: **Yes** — ~/.config/rmpc/config.ron keybinds.
-Source: built-in default config printed by `rmpc config` (keybinds block); docs in `/usr/share/doc/rmpc/README.md`. No `~/.config/rmpc`, so these defaults apply. Key sequences (e.g. `oo`) are typed one after another. Reliability: high for these defaults (pane-specific binds, e.g. Directories/Artists/Playlists panes, are in the config's per-pane blocks and add more; not enumerated here).
-⚠ P/O: `p` = TogglePause; `o` starts sequences: `oo` Outputs, `op` Decoders, `oI` current song info, `oi` info of selected item, `od` Downloads, `oP` Partition.
-
-| Key | Action | Changeable |
-|---|---|---|
-| q | Quit | Yes |
-| ? | Help | Yes |
-| : | Command mode | Yes |
-| oI | Current song info ⚠ P/O | Yes |
-| oo | Show outputs ⚠ P/O | Yes |
-| op | Show decoders ⚠ P/O | Yes |
-| od | Show downloads | Yes |
-| oP | Partition | Yes |
-| z / x / c / v | Toggle repeat / random / consume / single | Yes |
-| p | Toggle pause ⚠ P/O | Yes |
-| s | Stop | Yes |
-| > / < | Next / previous track | Yes |
-| f / b | Seek forward / back | Yes |
-| . / , | Volume up / down | Yes |
-| Tab, gt / Shift+Tab, gT | Next / previous tab | Yes |
-| 1-7 | Tabs Queue, Directories, Artists, Album Artists, Albums, Playlists, Search | Yes |
-| Ctrl+u / Ctrl+U | Update / Rescan database | Yes |
-| R | Add random | Yes |
-| Ctrl+c, Esc | Close | Yes |
-| Enter | Confirm | Yes |
-| k j h l / arrows | Up Down Left Right | Yes |
-| Ctrl+w k/j/h/l, Ctrl+arrows | Move between panes | Yes |
-| K / J | Move item up / down | Yes |
-| Ctrl+u / Ctrl+d | Half page up / down | Yes |
-| Ctrl+b, PgUp / Ctrl+f, PgDn | Page up / down | Yes |
-| gg / G | Top / bottom | Yes |
-| Space | Select | Yes |
-| Ctrl+Space | Invert selection | Yes |
-| / | Search | Yes |
-| n / N | Next / previous result | Yes |
-| a / A | Add / add all | Yes |
-| D | Delete (from playlist / dir) | Yes |
-| Ctrl+r | Rename | Yes |
-| i | Focus input | Yes |
-| oi | Show info of item ⚠ P/O | Yes |
-| Ctrl+z | Context menu | Yes |
-| Ctrl+s s / Ctrl+s a | Save queue (selected / all) | Yes |
-| r | Rate | Yes |
-| Queue pane: d delete, D delete all, Enter play, C jump to current, X shuffle | Queue | Yes |
 
 ### Spotify (flatpak com.spotify.Client)
 

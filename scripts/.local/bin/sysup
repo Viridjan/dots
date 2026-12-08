@@ -2152,14 +2152,6 @@ enable_services() {
     while read -r kind u; do
         [[ -n "$u" ]] || continue
         local tag="$u"; [[ "$kind" == user ]] && tag="$u (user)"
-        # The MPD dotset stores its log, database and state here. MPD creates
-        # the files itself, but cannot start when their parent is missing.
-        if [[ "$kind" == user && "$u" == mpd ]]; then
-            if ! mkdir -p "$HOME/.local/share/mpd"; then
-                _failw "service:$kind:$u" "could not create MPD data directory"
-                continue
-            fi
-        fi
         if _sc "$kind" enable --now "$u"; then
             ok "enabled: $tag"
             now+="$kind $u"$'\n'

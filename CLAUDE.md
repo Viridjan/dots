@@ -66,7 +66,6 @@ dots/
                         used POSIX syntax that fish rejected, closing the session with [exited])
       fonts/          → ~/.local/share/fonts/  (user fonts)
       gtk-3.0/ gtk-4.0/ micro/ paru/ qt5ct/ qt6ct/ VSCodium/ → ~/.config/<same>/
-      mpd/            → ~/.config/mpd/  (deployed since 2026-10-21; was never in the old stow list)
       mimeapps/       → ~/.config/mimeapps.list  (set via `xdg-mime default`; then `kbuildsycoca6` or KDE apps keep the old handler;
                         `_vlc_video_defaults` (dotfiles deploy) adds every `video/*` in vlc.desktop)
       niri/           → ~/.config/niri/  (file-level links, see below)
@@ -133,8 +132,7 @@ relative to `dotsets/viridjan/` (moved there 2026-10-21).
   `known-packages.list` contains all declared shared/profile/local install
   names before declined selections are filtered out. The audit reads it to
   treat declined packages as known, not unlisted.
-- **Setup checks:** MPD's data directory (`~/.local/share/mpd`) must exist before
-  its user service starts. Claude setup checks `plugin list --json` at user scope
+- **Setup checks:** Claude setup checks `plugin list --json` at user scope
   before installing plugins; Graphify is a CLI-installed skill, checked via
   `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/graphify/SKILL.md`, not a marketplace
   plugin. REA (`rea-agents` in `[npm]`, `ghidra` backend in `[paru]`): `_setup_rea`
@@ -474,7 +472,8 @@ pavucontrol, the `*craft-bin` suite. **One app per scope (2026-12-08, user):** r
 `[paru].remove` / `[flatpak].remove` — freecad (SolidCraft), spotify-player (Spotify app),
 chromium (start-windows uses `brave-origin --app`), dux-files-bin (Nautilus), thunderbird
 (MailCraft), shelly + cachy-update + cachyos-hello/-kernel-manager/-packageinstaller (sysup),
-emudeck-bin + PrimeHack (Dolphin flatpak), Bottles + the Battle.net umu prefix launcher (Steam).
+emudeck-bin + PrimeHack (Dolphin flatpak), rmpc + mpd + hand-installed cliamp (Dux Player; mpv stays as
+its audio backend, launcher entry hidden by `scripts/.local/share/applications/mpv.desktop`), Bottles + the Battle.net umu prefix launcher (Steam).
 Before adding an app, check nothing installed already covers its scope. (Dolphin file manager dropped
 2026-11-10. Nautilus is the file manager everywhere since 2026-12-02 (unlisted: hard
 dependency of `xdg-desktop-portal-gnome`): `inode/directory` + `x-directory/normal` default,
