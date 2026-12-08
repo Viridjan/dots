@@ -40,7 +40,6 @@ install = [
     "qt6-multimedia-ffmpeg",
 
     # niri IPC helpers (from awesome-niri; started in config.kdl)
-    "nirius",                      # niriusd + focus-or-spawn/scratchpad/follow commands
     "nirinit",                     # save/restore window layout (skip list: dotset nirinit)
 
     # System tools
@@ -218,6 +217,7 @@ remove = [
     "emudeck-bin",
     "rmpc",
     "mpd",
+    "nirius",  # only the dropped Mod+Alt app binds used it (2026-12-08)
     "freecad",  # unused: SolidCraft is the CAD app (2026-12-08)
     "deadbeef",  # removed: use the existing media players
     "opensnitch",  # connection pop-ups too noisy (2026-12-02)

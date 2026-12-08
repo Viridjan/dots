@@ -235,7 +235,7 @@ EOF
 ## Niri config structure
 
 **IPC helpers (2026-10-28, from awesome-niri):** `config.kdl` starts
-`niriusd` and `nirinit` (oniri, which auto-maximized a lone window, was dropped
+`nirinit` (niriusd/nirius dropped 2026-12-08 with the app binds; oniri, which auto-maximized a lone window, was dropped
 2026-10-31 at user request and is in `[paru].remove`). No vertical stacking: niri_tilemod (auto-stack) was
 dropped and the `consume-or-expel` binds removed; `Mod+Period` still expels. Surface
 also runs `iio-niri listen --monitor eDP-1`. Screencast uses the GNOME portal picker

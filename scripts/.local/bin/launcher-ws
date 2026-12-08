@@ -7,7 +7,7 @@
 # So does a terminal/browser window opened from a focused window of the same app (Ctrl+N).
 #   launcher-ws                          remember the workspace, then toggle the launcher (Mod+Space)
 #   launcher-ws run [--app-id RE] CMD…   same for a shortcut; with --app-id, an already-open
-#                                        match means CMD only focuses it (nirius): no record
+#                                        match means CMD only focuses it: no record
 #   launcher-ws watch                    session daemon (config.kdl spawn-at-startup)
 # The daemon also sends apps started by Claude Code or Codex to the workspace of the
 # terminal the agent runs in, unfocused (rules included: the agent's workspace wins).
