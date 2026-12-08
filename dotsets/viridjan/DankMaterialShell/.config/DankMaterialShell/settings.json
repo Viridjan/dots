@@ -135,7 +135,7 @@
         },
         {
           "id": "media",
-          "enabled": true
+          "enabled": false
         },
         {
           "id": "clock",
@@ -175,7 +175,7 @@
       "surfaceColor": "default",
       "islandHomeClockDisplay": "both",
       "islandHomeVolumeDisplay": "both",
-      "islandHomeStatusContent": "connectivity",
+      "islandHomeStatusContent": "battery",
       "islandHomeCompactTight": false,
       "islandSatellitePosition": "edges",
       "islandSatelliteBackground": false,
