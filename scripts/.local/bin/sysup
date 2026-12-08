@@ -373,6 +373,13 @@ _fix_pacnew() {
     check_pacnew
 }
 
+_fix_firmware() {
+    _ask "firmware updates: $1. Install now (some apply at the next reboot)? [y/N]"
+    [[ "$FIX_REPLY" == y ]] || return 1
+    fwupdmgr update -y --no-reboot-check && ok "firmware updated — reboot if fwupd asked for it" \
+        || { warn "fwupdmgr update failed — run it by hand to see why"; return 1; }
+}
+
 _fix_orphans() {
     _ask "orphans: $1. Remove? [y/N]"
     [[ "$FIX_REPLY" == y ]] || return 1
@@ -4136,10 +4143,19 @@ check_firmware() {
         warn "firmware metadata refresh failed (exit $rc)"
     fi
     rc=0
-    fwupdmgr get-updates || rc=$?
+    # Exit 0 = updates available. It used to pass silently (only fwupd's own listing
+    # in the log), so Plancia's pending updates never reached the report (2026-12-08).
+    local json list
+    json=$(LC_ALL=C fwupdmgr get-updates --json 2>/dev/null) || rc=$?
     case "$rc" in
-        0) ;;
-        2) ok "no firmware updates" ;;
+        0|2)
+            list=$(jq -r '.Devices[]? | "\(.Name // "?") \(.Version // "?") → \(.Releases[0].Version // "?")"' <<< "$json" 2>/dev/null || true)
+            if [[ -n "$list" ]]; then
+                warn "firmware updates available: ${list//$'\n'/; } — fix offered at the end, or: fwupdmgr update"
+                _queue_fix firmware "${list//$'\n'/; }"
+            else
+                ok "no firmware updates"
+            fi ;;
         *) failed=true; warn "firmware update query failed (exit $rc)" ;;
     esac
     if $failed; then

@@ -1129,6 +1129,13 @@ fi
                 if query not in (0, 2):
                     self.assertNotIn("no firmware updates", r.stdout)
 
+    def test_available_firmware_update_is_warned_and_offered(self):
+        self.mock("fwupdmgr", 'if [[ "$1" == refresh ]]; then exit 0; fi\n'
+                  'echo \'{"Devices":[{"Name":"System Firmware","Version":"1.0","Releases":[{"Version":"1.2"}]}]}\'; exit 0')
+        r = self.shell('_init_runtime\ncheck_firmware; printf "%s\\n" "${_FIXES[@]}"')
+        self.assertIn("firmware updates available: System Firmware 1.0 → 1.2", r.stdout + r.stderr)
+        self.assertIn("firmware\tSystem Firmware 1.0 → 1.2", r.stdout)
+
     def test_update_preserves_failure_detail(self):
         r = self.shell('''
 detect_machine() { :; }
