@@ -87,8 +87,8 @@ to the ntfy.sh topic in `packages.toml` `[report]`, with no account. Every audit
 the weekly check, the audit action) sends one too, failed or not, so its warnings reach you. An audit also
 adds the repo changes that machine has and GitHub doesn't (edited dotfiles, new files), as a diff:
 changes made on a machine that can't push still reach the repo that way. Same masking applies, and
-the topic is public, so don't keep private notes in tracked config files. Home path, user name and
-secret-looking strings are masked first, but the topic is public: anyone who reads this repo can
+the topic is public, so don't keep private notes in tracked config files. Reports are anonymous (home path, user
+name and host name masked; add a name with `sysup --report-name NAME`), and secret-looking strings are masked first, but the topic is public: anyone who reads this repo can
 read the reports. Receive them on the desktop (`sysup-reports` user service: saves to
 `~/.local/state/dots/reports/` and shows a notification), in the ntfy phone app, or at
 https://ntfy.sh/app (subscribe to the topic). Turn it off on one machine with

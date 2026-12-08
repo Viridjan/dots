@@ -6,6 +6,7 @@ Commands:
   plan DIR                            write the run plan sysup reads
   unused PLANDIR [DAYS]               unlisted / unused apps (default 60 days)
   unlisted PLANDIR                    source<TAB>name of explicit installs in no list
+  report-name NAME                    name shown in this machine's reports ("" = anonymous)
   add WHERE SRC NAME [PROFILE]        WHERE: shared profile local remove ignore; SRC: paru flatpak
   choose PROFILE [DOTSET]             set this machine's profile (and dotfile set)
   feature NAME on|off                 turn an optional feature on/off for this machine (e.g. kde)
@@ -54,7 +55,7 @@ DEFAULTS = {
     "select": {},   # dotfiles / repos: subsets to deploy / clone; missing = all
     "first_run": None,  # date the first run finished; unset = bare `sysup` starts it
     "features": [],  # optional features on top of the profile's (e.g. kde: Plasma next to niri)
-    "report": {},    # url: where failure reports go; "" = off (default: packages.toml [report] ntfy)
+    "report": {},    # url: where failure reports go; "" = off (default: packages.toml [report] ntfy); name: shown in reports (default anonymous)
     "autostart": {"add": [], "remove": []},  # login commands on top of the repo + profile lists
     "display": {},  # text_scale (applied by the dotfiles deploy)
     "github": None,  # account the repo menu lists; unset = the gh login
@@ -399,6 +400,7 @@ def write_plan(repo: Repo, cfg: dict, outdir: Path, stow_selected=None, repos_se
            "SYSUP_TEXT_SCALE": str(cfg["display"].get("text_scale", "")),
            # Failure reports (ntfy topic); a local `[report] url = ""` turns them off.
            "SYSUP_REPORT_URL": report_url(repo, cfg),
+           "SYSUP_REPORT_NAME": str(cfg["report"].get("name", "")),  # reports are anonymous unless set
            # profile set_hostname: the services action makes it this machine's hostname
            "SYSUP_SET_HOSTNAME": str(repo.profiles.get(cfg.get("profile"), {}).get("set_hostname", ""))}
     (outdir / "env").write_text("".join(f"{k}={shlex.quote(v)}\n" for k, v in env.items()))
@@ -911,6 +913,15 @@ def main(argv) -> int:
         cfg["profile"], cfg["dotset"] = args[0], dotset
         save_local(cfg)
         print(f"profile: {args[0]}   dotset: {dotset}")
+        return 0
+    if cmd == "report-name" and len(args) == 1:
+        cfg = load_local()
+        if args[0]:
+            cfg["report"]["name"] = args[0]
+        else:
+            cfg["report"].pop("name", None)
+        save_local(cfg)
+        print(f"reports: {args[0] or 'anonymous'}")
         return 0
     if cmd == "feature" and len(args) == 2:
         name, state = args

@@ -2828,6 +2828,19 @@ class FailureReportTests(FixtureCase):
         self.assertNotIn("ghp_", body)
         self.assertNotIn(str(self.home), body)
 
+    def test_anonymous_by_default_named_when_set(self):
+        host = subprocess.run(["uname", "-n"], capture_output=True, text=True).stdout.strip()
+        self.log.write_text(f"connected from {host}\n")
+        self.send()
+        args = Path(self.env["CALLS"] + ".args").read_text()
+        body = Path(self.env["CALLS"] + ".body").read_text()
+        self.assertIn("from: anonymous", body)
+        self.assertNotIn(host, body + args)
+        self.assertIn("connected from <host>", body)
+        self.shell(f'SYSUP_REPORT_URL=https://ntfy.sh/t; LOG_FILE={self.log}; SYSUP_PROFILE=desktop; SYSUP_REPORT_NAME=Vj\n'
+                   '_record x fail "y"; _send_report 1')
+        self.assertIn("Title: sysup failed on desktop (Vj): x", Path(self.env["CALLS"] + ".args").read_text())
+
     def test_audit_report_on_success(self):
         r = self.shell(f'SYSUP_REPORT_URL=https://ntfy.sh/topic; LOG_FILE={self.log}; SYSUP_PROFILE=desktop\n'
                        'WARNINGS=("w1" "w2"); _send_report 0')

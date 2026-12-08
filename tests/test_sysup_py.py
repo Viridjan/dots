@@ -272,6 +272,12 @@ class ResolveTests(Tmp):
         (self.dots / "dotsets/mine/old").symlink_to("desktop")
         self.assertNotIn("old", self.repo.stow_pkgs("mine", "desktop"))
 
+    def test_report_name_command(self):
+        self.assertEqual(self.cli("report-name", "Vj").returncode, 0)
+        self.assertEqual(S.load_local(self.cfg_path)["report"]["name"], "Vj")
+        self.assertEqual(self.cli("report-name", "").returncode, 0)
+        self.assertNotIn("name", S.load_local(self.cfg_path)["report"])
+
     def test_unlisted_rows(self):
         out = self.root / "plan"
         S.write_plan(self.repo, self.cfg, out)

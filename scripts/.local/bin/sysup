@@ -491,27 +491,30 @@ _TEE_PID=""
 # the ntfy topic in SYSUP_REPORT_URL (plan env: packages.toml [report] ntfy, local
 # `[report] url = ""` turns it off). No account: one HTTPS PUT; the desktop's
 # sysup-reports listener (or the ntfy app) receives it. The topic is public, so
-# home path, user name and secret-looking strings (secrets.sh) are masked.
+# home path, user name, host name and secret-looking strings (secrets.sh) are masked.
+# Anonymous unless the machine sets a name: local `[report] name = "..."` (plan env
+# SYSUP_REPORT_NAME, 2026-12-08).
 _redact() {
-    local user=${USER:-$(id -un 2>/dev/null)}
-    local h=${HOME//./\\.} u=${user//./\\.}
+    local user=${USER:-$(id -un 2>/dev/null)} host
+    host=$(uname -n 2>/dev/null)
+    local h=${HOME//./\\.} u=${user//./\\.} n=${host//./\\.}
     sed -E -e '/-----BEGIN [A-Z ]*PRIVATE KEY-----/,/-----END [A-Z ]*PRIVATE KEY-----/c\[redacted private key]' \
-        -e "s#${h}#~#g" ${u:+-e "s#${u}#<user>#g"} -e "s#${SECRET_RE}#[redacted]#g" \
+        -e "s#${h}#~#g" ${u:+-e "s#${u}#<user>#g"} ${n:+-e "s#${n}#<host>#g"} -e "s#${SECRET_RE}#[redacted]#g" \
         -e 's#(://)[^/@ ]+@#\1[redacted]@#g' -e 's#(Bearer )[A-Za-z0-9._~+/=-]+#\1[redacted]#g'
 }
 _send_report() {
-    local rc=$1 url=${SYSUP_REPORT_URL:-} i fails=() body host
+    local rc=$1 url=${SYSUP_REPORT_URL:-} i fails=() body who
     [[ -n "$url" ]] && command -v curl &>/dev/null || return 0
     # shellcheck source=scripts/.local/lib/sysup/secrets.sh
     source "$SYSUP_LIB/secrets.sh" 2>/dev/null || return 0
     for i in "${!_RESULT_NAMES[@]}"; do
         [[ "${_RESULT_STATES[$i]}" == fail ]] && fails+=("${_RESULT_NAMES[$i]}")
     done
-    host=$(uname -n | _redact)
+    who=${SYSUP_REPORT_NAME:-anonymous}
     body=$(mktemp) || return 0
     {
         if (( rc )); then echo "sysup failed (exit $rc): sysup ${_ARGS:-}"; else echo "sysup audit: sysup ${_ARGS:-}"; fi
-        echo "host: $host   profile: ${SYSUP_PROFILE:-?}   features: ${SYSUP_FEATURES:-none}   kernel: $(uname -r)"
+        echo "from: $who   profile: ${SYSUP_PROFILE:-?}   features: ${SYSUP_FEATURES:-none}   kernel: $(uname -r)"
         echo "repo: $(git -C "$DOTS_DIR" log -1 --format='%h %cs %s' 2>/dev/null)"
         echo; echo "== Failed"
         for i in "${!_RESULT_NAMES[@]}"; do
@@ -521,14 +524,15 @@ _send_report() {
         if [[ -s "${_LOCAL_DIFF:-}" ]]; then echo; echo "== Local repo changes (git diff against upstream)"; cat "$_LOCAL_DIFF"; fi
         echo; echo "== Last 200 log lines"; tail -n 200 "${LOG_FILE:-/dev/null}" 2>/dev/null
     } 2>/dev/null | _redact > "$body"
-    local title="sysup failed on ${SYSUP_PROFILE:-$host}: ${fails[*]:-exit $rc}" tag=warning
+    local tagline="${SYSUP_PROFILE:-?}${SYSUP_REPORT_NAME:+ ($SYSUP_REPORT_NAME)}"
+    local title="sysup failed on $tagline: ${fails[*]:-exit $rc}" tag=warning
     if (( rc == 0 )); then
-        title="sysup audit on ${SYSUP_PROFILE:-$host}: ${#fails[@]} failed, ${#WARNINGS[@]} warnings"
+        title="sysup audit on $tagline: ${#fails[@]} failed, ${#WARNINGS[@]} warnings"
         (( ${#fails[@]} + ${#WARNINGS[@]} )) || tag=white_check_mark
     fi
     if curl -fsS --max-time 20 -T "$body" \
         -H "Title: $title" -H "Tags: $tag" \
-        -H "Filename: sysup-${SYSUP_PROFILE:-$host}-$(date +%F-%H%M).txt" \
+        -H "Filename: sysup-${SYSUP_PROFILE:-unknown}-$(date +%F-%H%M).txt" \
         -H "Message: ${#fails[@]} failed, ${#WARNINGS[@]} warnings (profile ${SYSUP_PROFILE:-?})" \
         "$url" >/dev/null 2>&1; then
         { printf 'sysup: report sent (%s)\n' "$url" >/dev/tty; } 2>/dev/null || true
@@ -5011,6 +5015,7 @@ usage() {
     echo "  --status            Profile, features, one-time actions with dates, last check"
     echo "  --skip-once ID      Mark a one-time action as skipped"
     echo "  --feature NAME on|off  Optional feature for this machine (kde: Plasma next to niri)"
+    echo "  --report-name [NAME]   Name shown in this machine's ntfy reports (none = anonymous)"
     echo "  --restore 1|2       Restore the dotfile set from backup 1 (newest) or 2."
     echo "                      Backups (local git tags backup/<set>/1|2) are taken"
     echo "                      before deploy, dms-import and git export."
@@ -5047,7 +5052,7 @@ ACTION=""
 _ORIG_ARGS=("$@")
 # Config commands: no lock, no log, no plan run; they only edit config files.
 case "${1:-}" in
-    --profile|--pkg|--status|--skip-once|--feature)
+    --profile|--pkg|--status|--skip-once|--feature|--report-name)
         (( EUID != 0 )) || die "run sysup as your user, not root"
         _cmd=$1; shift
         case "$_cmd" in
@@ -5066,6 +5071,7 @@ case "${1:-}" in
                 _status; exit $? ;;
             --skip-once) (( $# == 1 )) || die "--skip-once needs one action ID"; _py once-skip "$1"; exit $? ;;
             --feature)   (( $# == 2 )) || die "--feature needs NAME on|off (e.g. --feature kde on)"; _py feature "$1" "$2"; exit $? ;;
+            --report-name) (( $# <= 1 )) || die "--report-name takes one name (none = anonymous)"; _py report-name "${1:-}"; exit $? ;;
         esac ;;
 esac
 # Modifiers are order-independent and may be combined with any action; the

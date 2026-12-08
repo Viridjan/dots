@@ -149,6 +149,9 @@ relative to `dotsets/viridjan/` (moved there 2026-10-21).
   add`): shared/profile go through `add_to_list`, which keeps comments and
   refuses to write TOML that doesn't parse — commit afterwards; local/remove/
   ignore edit the local config (remove = demote, paru only).
+- **Report identity (2026-12-08).** Anonymous: `_redact` also masks the host name (`<host>`), the header
+  says `from: anonymous`; `sysup --report-name NAME` (local `[report] name`, plan env `SYSUP_REPORT_NAME`)
+  adds it to the header and title (`… on <profile> (NAME)`).
 - **Failure reports (2026-12-06).** `_cleanup` → `_send_report` when a run exits nonzero (not 130/143), and
   after every audit (`check()`/`phase_audit` set `_REPORT_AUDIT`, 2026-12-08: title `sysup audit on …: N failed, N warnings`,
   tag `white_check_mark` when clean → the listener notifies at normal urgency):
