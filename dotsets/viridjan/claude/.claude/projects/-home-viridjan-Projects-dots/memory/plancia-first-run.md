@@ -16,3 +16,7 @@ cloned without feature `all-repos`; Hyprland/Sway in `[paru].drop`. Plancia work
 **How to apply:** for other-machine trouble read the ntfy report first ([[feedback-report-vs-log]]). Plancia's
 agreety shell lacks ~/.local/bin on PATH — use `$HOME/Projects/dots/scripts/.local/bin/sysup`. Unlisted apps from the CachyOS install: `sysup --actions prune-unlisted` (2026-12-08; not yet run there). Unresolved:
 `sudo: timed out reading password` mid-upgrade (cause unknown). See [[feedback-stow-repo-wins]].
+
+State 2026-12-08 23:11: Plancia audit clean (0 failed, 0 warnings). Plancia keeps Codex, drops Vesktop
+(profile `[paru].drop`), has `gtk-3.0@plancia` (bookmark Scaricati). Its local repo edits arrive via the
+`--check` report diff; turn them into commits here.
