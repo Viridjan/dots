@@ -6,13 +6,6 @@ binds {
 
     // === Application Launchers ===
     Mod+Return hotkey-overlay-title="Open Terminal" { spawn "launcher-ws" "run" "alacritty"; }
-    // nirius: jump to the open window, launch only if none (niriusd in config.kdl)
-    Mod+Alt+B hotkey-overlay-title="Browser" { spawn "launcher-ws" "run" "--app-id" "^brave-origin$" "nirius" "focus-or-spawn" "--app-id" "^brave-origin$" "brave-origin"; }
-    Mod+Alt+S hotkey-overlay-title="Spotify" { spawn "nirius" "focus-or-spawn" "--app-id" "^spotify$" "flatpak" "run" "com.spotify.Client"; }
-    Mod+Alt+D hotkey-overlay-title="Vesktop" { spawn "nirius" "focus-or-spawn" "--app-id" "^vesktop$" "vesktop"; }
-    Mod+Alt+W hotkey-overlay-title="WhatsApp" { spawn "nirius" "focus-or-spawn" "--app-id" "^com\\.ktechpit\\.whatsie$" "whatsie"; }
-    Mod+Alt+T hotkey-overlay-title="Telegram" { spawn "nirius" "focus-or-spawn" "--app-id" "^org\\.telegram\\.desktop$" "Telegram"; }
-    Mod+Alt+M hotkey-overlay-title="Mail" { spawn "nirius" "focus-or-spawn" "--app-id" "^io\\.github\\.billsecond\\.mailcraft$" "mailcraft"; }
     Mod+Space hotkey-overlay-title="Application Launcher" {
         spawn "launcher-ws";  // remembers the workspace, then toggles spotlight
     }

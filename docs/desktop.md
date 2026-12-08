@@ -18,19 +18,18 @@ after a config reload shuffled them. Which apps open at login is per machine: `[
 `add`/`remove`; sysup writes them to `~/.config/niri/cfg/autostart.kdl` (`sysup --actions stow-symlinks`).
 
 New windows never take focus (a global `open-focused false` rule; click or
-use a keybind to focus them), except Alacritty and Brave opened from ⌘Space, ⌘⏎ or ⌘⌥B, and password prompts (polkit, gcr, pinentry).
+use a keybind to focus them), except Alacritty and Brave opened from ⌘Space or ⌘⏎, and password prompts (polkit, gcr, pinentry).
 Telegram's media viewer opens floating, never fullscreen. Windows never stack vertically on their own: there are no consume/expel binds
 except `Mod+.` (expel, to undo a drag-and-drop stack). Helpers from
 [awesome-niri](https://github.com/niri-wm/awesome-niri), installed via
 `packages.toml` and started in `config.kdl`:
 
-- **nirius** — `Mod+Alt+B/S/D/W/T/M` focus Brave/Spotify/Vesktop/WhatSie/Telegram/MailCraft, launching it if not open.
 - **nirinit** — saves the window layout every 5 min and restores it at login; apps the autostart already opens are in `dotsets/viridjan/nirinit/` skip list.
 - **iio-niri** (Surface) — rotates the screen with the accelerometer.
 
 Where new apps open (`launcher-ws`, started in `config.kdl`):
 
-- **⌘Space launcher, ⌘⏎, ⌘⌥B** — the app opens on the workspace where you pressed ⌘Space, even if you
+- **⌘Space launcher, ⌘⏎** — the app opens on the workspace where you pressed ⌘Space, even if you
   switched away while it loaded. Apps with their own workspace (above) still go there.
   A terminal or browser opened this way also takes focus; opened by scripts, it doesn't.
   So does a new Brave/terminal window you open from inside the app (Ctrl+N, Ctrl+Shift+N);
