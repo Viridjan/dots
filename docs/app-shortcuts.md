@@ -1124,7 +1124,7 @@ Source: `man 5 alacritty-bindings` (installed). User overrides in ~/.config/alac
 | Ctrl+Shift+F / Ctrl+Shift+B | Search forward / backward | Yes |
 | Ctrl+Shift+Space | Toggle vi mode | Yes |
 | Ctrl+0 / Ctrl+= / Ctrl++ / Ctrl+- | Reset / increase / decrease font size | Yes |
-| Shift+PageUp / PageDown / Home / End | Scroll page up/down / top / bottom | Yes |
+| Shift+PageUp / Shift+PageDown / Shift+Home / Shift+End | Scroll page up / Scroll page down / Scroll to top / Scroll to bottom | Yes |
 | Ctrl+L | Clear screen (sends ^L); ClearLogNotice | Yes |
 Search mode: Enter confirm, Esc / Ctrl+C cancel, Ctrl+U clear, Ctrl+W delete word, **Ctrl+P** / Ctrl+N or Up/Down history ⚠ (Ctrl+P). Enter = next match.
 Vi mode keys (no modifier; only after Ctrl+Shift+Space): h j k l move, w/b/e word, W/B/E bigword, 0 $ ^ first/last/first-occupied, H/M/L top/mid/bottom, g/G top/bottom, % bracket, { } paragraph, v/V/Ctrl+V selection char/line/block, Alt+V semantic, y yank, Enter open hint, z center, f/F/t/T/;/, inline search, * # semantic search, / ? search, n/N next/prev, i or Esc leave. No binding on P or O in vi mode.

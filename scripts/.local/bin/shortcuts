@@ -151,6 +151,30 @@ def cells(line):
     return [c.strip().strip("`").strip() for c in line.strip().strip("|").split("|")]
 
 
+def split_keys(key, action):
+    """One shortcut per row: "Ctrl+C / Ctrl+V" with "Copy / Paste" -> two rows;
+    "Alt+Shift+Up / Down" -> Alt+Shift+Up, Alt+Shift+Down. Chords ("Ctrl+K Ctrl+O") stay whole."""
+    key = re.sub(r"`([^`]+)`", r"\1", key.replace("**", "")).strip()
+    notes = re.findall(r"\(([^()]*)\)", key)
+    key = re.sub(r"\s*\([^()]*\)", "", key).strip()
+    tail = "".join(f" ({n})" for n in notes)
+    tokens = key.split()
+    if len(tokens) > 2 and all("+" in t for t in tokens):
+        parts = tokens  # `Ctrl+Shift+U` `Ctrl+Shift+B` … written side by side (a chord has two)
+    else:
+        parts = [p.strip() for p in re.split(r" / |, | or | and ", key) if p.strip()]
+    if len(parts) < 2 or ":" in key or any(len(p.split()) > 3 for p in parts):
+        return [(key, action + tail)]  # one key, or a prose note
+    acts = action.split(" / ")
+    out, prev = [], ""
+    for i, p in enumerate(parts):
+        if "+" in prev and (len(p) == 1 or p in ("Up", "Down", "Left", "Right")):
+            p = prev.rsplit("+", 1)[0] + "+" + p  # shorthand: same modifiers as the one before
+        prev = p
+        out.append((p, (acts[i].strip() if len(acts) == len(parts) else action) + tail))
+    return out
+
+
 def doc_apps():
     """App sections of docs/app-shortcuts.md: [(title, [[key, action, changeable]])]."""
     out, title, rows = [], None, []
@@ -169,7 +193,7 @@ def doc_apps():
                 continue  # header row
             c = cells(line)
             if len(c) >= 2 and c[0]:
-                rows.append([c[0], c[1], c[-1] if len(c) >= 3 else ""])
+                rows += [[k, a, c[-1] if len(c) >= 3 else ""] for k, a in split_keys(c[0], c[1])]
     if title and rows:
         out.append((title, rows))
     return out

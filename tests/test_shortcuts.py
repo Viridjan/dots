@@ -50,3 +50,22 @@ class ShortcutsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SplitKeysTests(unittest.TestCase):
+    def test_one_shortcut_per_row(self):
+        import importlib.machinery, importlib.util
+        loader = importlib.machinery.SourceFileLoader("shortcuts_mod", str(SCRIPT))
+        mod = importlib.util.module_from_spec(importlib.util.spec_from_loader("shortcuts_mod", loader))
+        loader.exec_module(mod)
+        sk = mod.split_keys
+        self.assertEqual(sk("Ctrl+C / Ctrl+V", "Copy / Paste"), [("Ctrl+C", "Copy"), ("Ctrl+V", "Paste")])
+        self.assertEqual(sk("Alt+Shift+Up / Down", "Move"), [("Alt+Shift+Up", "Move"), ("Alt+Shift+Down", "Move")])
+        self.assertEqual(sk("`[` / `]`", "Indent"), [("[", "Indent"), ("]", "Indent")])
+        self.assertEqual(sk("Alt+Left / Alt+Right (mouse side buttons)", "Back / Forward"),
+                         [("Alt+Left", "Back (mouse side buttons)"), ("Alt+Right", "Forward (mouse side buttons)")])
+        self.assertEqual(sk("Ctrl+K Ctrl+O", "Open folder"), [("Ctrl+K Ctrl+O", "Open folder")])
+        self.assertEqual(sk("Ctrl+F or Ctrl+E", "Find"), [("Ctrl+F", "Find"), ("Ctrl+E", "Find")])
+        self.assertEqual(sk("`Ctrl+U` `Ctrl+B` `Ctrl+I`", "underline / bold / italic"),
+                         [("Ctrl+U", "underline"), ("Ctrl+B", "bold"), ("Ctrl+I", "italic")])
+        self.assertEqual(len(sk("Hard-coded (unverified): Ctrl+B/I, Esc close", "")), 1)
