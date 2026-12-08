@@ -2354,6 +2354,27 @@ class ListedOrphanTests(FixtureCase):
         self.assertNotIn("lib32-mangohud\n", r.stdout.split("Checking for orphaned")[1])
 
 
+class NvidiaSetupTests(FixtureCase):
+    def run_setup(self, dropin):
+        etc = self.root / "etc"
+        (etc / "mkinitcpio.conf.d").mkdir(parents=True, exist_ok=True)
+        (etc / "mkinitcpio.conf").write_text("HOOKS=(base systemd autodetect microcode kms modconf block)\n")
+        if dropin:
+            (etc / "mkinitcpio.conf.d/10-chwd-kms.conf").write_text("HOOKS=(${HOOKS[@]/kms/})\n")
+        self.mock("chwd", "exit 0")
+        self.mock("sudo", 'printf "%s\\n" "sudo $*" >> "$CALLS"; cat >/dev/null')
+        return self.shell(f'SYSUP_ETC={etc}; SYSUP_FEATURES=nvidia; _nvidia_setup')
+
+    def test_chwd_runs_when_kms_hook_left(self):
+        r = self.run_setup(dropin=False)
+        self.assertIn("sudo chwd -a -f", (self.root / "calls").read_text(), r.stdout + r.stderr)
+        self.assertIn("reboot needed", r.stdout + r.stderr)
+
+    def test_chwd_skipped_once_applied(self):
+        self.run_setup(dropin=True)
+        self.assertNotIn("chwd", (self.root / "calls").read_text())
+
+
 class GraphicalLoginTests(FixtureCase):
     def setUp(self):
         super().setUp()

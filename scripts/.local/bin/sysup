@@ -1574,6 +1574,7 @@ install_all() {
         info "Updating flatpak apps..."
         flatpak update -y &>/dev/null && ok "flatpaks up to date" || _failw flatpak-update "flatpak update failed"
     fi
+    _has_feature nvidia && _nvidia_setup
     update_ollama
     update_projects
     update_claude_plugins
@@ -2706,6 +2707,25 @@ setup_nvidia_niri() {
     sudo mkdir -p "${f%/*}" && printf '%s\n' "$json" | sudo tee "$f" >/dev/null \
         && ok "configured: NVIDIA niri VRAM fix ($f) — log out and back in to apply" \
         || _failw nvidia-niri "NVIDIA niri fix: failed to write $f"
+}
+
+# NVIDIA machines (feature nvidia), every install/update (2026-12-08, user: fixes
+# belong in sysup): niri's VRAM profile, and chwd's NVIDIA setup when it hasn't
+# run since the CachyOS 2026-11 release (the kms hook still in mkinitcpio and no
+# chwd drop-in that removes it). Plancia logged an nvidia-drm flip timeout.
+_nvidia_setup() {
+    setup_nvidia_niri
+    local conf=${SYSUP_ETC:-/etc}/mkinitcpio.conf dropin=${SYSUP_ETC:-/etc}/mkinitcpio.conf.d/10-chwd-kms.conf
+    command -v chwd &>/dev/null || return 0
+    [[ -e "$dropin" ]] && return 0
+    grep -qE '^HOOKS=.*\bkms\b' "$conf" 2>/dev/null || return 0
+    info "NVIDIA: applying CachyOS's driver setup (chwd -a -f; early KMS → drm-awaiter)..."
+    if sudo chwd -a -f; then
+        ok "chwd applied — reboot to load the driver this way"
+        warn "reboot needed: chwd changed the NVIDIA driver setup"
+    else
+        _failw chwd "chwd -a -f failed — run it by hand to see why"
+    fi
 }
 
 # ─── Phase 7e: System optimisations ──────────────────────

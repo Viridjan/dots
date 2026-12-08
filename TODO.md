@@ -32,6 +32,6 @@ No Flatpak: `alacritty` (terminal sandboxing issues), `shelly`.
 ## CachyOS 2026-11 release (2026-11-27) — desktop and Plancia
 
 - [ ] `sysup --update`, then `sudo chwd -a -f` (cachyos-drm-awaiter replaces early KMS; NVIDIA profiles drop the
-      `kms` mkinitcpio hook, Intel/AMD keep it), reboot. Desktop: check the new cachyos-recovery entry in the boot menu.
+      `kms` mkinitcpio hook, Intel/AMD keep it), reboot. Plancia: sysup does it (`_nvidia_setup`), reboot when it says so. Desktop: check the new cachyos-recovery entry in the boot menu.
 - [ ] One sudo password per run: after an `--update`, `bash -c 'sudo ls /etc/sudoers.d/'` lists no `zz-sysup-run`.
       Plancia if present: `sudo rm -f /etc/sudoers.d/sysup-askpass /etc/pam.d/sudo-nofinger`.
