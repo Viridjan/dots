@@ -9,11 +9,18 @@ import QtQuick
 
 ShellRoot {
     id: root
-    property var data: ({ system: [], apps: [] })
+    property var data: ({ system: [], terminal: [], apps: [] })
     property string appId: ""
     property int offset: 0  // first row shown; ⌘⌥↓/↑ scroll a page (the panel takes no input)
-    onAppIdChanged: offset = 0
-    readonly property var current: pick(appId)
+    property int tab: 0     // ⌘⌥←/→ switch tabs: focused app (if listed), niri, Terminal
+    onAppIdChanged: { tab = 0; offset = 0 }
+    onTabChanged: offset = 0
+    readonly property var tabs: {
+        const t = [{ title: "niri", rows: data.system }, { title: "Terminal", rows: data.terminal || [] }]
+        const app = pick(appId)
+        return app ? [app].concat(t) : t
+    }
+    readonly property var current: tabs[Math.min(tab, tabs.length - 1)]
     readonly property int maxRows: Math.floor(((Quickshell.screens.length ? Quickshell.screens[0].height : 1080) * 0.85 - 60) / 19)
 
     function norm(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9.+]/g, "") }
@@ -24,7 +31,7 @@ ShellRoot {
                 for (const i of a.ids)
                     if (n === i || n.startsWith(i + ".") || n.endsWith("." + i))
                         return { title: a.title.replace(/ \(.*/, ""), rows: a.rows }
-        return { title: "niri", rows: data.system }
+        return null
     }
 
     Process {
@@ -79,6 +86,29 @@ ShellRoot {
                 x: 14; y: 12
                 width: parent.width - 28
                 spacing: 2
+                Row {
+                    spacing: 6
+                    bottomPadding: 6
+                    Repeater {
+                        model: root.tabs
+                        Rectangle {
+                            required property var modelData
+                            required property int index
+                            readonly property bool on: modelData === root.current
+                            width: label.width + 16; height: label.height + 6; radius: 6
+                            color: on ? "#d0bcff" : "#30ffffff"
+                            Text {
+                                id: label; anchors.centerIn: parent
+                                text: modelData.title
+                                color: parent.on ? "#1d1b20" : "#cccccc"; font.pixelSize: 12; font.bold: parent.on
+                            }
+                        }
+                    }
+                    Text {
+                        text: "⌘⌥←/→"; color: "#777777"; font.pixelSize: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
                 Text {
                     text: root.current.title + "  ·  " + root.current.rows.length + " shortcuts"
                           + (root.current.rows.length > root.maxRows
@@ -125,6 +155,8 @@ ShellRoot {
             const last = Math.max(0, root.current.rows.length - root.maxRows)
             root.offset = Math.min(last, root.offset + root.maxRows - 2)
         }
+        function right(): void { root.tab = (root.tabs.indexOf(root.current) + 1) % root.tabs.length }
+        function left(): void { root.tab = (root.tabs.indexOf(root.current) + root.tabs.length - 1) % root.tabs.length }
         function up(): void { root.offset = Math.max(0, root.offset - root.maxRows + 2) }
     }
 }

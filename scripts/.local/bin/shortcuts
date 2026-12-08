@@ -208,19 +208,20 @@ def norm(s):
 
 
 def as_json():
-    """For the shortcut overlay: niri binds + per-app sections keyed by window app_id."""
-    niri()
+    """For the shortcut overlay: niri binds, terminal-side keys, per-app sections keyed by window app_id."""
+    niri(); fish(); apps()
     names = desktop_ids()
-    apps = []
+    sections = []
     for title, rows in doc_apps():
         t = norm(title.split(" (")[0])
         ids = {t, norm(title.split()[0])}
         for name, got in names.items():
             if norm(name) and (t.startswith(norm(name)) or norm(name).startswith(t)):
                 ids |= {norm(g) for g in got}
-        apps.append({"title": title, "ids": sorted(ids), "rows": rows})
+        sections.append({"title": title, "ids": sorted(ids), "rows": rows})
     system = [[k, a, "Yes"] for src, k, a in ROWS if src.startswith("niri")]
-    print(json.dumps({"system": system, "apps": apps}))
+    terminal = [[f"{k}", f"{a} ({src})", "Yes"] for src, k, a in ROWS if src in ("alacritty", "fish", "claude", "micro")]
+    print(json.dumps({"system": system, "terminal": terminal, "apps": sections}))
     return 0
 
 

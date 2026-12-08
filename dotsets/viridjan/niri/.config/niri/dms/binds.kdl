@@ -33,6 +33,8 @@ binds {
     Mod+Alt+K hotkey-overlay-title="Shortcut overlay (focused app)" { spawn "shortcut-overlay"; }
     Mod+Alt+Down { spawn "shortcut-overlay" "down"; }
     Mod+Alt+Up { spawn "shortcut-overlay" "up"; }
+    Mod+Alt+Left { spawn "shortcut-overlay" "left"; }
+    Mod+Alt+Right { spawn "shortcut-overlay" "right"; }
     Mod+Shift+Space hotkey-overlay-title="Toggle Bar" { spawn "dms" "ipc" "call" "bar" "toggle" "id" "default"; }
 
     // === Security ===

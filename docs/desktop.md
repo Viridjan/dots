@@ -43,7 +43,8 @@ Where new apps open (`launcher-ws`, started in `config.kdl`):
 - **⌘⌥K** toggles `shortcut-overlay`: the shortcuts of the focused app from
   [app-shortcuts.md](app-shortcuts.md), with "edit"/"fixed" for whether the app lets you change
   each one; niri's own shortcuts when the app isn't listed. It follows focus;
-  ⌘⌥↓ / ⌘⌥↑ scroll a long list a page at a time.
+  ⌘⌥↓ / ⌘⌥↑ scroll a long list a page at a time; ⌘⌥← / ⌘⌥→ switch tabs (focused app, niri,
+  Terminal: Alacritty, fish, micro, Claude Code keys).
 - `pdf-overlay FILE.pdf [--opacity 0.85] [--size 1000] [--corner tr|tl|br|bl]`, then
   `pdf-overlay next | prev | goto N | opacity X | toggle | close`.
 - `shortcuts [REGEX]` lists every configured shortcut (niri, fish, app key configs).
