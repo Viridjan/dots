@@ -5,8 +5,6 @@
 - [ ] LTS kernel (2026-12-05; desktop done). Plancia: first `pacman -Qq | grep nvidia` (precompiled `linux-cachyos-nvidia-open` needs a
       `linux-cachyos-lts-nvidia-open` twin in profiles/plancia.toml; `nvidia-open-dkms` needs only headers),
       then `sysup --update`, `sysup --actions optimize`, `sudo chwd -a -f`, reboot, `uname -r` + `nvidia-smi`.
-- [ ] Desktop: SuiteCRM removed from the repo (2026-12-08). If it ran there (its data is lost with the volumes):
-      `bash -c 'docker compose -p suitecrm down --rmi all; docker volume ls -q --filter label=com.docker.compose.project=suitecrm | xargs -r docker volume rm'`.
 - [ ] Desktop: GPU (RX 6700 XT, behind riser) links at PCIe 4.0 x8, not x16 (2026-11-29). BIOS PCIE1 back to x16
       (root port `max_link_width` = 16), card still trains x8. Power off, unplug, reseat both riser ends; if still 8,
       test the card straight in the slot (16 there = riser fault). Check:
