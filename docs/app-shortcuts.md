@@ -6,7 +6,7 @@ command list, upstream source or official docs. Every section says its source;
 entries marked "(from memory, unverified)" come from general knowledge only.
 System-wide shortcuts (niri, fish, alacritty overrides) come from `shortcuts`.
 Games, launch scripts (Battle.net, Windows VM, Unsloth Studio) and apps no longer
-installed are not listed. ⚠ P/O marks a binding on P or O. The Changeable
+installed are not listed. Updated 2026-12-08 after the one-app-per-scope cleanup. ⚠ P/O marks a binding on P or O. The Changeable
 column says whether the app lets you reassign that key; each app's section says where.
 
 ## P and O without a modifier
@@ -16,12 +16,11 @@ column says whether the app lets you reassign that key; each app's section says 
 | SolidCraft | sketch | **P** = Project, **O** = Offset (read from `solidcraft-cli commands`) | No |
 | rmpc | anywhere | **p** = pause/play; **o** then **p** = decoders, **o** then **o** = outputs (read from `rmpc config`) | Yes |
 | cliamp | anywhere | **p** = playlist manager, **o** = file browser | No |
-| Thunderbird | message list | **P** = previous unread message | No |
 | Bambu Studio | 3D view | **P** = paint seam gizmo | No |
 | Quiver Launcher | item focused | **O** = options menu | Yes |
 | PhotoCraft | Select Mask | **O** = onion skin, **P** = show original (partly verified) | Yes |
 | VectorCraft | canvas | **P** probably Pen tool (unverified) | Yes |
-| Nautilus, Dux Files | file list | P/O start type-ahead (jump to a name) | No |
+| Nautilus | file list | P/O start type-ahead (jump to a name) | No |
 
 ## Craft suite
 
@@ -728,79 +727,6 @@ P/O summary:
 - Dux Files: P/O are not bound while "Vim keys" is off (your setting: off). They jump to a name (type-ahead). With Vim keys on, `p` = paste. ⚠ P/O (conditional)
 - Dux Calendar, Dux Player, Spotify, Bitwarden, Proton VPN: nothing on P or O alone. Bitwarden: Ctrl+P = copy password (menu accelerator).
 
-### Dux Files (dfiles)
-
-Changeable: **No** — fixed; only the Vim-keys switch.
-Source: command table embedded in `/usr/bin/dfiles` (QML `Shortcuts` singleton, read via strings/binary scan; same table feeds the F1 / ? overlay). User config `~/.config/dfiles/ui-settings.json`: `vimKeys: false`, `listTyping: "jump"`, no keymap overrides (keys are fixed in the table).
-Reliability: high (from the app's own table).
-Single keys with no modifier (vim keys OFF, current setting): letters A-Z = type-ahead (jump to a name or filter the folder); `/` = search; `?` = shortcuts; `Space` = preview; `Backspace` = parent folder; `Del` = trash; `Esc` = clear selection; F1 F2 F3 F4 F5 F6 F9 (below). With "Vim keys" ON (Settings toggle, off for you) letters become commands instead: `h j k l` move/open, `gg`/`G`, `gh` home, `H`/`L` back/forward, `t` new tab, `gt`/`gT` next/prev tab, `s` focus sidebar, `.` show hidden, `v` toggle item, `J`/`K` extend selection, `y` copy, `x` cut, `p` paste ⚠ P/O, `r` rename, `d` trash, `D` delete permanently, `u` undo. `o` is not bound in either mode.
-
-| Key | Action | Changeable |
-|---|---|---|
-| Return / Enter | Open | No |
-| Shift+Return | Open in new tab | No |
-| Ctrl+Shift+Return | Open in other pane | No |
-| Ctrl+Return | Open containing folder | No |
-| Ctrl+Shift+O | Open with... | No |
-| Ctrl+Alt+T | Open terminal here | No |
-| Arrows | Move cursor | No |
-| Home / End / PgUp / PgDn | Jump to start / end / page | No |
-| A-Z | Type-ahead jump (or filter) | No |
-| Alt+Up, Backspace | Parent folder | No |
-| Alt+Home | Home folder | No |
-| Alt+Left / Alt+Right | Back / Forward | No |
-| Ctrl+D | Bookmark | No |
-| Ctrl+L | Type a location | No |
-| Ctrl+Shift+K | Jump to a visited folder | No |
-| Ctrl+F, / | Search in Files | No |
-| Ctrl+Shift+F | Search home folder | No |
-| Alt+F | Move to search filters | No |
-| Ctrl+N | New window | No |
-| Ctrl+T | New tab | No |
-| Ctrl+W | Close tab | No |
-| Ctrl+Shift+T | Reopen closed tab | No |
-| Ctrl+Tab, Ctrl+PgDn | Next tab | No |
-| Ctrl+Shift+Tab, Ctrl+PgUp | Previous tab | No |
-| Alt+1..9 | Go to tab N | No |
-| Ctrl+Shift+PgUp / PgDn | Move tab left / right | No |
-| F3 | Split view | No |
-| F6 | Switch pane | No |
-| F9 | Toggle sidebar | No |
-| Ctrl+B | Focus sidebar | No |
-| Ctrl+1 / 2 / 3 | List / Grid / Column view | No |
-| Ctrl++ / Ctrl+= , Ctrl+- , Ctrl+0 | Larger / smaller / default icons | No |
-| Ctrl+Wheel | Resize icons | No |
-| Ctrl+Shift+S | Sort by next column | No |
-| Ctrl+Shift+R | Reverse sort order | No |
-| Ctrl+H | Show hidden files | No |
-| Space | Preview | No |
-| F4 | Open preview in large view | No |
-| Shift+Space, Ctrl+Shift+Space | Preview next / previous selection | No |
-| Alt+PgUp / Alt+PgDn | Scroll preview | No |
-| Ctrl+Alt+Left / Right / 0 | Resize preview / reset | No |
-| F5, Ctrl+R | Reload | No |
-| F1, ? | Shortcuts overlay | No |
-| Ctrl+, | Settings | No |
-| Ctrl+A | Select all | No |
-| Ctrl+Shift+A | Invert selection | No |
-| Ctrl+Space | Toggle item under cursor | No |
-| Shift+Click / Shift+Arrows | Select range | No |
-| Ctrl+Click | Toggle one item | No |
-| Esc | Clear selection | No |
-| Ctrl+C / Ctrl+X / Ctrl+V | Copy / Cut / Paste | No |
-| Ctrl+Shift+V | Paste as link | No |
-| F2 | Rename | No |
-| Del | Trash | No |
-| Shift+Del | Delete permanently | No |
-| Ctrl+Z | Undo | No |
-| Ctrl+Shift+Z, Ctrl+Y | Redo | No |
-| Ctrl+Shift+D | Duplicate | No |
-| Ctrl+Shift+N | New folder | No |
-| Ctrl+Alt+N | New folder with selection | No |
-| Ctrl+Shift+C | Copy path | No |
-| Ctrl+I, Alt+Return | Properties | No |
-| Menu, Shift+F10 | Context menu | No |
-| Sidebar focused: Up/Down (j/k vim), Return/Space open, Del remove bookmark/eject, F2 rename, Menu menu, Esc back to files | Sidebar | No |
 
 ### Dux Calendar (dcal)
 
@@ -1122,52 +1048,6 @@ Important: typing any letter/digit with no modifier starts type-ahead search in 
 | Ctrl+Q | Quit | No |
 | Left/Right arrows | Expand/collapse folder (tree/list) | No |
 
-### Thunderbird 161.0
-
-Changeable: **No** — fixed (only with an add-on).
-Source: /usr/lib/thunderbird/omni.ja, messenger.xhtml `mailKeys` keyset + menubar.ftl/messenger.ftl (key letters). No user overrides read. Single-key shortcuts act in the message list/folder pane (not while typing in a text field). Compose-window keys below the table are from memory.
-
-| Key | Action | Changeable |
-|---|---|---|
-| Ctrl+N or Ctrl+M | New message | No |
-| R | Mark thread as read | No |
-| Ctrl+R / Ctrl+Shift+R | Reply / reply all | No |
-| Ctrl+Shift+L | Reply to list | No |
-| Ctrl+L | Forward | No |
-| Ctrl+E | Edit as new | No |
-| Ctrl+O | Open message in new window ⚠ P/O | No |
-| Ctrl+Shift+O | Open conversation ⚠ P/O | No |
-| Ctrl+P | Print ⚠ P/O | No |
-| **P** | **Go to previous unread message** ⚠ P/O | No |
-| N | Next unread message | No |
-| F | Next message | No |
-| B | Previous message | No |
-| T | Next unread thread | No |
-| M | Toggle read/unread | No |
-| S | Toggle star (flag) (key listed as "S", Shift variant in source) | No |
-| J / Shift+J | Mark as junk / not junk | No |
-| A | Archive | No |
-| C / Shift+C | Mark all read by date / mark all read | No |
-| Ctrl+Shift+A | Select thread | No |
-| W / K / Shift+K | Watch thread / ignore thread / ignore subthread | No |
-| Ctrl+Shift+M | Move to folder again | No |
-| Delete / Shift+Delete | Delete / delete permanently | No |
-| F2 | Rename folder | No |
-| * / \ | Expand / collapse all threads | No |
-| [ / ] | Go back / forward in message history | No |
-| Alt+Home | Start page | No |
-| F5 / F9 | Get new messages | No |
-| Shift+F5 / Shift+F9 | Get messages for all accounts | No |
-| Ctrl+K | Focus quick search | No |
-| Ctrl+F / Ctrl+G / Ctrl+Shift+G / F3 / Shift+F3 | Find in message / next / previous | No |
-| F8 | Toggle message pane | No |
-| F6 / Ctrl+F6 / Shift+F6 / Ctrl+Tab | Switch pane focus | No |
-| Ctrl++ / Ctrl+- / Ctrl+0 | Zoom | No |
-| Ctrl+U | View source | No |
-| Ctrl+Shift+T | Reopen closed tab | No |
-| Ctrl+W / Ctrl+F4 | Close tab/window | No |
-| Ctrl+Q | Quit | No |
-| Compose (from memory, unverified): Ctrl+Enter send, Ctrl+Shift+Enter send later, Ctrl+K? no: Ctrl+Shift+K / Ctrl+Shift+E attach/address are unverified | | No |
 
 ### Bambu Studio 2.9.2.65 (flatpak)
 
@@ -1217,20 +1097,6 @@ Source: upstream src/slic3r/GUI/KBShortcutsDialog.cpp (github bambulab/BambuStud
 | Preview: arrows move slider thumbs, L one-layer mode, Shift/Ctrl+arrow or wheel = 5x faster | | No |
 
 
-### Bottles 67.11 (flatpak)
-
-Changeable: **No** — fixed.
-Source: installed /app/share/bottles/bottles/frontend/main.py (`__create_action` accelerators) + bottles.gresource help-overlay.ui. High reliability. (Help overlay shortcut window itself is win.show-help-overlay; GTK default Ctrl+? , from memory, unverified.)
-
-| Key | Action | Changeable |
-|---|---|---|
-| Ctrl+N | New bottle | No |
-| Ctrl+I | Import bottle | No |
-| Ctrl+J | Journal | No |
-| Ctrl+, | Preferences | No |
-| F1 | Documentation | No |
-| Ctrl+Q or Ctrl+W | Quit | No |
-No P/O single-key bindings.
 
 ### Nicotine+ (python3.14 pynicotine)
 
@@ -1352,29 +1218,6 @@ Source: /usr/share/doc/HTML/en/kid3/index.docbook (handbook). Only the 11 docume
 | Ctrl+C / Ctrl+V | Copy / paste tag (tag sections) | Yes |
 | Shift+Delete / Delete / Insert / F2 | Remove / delete / add / edit frame (frame table) | Yes |
 
-### PrimeHack 1.0.9 (Dolphin-based, flatpak)
-
-Changeable: **Yes** — Options → Hotkey Settings.
-Source: ~/.var/app/io.github.shiiion.primehack/config/dolphin-emu (no Hotkeys.ini exists => defaults), upstream shiiion/dolphin HotkeyManager.cpp `LoadDefaults`, MenuBar.cpp. The user's controller mapping is a gamepad (SDL 8BitDo) in WiimoteNew.ini, no keyboard. Defaults assume the Dolphin window/emulation has focus.
-
-| Key | Action | Changeable |
-|---|---|---|
-| Ctrl+O | Open file (hotkey default and menu) ⚠ P/O | Yes |
-| F10 | Play/pause | Yes |
-| Esc | Stop | Yes |
-| Alt+Enter | Fullscreen | Yes |
-| F11 / Shift+F10 / Shift+F11 / Shift+F9 | Debug step / step over / step out / toggle breakpoint | Yes |
-| F9 | Screenshot | Yes |
-| F1..F8 / Shift+F1..F8 | Load / save state slot 1-8 | Yes |
-| F12 / Shift+F12 | Undo load / undo save state | Yes |
-| Alt+F5..F9 | Connect Wiimote 1-4 / balance board | Yes |
-| Ctrl+Shift+O / Ctrl+Shift+W / Ctrl+Shift+R | GBA load / unload / reset ⚠ | Yes |
-| M | GBA toggle mute | Yes |
-| Numpad +/- | GBA volume; Numpad 1-4 GBA scale | Yes |
-| Ctrl+F (menu Search) | Search game list | Yes |
-| Ctrl+, / Preferences key | Preferences | Yes |
-| Ctrl+Q / Alt+F4 | Exit | Yes |
-PrimeHack-specific hotkeys (Unlock Cursor, Center Mouse, noclip, motion lock...) exist but are unbound by default (names in HotkeyManager.cpp). Controller-side: D-pad = beams/visors; Button 2 spring ball; Button 9 grapple (from WiimoteNew.ini).
 
 ### Alacritty (BUILT-IN defaults only)
 
@@ -1429,14 +1272,6 @@ Source: (from memory, unverified) Chromium/Brave standard shortcuts. No user ove
 
 No bare P or O browser shortcut known (browser-level). Page JS (YouTube etc.) may bind P/O/K/J/L/F/M.
 
-### Chromium
-
-Changeable: **No** — fixed; only extension shortcuts change (chrome://extensions/shortcuts).
-Source: (from memory, unverified) identical to Brave list above (same upstream). Package installed: `chromium`. No config read.
-| Key | Action | Changeable |
-|---|---|---|
-| same as Brave table | Ctrl+P print (⚠ P/O), Ctrl+O open file (⚠ P/O), Ctrl+Shift+O bookmark manager (⚠ P/O) | No |
-| Single keys | only Space/arrows/Home/End scrolling; no bare P/O | No |
 
 ### Vesktop (Discord client)
 

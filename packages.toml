@@ -17,7 +17,6 @@ install = [
     "steam",
     "wqy-zenhei",
     "wine-cachyos",
-    "emudeck-bin",  # its scripts need fuse2/unzip/zenity
     "fuse2",
     "unzip",
     "zenity",
@@ -85,7 +84,6 @@ install = [
     # Display manager
     "dux-shell",  # DMS renamed by CachyOS 2026-10-30; still ships dms + dms.service
     "dux-greeter-bin",  # Dux greeter (-git until 2026-11-10); still ships dms-greeter (install/sync/--command)
-    "dux-files-bin",  # Dux file manager (2026-11-10)
     "dux-calendar-bin",  # Dux calendar: local, Google, Microsoft, CalDAV
     "dux-shell-plugins-git",  # first-party plugins in /usr/share/quickshell/dux-shell/plugins; link the ones to enable into ~/.config/dms/plugins
 
@@ -102,12 +100,10 @@ install = [
     "mpv",  # dux-player playback backend
     "mpd",
     "rmpc",
-    "spotify-player",
     "playerctl",
     "nicotine+",  # Soulseek client (re-added 2026-11-03)
 
     # Applications
-    "thunderbird",
     "vlc",
     "vlc-plugins-all",
     "qbittorrent",
@@ -117,7 +113,6 @@ install = [
     "poppler-glib",
     "pavucontrol",
     "vscodium",
-    "shelly",
     "fprintd",
 
     # AUR
@@ -130,8 +125,6 @@ install = [
     "tmux",
     "rofi-ykman-git",
 
-    # Chromium (webapp launcher — used by .desktop app shortcuts)
-    "chromium",
 
     # Development
     "go",  # builds dux-player (projects.toml)
@@ -214,10 +207,21 @@ install = [
 # transaction (paru --ask=4), and nothing is removed if the build fails. List
 # here only what must go first (e.g. tlp) or has no direct conflict.
 remove = [
+    # one app per scope (2026-12-08): Spotify app, Brave, Nautilus, MailCraft, sysup, Dolphin, Steam
+    "spotify-player",
+    "chromium",
+    "dux-files-bin",
+    "thunderbird",
+    "shelly",
+    "cachy-update",
+    "cachyos-hello",
+    "cachyos-kernel-manager",
+    "cachyos-packageinstaller",
+    "emudeck-bin",
     "freecad",  # unused: SolidCraft is the CAD app (2026-12-08)
     "deadbeef",  # removed: use the existing media players
     "opensnitch",  # connection pop-ups too noisy (2026-12-02)
-    # unused file managers; Dux Files (dux-files-bin) is the file manager (2026-11-10)
+    # unused file managers; Nautilus is the file manager (2026-12-08)
     "yazi",
     "dolphin",
     # broke Vesktop streams: two pending casts, wrong-stream signal closes the session (2026-11-10)
@@ -289,19 +293,21 @@ install = [
     # Flatpak apps — both machines
 
     # Applications
-    "com.usebottles.bottles",
     "com.spotify.Client",
     "com.bambulab.BambuStudio",
     # com.ktechpit.whatsie — now installed via AUR (whatsie) instead
     "org.nomacs.ImageLounge",
 
     # Emulators
-    "io.github.shiiion.primehack",
     "org.DolphinEmu.dolphin-emu",
 ]
 # Uninstalled after installs finish, so an app replaced by a package (or a
 # renamed app ID) goes only once its replacement is installed.
-remove = []
+remove = [
+    # one app per scope (2026-12-08): Steam, Dolphin
+    "com.usebottles.bottles",
+    "io.github.shiiion.primehack",
+]
 
 [systemd]
 # Enabled (systemctl enable --now). Dropping a unit from these lists disables

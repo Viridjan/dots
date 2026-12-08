@@ -18,8 +18,9 @@ case "${HOSTNAME:-$(uname -n)}" in
     *)         WIN_W=1440; WIN_H=810  ;;  # 75% of 1920×1080
 esac
 
-chromium --app=http://localhost:8006 --window-size="${WIN_W},${WIN_H}" \
-    --user-data-dir="${XDG_RUNTIME_DIR:-$HOME/.cache}/chromium-vm-windows" || true
+# Own profile: a new browser process, so this waits until the VM window closes.
+brave-origin --app=http://localhost:8006 --window-size="${WIN_W},${WIN_H}" \
+    --user-data-dir="${XDG_RUNTIME_DIR:-$HOME/.cache}/brave-vm-windows" || true
 
 echo "Browser closed — shutting down Windows VM..."
 docker compose down

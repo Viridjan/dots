@@ -22,7 +22,6 @@
 - [package preferences](dots-package-preferences.md) — -bin AUR fine (source rule was update misconception, dropped 2026-10-25); no third-party repos; swap via [paru].remove; give `! paru` cmds
 - [sysup rename](sysup-rename.md) — 2026-11-08 vjupdate→sysup, vj deleted; Surface/Plancia runbook pending (vj-tui-rewrite.md is history)
 - [vjupdate 2026-10-27 cleanup](vjupdate-2026-10-27-cleanup.md) — bash menu gone (vjupdate → vj), AUDIT_CHECKS, weekly check timer, last-check in vj
-- [Battle.net under Wine](battlenet-wine.md) — ~/Games/battlenet via start-battlenet (umu+GE-Proton); stale prefix sessions → wineserver -k
 - [ollama limits](ollama-limits.md) — desktop only, no Ollama on Surface; qwen3.5 only, DeepSeek removed 2026-10-30; qwen VRAM-capped num_gpu 26 (no prompt; user flip-flopped on speed, ask before changing); CPU/RAM soft caps
 - [claude-auto-retry](claude-auto-retry.md) — fish `claude` wrapper + tmux + StopFailure hook; npm 0.7.3 since npm 12 blocks git/tarball
 - [Scripts never abort](scripts-never-abort.md) — idempotent steps, warn and continue, exit 0 with summary
@@ -62,3 +61,4 @@
 - [review with agents](feedback-review-agents.md) — parallel sonnet reviewers per slice, verify, fix, re-review fix diff; agents must mock notify-send/xdg-open
 - [no boot splash](no-boot-splash.md) — 2026-12-07 Plymouth "three dots" screen removed via optimize `_no_boot_splash`; slow boot steps not investigated
 - [uniform output](feedback-uniform-output.md) — sysup Results recap same layout for every command; no per-command summaries
+- [one app per scope](feedback-one-app-per-scope.md) — 2026-12-08 cleanup: one app per job; check overlap before adding apps; Dux Player needs mpv

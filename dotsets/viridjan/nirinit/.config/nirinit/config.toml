@@ -1,9 +1,7 @@
-# nirinit 0.1.x relaunches each saved window by its app_id (or the [launch]
-# mapping). Skip apps the niri autostart already opens (sysup [autostart] lists,
+# nirinit 0.1.x relaunches each saved window by its app_id. Skip apps the niri autostart already opens (sysup [autostart] lists,
 # vesktop via XDG autostart) so they don't open twice, plus gamescope.
 [skip]
 apps = [
-    "org.mozilla.Thunderbird",
     "com.ktechpit.whatsie",
     "org.telegram.desktop",
     "steam",
@@ -13,6 +11,3 @@ apps = [
     "gamescope",
     "brave-origin",
 ]
-
-[launch]
-"dev.duxlabs.files" = "dfiles"

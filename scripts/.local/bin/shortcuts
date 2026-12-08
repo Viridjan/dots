@@ -3,7 +3,7 @@
 source, key, action. `shortcuts [REGEX]` keeps rows whose key matches.
 
 Sources: niri binds (config.kdl + includes, as niri reads them), fish bindings,
-and the user key configs of alacritty, micro, mpv, Claude Code, spotify-player,
+and the user key configs of alacritty, micro, mpv, Claude Code,
 VSCodium, Sublime Text, KDE global shortcuts. Built-in defaults of apps
 (browsers, Electron apps, GTK/Qt apps) live in their binaries, not in files,
 so only what a config changes is listed."""
@@ -116,8 +116,6 @@ def apps():
     for ctx in j.get("bindings", []):
         for k, v in ctx.get("bindings", {}).items():
             add(f"claude ({ctx.get('context', '')})", k, v)
-    for b in load_toml(CFG / "spotify-player/keymap.toml").get("keymaps", []):
-        add("spotify-player", b.get("key_sequence"), b.get("command"))
     j = load_json(CFG / "VSCodium/User/keybindings.json") or []
     for b in j if isinstance(j, list) else []:
         add("VSCodium", b.get("key"), b.get("command"))

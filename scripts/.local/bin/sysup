@@ -3471,7 +3471,6 @@ check_logins() {
     if ! compgen -G "$HOME/.ssh/id_*.pub" >/dev/null; then need+=("SSH key for git@ clones/pushes: ssh-keygen -t ed25519, add the .pub on GitHub"); fi
     if command -v claude &>/dev/null && [[ ! -f "$HOME/.claude/.credentials.json" ]]; then need+=("Claude Code: run claude, then /login"); fi
     if command -v codex &>/dev/null && [[ ! -f "$HOME/.codex/auth.json" ]]; then need+=("Codex: codex login"); fi
-    if command -v spotify_player &>/dev/null && [[ ! -f "$HOME/.cache/spotify-player/credentials.json" ]]; then need+=("spotify-player: run spotify_player once and log in"); fi
     if command -v vesktop &>/dev/null && [[ ! -d "$HOME/.config/vesktop/sessionData" ]]; then need+=("Vesktop: open it and log in to Discord"); fi
     local m
     for m in "${need[@]}"; do warn "login needed — $m"; done
@@ -4452,7 +4451,7 @@ _steam_no_bigpicture() {
 
 # Games stay out of the app launcher: removes every Steam game .desktop entry (ours,
 # Steam's own "Play this game on Steam" ones, Discord's rungameid ones). Links (tracked
-# launchers such as battlenet.desktop) are left alone. Games start from Steam.
+# launchers) are left alone. Games start from Steam.
 setup_steam_launchers() {
     _steam_no_bigpicture
     local f removed=0

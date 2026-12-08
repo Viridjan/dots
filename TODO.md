@@ -1,7 +1,7 @@
 # TODO
 
-- [ ] Plancia: Dux Calendar replaces Thunderbird's calendar (2026-11-10). After `sysup --actions install,stow-symlinks,services`:
-      `dcal account add google` (browser sign-in), confirm `dcal account list` shows `ok`, then add the Thunderbird `user.js` from README "Calendar" (calendars + alarms off). Confirm `xdg-mime query default text/calendar` = `dev.duxlabs.calendar.desktop`.
+- [ ] Plancia: Dux Calendar is the calendar (2026-11-10). After `sysup --actions install,stow-symlinks,services`:
+      `dcal account add google` (browser sign-in), confirm `dcal account list` shows `ok`. Confirm `xdg-mime query default text/calendar` = `dev.duxlabs.calendar.desktop`.
 - [ ] LTS kernel (2026-12-05; desktop done). Plancia: first `pacman -Qq | grep nvidia` (precompiled `linux-cachyos-nvidia-open` needs a
       `linux-cachyos-lts-nvidia-open` twin in profiles/plancia.toml; `nvidia-open-dkms` needs only headers),
       then `sysup --update`, `sysup --actions optimize`, `sudo chwd -a -f`, reboot, `uname -r` + `nvidia-smi`.

@@ -323,29 +323,16 @@ window-rule {
 }
 window-rule {
     match app-id=r#"^steam$"#
-    match app-id=r#"^com\.usebottles\.bottles$"#
     // Quiver Launcher; apps it starts go to main via quiver-games ([autostart])
     match app-id=r#"^(QuiverLauncher\.Desktop|quiver-launcher)$"#
     open-on-workspace "media"
     open-focused false
 }
-// Games. Wine games launched from Bottles get their exe name as app-id.
+// Games.
 window-rule {
     match app-id=r#"^steam_app_"#
     match title="Dota 2"
-    match app-id=r#"(?i)\.exe$"#
-    // start-battlenet (umu): launcher and its games share this app-id; the launcher goes back to media below
-    match app-id=r#"^steam_app_battlenet$"#
     open-on-workspace "main"
-    open-focused false
-}
-// Battle.net is a launcher (also an .exe): back to media. Must stay after the games rule.
-window-rule {
-    match app-id=r#"(?i)^battle\.net\.exe$"#
-    match app-id=r#"^steam_app_battlenet$"# title=r#"^Battle\.net"#
-    // start-battlenet (umu): every window in the prefix is steam_app_battlenet, games too
-    match app-id=r#"^steam_app_battlenet$"# title=r#"^Battle\.net"#
-    open-on-workspace "media"
     open-focused false
 }
 // dgop system monitor — media workspace, 75% width (restored from orphaned cfg/rules.kdl, 2026-08-24)
@@ -355,19 +342,11 @@ window-rule {
     open-focused false
     default-column-width { proportion 0.75; }
 }
-// spotify-player TUI — media workspace, 50% width
-window-rule {
-    match title="spotify-player"
-    open-on-workspace "media"
-    open-focused false
-    default-column-width { proportion 0.5; }
-}
 // Steam games (XWayland, WM_CLASS = steam_app_NNNN) open tiled, not fullscreen
 // (2026-11-26: forced fullscreen kept MTGA fullscreen; ⌘⇧F toggles it).
 // No VRR here: monitor flickers under VRR (even on-demand) — see cfg/display.kdl note, 2026-08-25.
 window-rule {
     match app-id="^steam_app_"
-    exclude app-id=r#"^steam_app_battlenet$"# title=r#"^Battle\.net"#
     // Unity games in windowed mode set min==max size hints; niri floats those.
     open-floating false
 }

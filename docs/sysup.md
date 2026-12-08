@@ -80,7 +80,7 @@ By hand (packages live in the dotfile set, `scripts` at the repo root):
 cd ~/Projects/dots && stow --no-folding --restow -t ~ scripts   # keeps ~/.local/bin a real dir
 cd ~/Projects/dots/dotsets/viridjan
 stow --restow -t ~ alacritty DankMaterialShell fish fonts gtk-3.0 gtk-4.0 \
-     micro mimeapps mpd paru qt5ct qt6ct spotify-player vesktop VSCodium claude \
+     micro mimeapps mpd paru qt5ct qt6ct vesktop VSCodium claude \
      cave caveman
 # niri is NOT stowed — it uses file-level symlinks (DMS owns ~/.config/niri/),
 # including the machine files from dotsets/viridjan/<profile>/. Re-run sysup.
@@ -319,8 +319,7 @@ build = "git submodule update --init --recursive && make build && make install P
 | `ollama` | `/etc/systemd/system/ollama.service.d/` — ROCm + 40% resource-limit drop-ins (stowed to `/` with sudo) |
 | `fonts` | `~/.local/share/fonts/` — user fonts (Luminari) |
 | `mpd` | `~/.config/mpd/mpd.conf` |
-| `spotify-player` | `~/.config/spotify-player/keymap.toml` |
-| `scripts` | `~/.local/bin/{sysup,vjsurface,start-windows,start-battlenet,gamescope-media,launcher-ws,…}` + `.desktop` launchers — stowed `--no-folding`, so installers own the rest of `~/.local/bin` |
+| `scripts` | `~/.local/bin/{sysup,vjsurface,start-windows,gamescope-media,launcher-ws,…}` + `.desktop` launchers — stowed `--no-folding`, so installers own the rest of `~/.local/bin` |
 
 **Per-device app config:** copy a package to `<pkg>@<profile>` (e.g.
 `cp -r dotsets/viridjan/alacritty dotsets/viridjan/alacritty@surface`), edit the copy, then

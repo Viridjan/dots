@@ -7,7 +7,7 @@ Workspaces, window placement, helpers and game launching.
 | # | Workspace | Gets |
 |---|---|---|
 | 1 | social | MailCraft, WhatSie, Telegram, Vesktop |
-| 2 | media | dgop (launched by hand), Spotify, game launchers (Steam, Bottles, Battle.net) |
+| 2 | media | dgop (launched by hand), Spotify, Steam, Quiver Launcher |
 | 3 | main | Brave at login (last session's tabs); games open here without taking focus |
 | 4 | extra | everything else |
 
@@ -44,7 +44,7 @@ Where new apps open (`launcher-ws`, started in `config.kdl`):
 
 Games stay out of the app launcher: this removes every Steam game `.desktop`
 entry in `~/.local/share/applications/` (sysup's old `steam_app_*` ones, the ones
-Steam creates on install, Discord's). Tracked launchers such as Battle.net stay.
+Steam creates on install, Discord's). Tracked launchers stay.
 Start games from Steam; re-run after installing a game:
 
 ```bash
@@ -64,7 +64,6 @@ app, deleted script), and reports installed apps not mirrored into
 ```bash
 sysup --actions launchers   # same action as the Steam cleanup above
 ```
-
 
 ### Weekly health check
 
@@ -104,7 +103,7 @@ The audit (`sysup --check`, or action `audit`) reports, never removes:
 The audit also reports package config files you changed in `/etc` (only ones
 new since the last audit), DMS started twice (service plus niri spawn), and
 missing logins for installed tools (gh, SSH key, Claude, Codex,
-spotify_player, Vesktop). `sysup --actions lostfiles` lists files no package owns
+Vesktop). `sysup --actions lostfiles` lists files no package owns
 (takes about a minute).
 
 Supply-chain checks (after the June 2026 "Atomic Arch" AUR attack):
@@ -124,25 +123,9 @@ Usage comes from DankMaterialShell (launcher history + per-window focus time in
 unused check prints its start date until 60 days of history exist. Terminal apps
 are never flagged. Standalone: `python3 scripts/.local/lib/sysup/sysup.py unused PLANDIR [DAYS]`.
 
-### EmuDeck
-
-Installed as `emudeck-bin` (AUR). After the first install, open **EmuDeck** from
-the app menu and run its wizard: it downloads the emulators and creates the ROM
-folders. The app itself updates through paru; emulators update via
-`flatpak update` and EmuDeck's "Update emulators".
-
 ### Keyboard shortcut pass-through
 
 `Mod+Escape` toggles keyboard shortcut inhibition — when active, all keys pass through to the focused app (useful in games where niri intercepts shortcuts like `Mod+F`). Press `Mod+Escape` again to restore normal keybinds.
-
-### Battle.net
-
-Installed in the Wine prefix `~/Games/battlenet` (originally by Lutris, which
-is no longer used). Launch it from the app menu (**Battle.net**) or with
-`start-battlenet`: it runs `umu-run` with the newest Steam GE-Proton, falling
-back to `proton-cachyos`. The launcher window goes to `media`, games to `games`.
-If it won't start, a stale session may hold the prefix:
-`env WINEPREFIX=$HOME/Games/battlenet ~/.local/share/Steam/compatibilitytools.d/GE-Proton*/files/bin/wineserver -k`.
 
 ### Gamescope launch options
 
