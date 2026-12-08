@@ -192,7 +192,6 @@ install = [
     # Editors
 
     # Graphics
-    "freecad",
     "vectorcraft-bin",
     "gridcraft-bin",
     "pdfcraft-bin",
@@ -215,6 +214,7 @@ install = [
 # transaction (paru --ask=4), and nothing is removed if the build fails. List
 # here only what must go first (e.g. tlp) or has no direct conflict.
 remove = [
+    "freecad",  # unused: SolidCraft is the CAD app (2026-12-08)
     "deadbeef",  # removed: use the existing media players
     "opensnitch",  # connection pop-ups too noisy (2026-12-02)
     # unused file managers; Dux Files (dux-files-bin) is the file manager (2026-11-10)

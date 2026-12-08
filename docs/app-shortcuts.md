@@ -14,7 +14,6 @@ column says whether the app lets you reassign that key; each app's section says 
 | App | Where | Keys | Changeable |
 |---|---|---|---|
 | SolidCraft | sketch | **P** = Project, **O** = Offset (read from `solidcraft-cli commands`) | No |
-| FreeCAD | Sketcher | **P** = parallel constraint, **O** = point-on-object constraint; anywhere: V then O / V then P = orthographic / perspective view | Yes |
 | rmpc | anywhere | **p** = pause/play; **o** then **p** = decoders, **o** then **o** = outputs (read from `rmpc config`) | Yes |
 | cliamp | anywhere | **p** = playlist manager, **o** = file browser | No |
 | Thunderbird | message list | **P** = previous unread message | No |
@@ -1217,56 +1216,6 @@ Source: upstream src/slic3r/GUI/KBShortcutsDialog.cpp (github bambulab/BambuStud
 | Alt+Left mouse | Select a part; Ctrl+Left = multi-select; Shift+Left drag = rectangle select | No |
 | Preview: arrows move slider thumbs, L one-layer mode, Shift/Ctrl+arrow or wheel = 5x faster | | No |
 
-### FreeCAD 26.3 (profile v1-1)
-
-Changeable: **Yes** — Tools → Customize → Keyboard.
-Source: upstream FreeCAD main source (src/Gui/Command*.cpp, src/Mod/*/ sAccel / "Accel") extracted with a script; label pairing in Mod entries is heuristic, key strings are exact. User overrides: ~/.config/FreeCAD/v1-1/user.cfg Shortcut group is empty (no overrides). Two-key entries are SEQUENCES: press first key, then the second (e.g. V then O).
-
-General / View
-| Key | Action | Changeable |
-|---|---|---|
-| Ctrl+N / Ctrl+O / Ctrl+S / Ctrl+Shift+S | New / open / save / save as | Yes |
-| Ctrl+Alt+Shift+S | Save a copy | Yes |
-| Ctrl+Shift+I / Ctrl+E | Import / export | Yes |
-| Ctrl+P | Print ⚠ P/O | Yes |
-| Ctrl+Q | Exit | Yes |
-| Ctrl+Z / Ctrl+Shift+Z or Ctrl+Y / Ctrl+X/C/V | Undo / redo / cut/copy/paste | Yes |
-| Ctrl+A / Delete | Select all / delete | Yes |
-| Ctrl+R (QKeySequence::Refresh) / Ctrl+Shift+R | Recompute | Yes |
-| Alt+Enter | Properties | Yes |
-| Ctrl+, | Preferences | Yes |
-| F1 | Help; Shift+F1 What's this | Yes |
-| Ctrl+F6 | Execute macro | Yes |
-| Space | Toggle visibility of selection | Yes |
-| 0 / 1 / 2 / 3 / 4 / 5 / 6 | View: isometric / front / top / right / rear / bottom / left | Yes |
-| Home | Home view; End recall working view; Shift+End store working view | Yes |
-| Shift+Left / Shift+Right | Rotate view left/right | Yes |
-| V,F / V,S | Fit all / fit selection | Yes |
-| **V,O** | **Orthographic view** ⚠ P/O | Yes |
-| **V,P** | **Perspective view** ⚠ P/O | Yes |
-| V,T | Toggle transparency | Yes |
-| V,D / V,U | Docked / undocked | Yes |
-| A,C | Toggle axis cross | Yes |
-| Shift+F | Freeze display | Yes |
-| F11 / Alt+F11 | Fullscreen | Yes |
-| Esc | Toggle navigation/edit mode | Yes |
-| Ctrl+B / Shift+B / Shift+E | Box zoom / box selection / box element selection | Yes |
-| T,G | Go to selection | Yes |
-| S,B / S,F | Selection back / forward | Yes |
-| S,G / S,D | Go to linked object / deepest linked | Yes |
-| G,G | Clarify selection | Yes |
-| T,1..5 / T,D / T,T | Sync view/selection/placement, preselection, record selection, drag, bypass overlay | Yes |
-| Ctrl+Left/Right/Up/Down | Toggle left/right/top/bottom panels; Ctrl+0 bottom panels | Yes |
-| Ctrl+Shift+P | Send to Python console ⚠ P/O | Yes |
-| Ctrl+Tab / Ctrl+F4 / Ctrl+W (close) | Next window / close | Yes |
-
-Part: X,S vertex / E,S edge / F,S face selection filter, C,S clear filter.
-Draft (sequences): L,I or P,L line; A,R arc; A,T arc 3pts; C,I circle; E,L ellipse; R,E rectangle; **P,G polygon** ⚠; B,Z bezier; B,S b-spline; D,I dimension; T,E text; H,A hatch; M,V move; R,O rotate; S,C scale; M,I mirror; O,S offset; C,L clone; D,N downgrade; U,P upgrade; J,O join; S,P split; T,R trim/extend; S,H stretch; G,R grid; W,P select plane; C,M or Shift+Space construction mode; Shift+S snap toggle; V,A shape 2D view; D,E edit.
-Sketcher (sequences/single keys): G,L line; G,M polyline; G,A arc; G,C circle; G,R rectangle; G,V centered rectangle; G,O rounded rect ⚠(O); **G,P,n polygon (3-8)** ⚠; G,S slot; G,B,B b-spline; G,F,F fillet; G,T trim; G,Q extend; G,X external geometry; G,Y point; G,N toggle construction; Q,P align view; Q,S section view; Single keys: H horizontal, V vertical, **P parallel** ⚠, N perpendicular, T tangent, **O point-on-object** ⚠, E equal, S symmetric, R radius/diameter, D dimension, L horizontal dim, I vertical dim, A horiz/vert, W move/array; K,x constraint dims (K,D distance, K,R radius, K,**O** diameter ⚠, K,A angle, K,L lock, K,B block, K,S radius/diameter, K,X toggle reference, K,Z toggle constraints); Z,x edit ops (Z,M move, Z,C copy, Z,L clone, Z,S mirror, Z,A rectangular array, Z,T offset, Z,**P** rotate/polar ⚠, Z,P,S scale, **Z,O select origin** ⚠, Z,H/Z,V select axes, Z,K/E/F selections, Z,I internal geometry, Z,R remove axes alignment, Z,Z virtual space).
-Assembly (single letters in assembly workbench, from Assembly source): A new assembly, **P new part** ⚠, **O bill of materials** ⚠, I insert component, F fixed joint, R revolute, C cylindrical, S slider, B ball, D distance, N parallel, M perpendicular, X angle, Q rack-pinion, W screw, T gears, L belt, G toggle grounded, Y rigid group, V simulation, E exploded view, Z solve.
-CAM (sequences): P,J new job; P,I inspect toolpath; **P,P post process** ⚠; **P,O post process selected** ⚠; P,S sanity check; P,V quick validate; P,T add toolbit; P,L finish loop; P,X toggle operation; P,M / P,N (job/ops).
-BIM (sequences, partial): W,A wall; W,N window; D,O door; S,B slab; R,F roof; S,R stairs; B,M beam; C,O column; **P,A panel, P,C panel cut, P,S panel sheet, P,I pipe, P,F profile** ⚠; L,V level; S,I site; B,U building; M,A material; V,I new view; V,D 2D drawing; T,P page; Alt+; ' [ ] , . nudge keys; Shift+Del move to trash; I,x IFC ops; W,P,1/2/3 working plane front/top/side; 9 working plane view; Ctrl+Space clone component.
-Spreadsheet: Ctrl+B/I/U bold/italic/underline, Ctrl+Shift+A alias. TechDraw: D dimension, Shift+H / Shift+V horizontal/vertical length dim. Material: Ctrl+D. Surface: Ctrl+H.
 
 ### Bottles 67.11 (flatpak)
 
