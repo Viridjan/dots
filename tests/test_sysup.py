@@ -2767,6 +2767,24 @@ class FailureReportTests(FixtureCase):
         self.assertNotIn("ghp_", body)
         self.assertNotIn(str(self.home), body)
 
+    def test_audit_report_on_success(self):
+        r = self.shell(f'SYSUP_REPORT_URL=https://ntfy.sh/topic; LOG_FILE={self.log}; SYSUP_PROFILE=desktop\n'
+                       'WARNINGS=("w1" "w2"); _send_report 0')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        args = Path(self.env["CALLS"] + ".args").read_text()
+        self.assertIn("Title: sysup audit on desktop: 0 failed, 2 warnings", args)
+        self.assertIn("sysup audit:", Path(self.env["CALLS"] + ".body").read_text())
+
+    def test_successful_check_sends_report_plain_run_does_not(self):
+        (self.home / "Projects/dots").mkdir(parents=True, exist_ok=True)
+        self.env["SYSUP_REPORT_URL"] = "https://ntfy.sh/topic"
+        self.mock("getent", "exit 0")
+        r = self.shell('_init_runtime\n_run_audit_checks() { :; }\ncheck')
+        self.assertTrue(Path(self.env["CALLS"] + ".args").exists(), r.stdout + r.stderr)
+        Path(self.env["CALLS"] + ".args").unlink()
+        r = self.shell('_init_runtime\n_record x ok\ntrue')
+        self.assertFalse(Path(self.env["CALLS"] + ".args").exists(), r.stdout + r.stderr)
+
     def test_no_url_sends_nothing(self):
         r = self.send(url="")
         self.assertEqual(r.returncode, 0, r.stderr)

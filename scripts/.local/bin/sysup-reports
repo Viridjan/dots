@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Receives sysup failure reports from every machine (ntfy topic: packages.toml [report]),
+# Receives sysup failure and audit reports from every machine (ntfy topic: packages.toml [report]),
 # saves each to ~/.local/state/dots/reports/<time>-<host>.txt and shows a notification.
 # Runs as the user unit sysup-reports.service (desktop profile). Catches up on reports
 # ntfy.sh still holds (about 12 h) after the PC was off; the last seen id is kept.
@@ -10,10 +10,10 @@ dir=${SYSUP_REPORTS_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/dots/reports}
 mkdir -p "$dir"
 
 save() {   # one ntfy JSON event on stdin
-    local ev event='' id='' t='' title='' msg='' att='' file ntitle nmsg
+    local ev event='' id='' t='' title='' msg='' att='' tags='' file ntitle nmsg urg=critical
     ev=$(cat)
     # one jq call; @sh output is safely quoted for eval
-    eval "$(jq -r '@sh "event=\(.event) id=\(.id) t=\(.time) title=\(.title // "sysup report") msg=\(.message // "") att=\(.attachment.url // "")"' <<<"$ev" 2>/dev/null)" || return 0
+    eval "$(jq -r '@sh "event=\(.event) id=\(.id) t=\(.time) title=\(.title // "sysup report") msg=\(.message // "") att=\(.attachment.url // "") tags=\((.tags // []) | join(","))"' <<<"$ev" 2>/dev/null)" || return 0
     [ "$event" = message ] || return 0
     # the topic is public: never trust id/time for paths
     id=${id//[^A-Za-z0-9_-]/_}; [[ $t =~ ^[0-9]+$ ]] || return 0
@@ -29,7 +29,9 @@ save() {   # one ntfy JSON event on stdin
     ntitle=${title//&/&amp;}; ntitle=${ntitle//</&lt;}; ntitle=${ntitle//>/&gt;}
     nmsg=${msg//&/&amp;}; nmsg=${nmsg//</&lt;}; nmsg=${nmsg//>/&gt;}
     # Click (default action) or "Open report" opens the file; waits in the background.
-    ( [ -n "$(notify-send -a sysup -u critical -w -A default=Open -A open="Open report" \
+    # A clean audit report (tag white_check_mark) is news, not an alarm.
+    [[ ",$tags," == *,white_check_mark,* ]] && urg=normal
+    ( [ -n "$(notify-send -a sysup -u "$urg" -w -A default=Open -A open="Open report" \
           "$ntitle" "$nmsg" 2>/dev/null)" ] && xdg-open "$file" ) >/dev/null 2>&1 &
     echo "saved $file"
 }

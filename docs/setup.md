@@ -83,7 +83,8 @@ with the failing step (the failure report below has it).
 ## Failure reports
 
 When a `sysup` run fails, it sends a short report (failed steps, warnings, last 200 log lines)
-to the ntfy.sh topic in `packages.toml` `[report]`, with no account. Home path, user name and
+to the ntfy.sh topic in `packages.toml` `[report]`, with no account. Every audit (`sysup --check`,
+the weekly check, the audit action) sends one too, failed or not, so its warnings reach you. Home path, user name and
 secret-looking strings are masked first, but the topic is public: anyone who reads this repo can
 read the reports. Receive them on the desktop (`sysup-reports` user service: saves to
 `~/.local/state/dots/reports/` and shows a notification), in the ntfy phone app, or at
