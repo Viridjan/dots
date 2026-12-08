@@ -4512,6 +4512,10 @@ check_local_changes() {
     base=$(git -C "$DOTS_DIR" rev-parse -q --verify '@{u}' 2>/dev/null) || base=HEAD
     _LOCAL_DIFF=$(mktemp) || return 0
     {
+        # Every changed path first (uncapped in practice: one line each), then the diffs.
+        echo "changed vs upstream:"; git -C "$DOTS_DIR" --no-pager diff --name-status "$base" -- . ':!build-times.tsv' 2>/dev/null
+        echo "new files:"; git -C "$DOTS_DIR" ls-files --others --exclude-standard 2>/dev/null | sed 's/^/A?\t/'
+        echo
         git -C "$DOTS_DIR" --no-pager diff --no-color "$base" -- . ':!build-times.tsv' 2>/dev/null
         while IFS= read -r f; do
             [[ -f "$DOTS_DIR/$f" && $(stat -c %s "$DOTS_DIR/$f") -lt 65536 ]] && grep -Iq . "$DOTS_DIR/$f" 2>/dev/null || { echo "new file (not shown): $f"; continue; }

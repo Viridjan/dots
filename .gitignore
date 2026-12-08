@@ -120,3 +120,5 @@ dotsets/*/claude/.claude/ponytail-statusline.sh
 graphify-out/
 # Claude Code telemetry retries: rewritten by every session
 dotsets/*/claude/.claude/telemetry/
+# Syntax files a CachyOS install puts in ~/.config/micro (cachyos-micro-settings); refolding copied them into the repo on Plancia
+dotsets/*/micro/.config/micro/syntax/
