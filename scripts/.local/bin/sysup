@@ -200,7 +200,7 @@ _stow_repo_wins() {
         mkdir -p -- "$bak/$(dirname -- "$t")" && mv -- "$target/$t" "$bak/$t" \
             || { warn "stow '$label': could not move ${target/#"$HOME"/\~}/$t aside"; continue; }
         moved=1
-    done < <(LC_ALL=C stow -n "${args[@]}" 2>&1 | _conflict_paths || true)
+    done < <(LC_ALL=C stow -n "${args[@]}" 2>&1 | _repo_wins_paths || true)
     (( moved )) || return 1
     warn "stow '$label': live files replaced by the repo copies (old ones in ${bak/#"$HOME"/\~})"
 }
@@ -349,6 +349,12 @@ _conflict_names() {
 _conflict_paths() {
     sed -n -e 's/^ *\* cannot stow .* over existing target \(.*\) since neither a link nor a directory and --adopt not specified$/\1/p' \
         -e 's/^ *\* existing target is neither a link nor a directory: \(.*\)$/\1/p'
+}
+# Plus links pointing outside the repo ("not owned by stow"): the repo wins over them too.
+_repo_wins_paths() {
+    sed -n -e 's/^ *\* cannot stow .* over existing target \(.*\) since neither a link nor a directory and --adopt not specified$/\1/p' \
+        -e 's/^ *\* existing target is neither a link nor a directory: \(.*\)$/\1/p' \
+        -e 's/^ *\* existing target is not owned by stow: \(.*\)$/\1/p'
 }
 
 # ─── Self-update check ───────────────────────────────────
@@ -1880,9 +1886,30 @@ _warn_unfolded() {
         # Folded (directly or through a parent link): resolves into the package.
         [[ "$(realpath "$t")" == "$(realpath "$d")" ]] && continue
         hit=$rel
-        warn "stow: '$pkg' is unfolded at ~/$rel (a real directory, not a link) — new files there are not in git"
+        _refold "$pkg" "$rel" \
+            || warn "stow: '$pkg' is unfolded at ~/$rel (a real directory, not a link) — new files there are not in git"
     done < <(find "$pkg" -mindepth 1 -maxdepth 3 -type d | sort)
     return 0
+}
+
+# Repo wins, folded (2026-12-08): unstow, move the real dir ~/REL to a backup,
+# restow (stow folds it into one link), then copy back the files the repo
+# doesn't have (they land in the repo dir, as on a folded machine).
+# Any failure puts the old dir back.
+_refold() {
+    local pkg=$1 rel=$2 t="$HOME/$2" bak
+    bak="$STAMP_DIR/stow-replaced-$(date '+%Y%m%d-%H%M%S')/$pkg-unfolded/$rel"
+    [[ ! -e "$bak" ]] && mkdir -p -- "$(dirname -- "$bak")" || return 1
+    stow -D -t "$HOME" "$pkg" 2>/dev/null || return 1
+    if mv -- "$t" "$bak" && stow --restow -t "$HOME" "$pkg" 2>/dev/null && [[ -L "$t" ]]; then
+        cp -an -- "$bak/." "$t/" 2>/dev/null || warn "stow '$pkg': some files in ${bak/#"$HOME"/\~} not copied back"
+        ok "refolded: ~/$rel → repo (old dir in ${bak/#"$HOME"/\~})"
+        return 0
+    fi
+    stow -D -t "$HOME" "$pkg" 2>/dev/null || true
+    [[ -e "$t" || -L "$t" ]] || mv -- "$bak" "$t"
+    stow --restow -t "$HOME" "$pkg" 2>/dev/null || true
+    return 1
 }
 
 # ─── Dotset backups ──────────────────────────────────────

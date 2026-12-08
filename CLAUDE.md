@@ -869,7 +869,9 @@ Stop Windows VM: `cd ~/Projects/dots/windows && docker compose down`
   `BASH_SOURCE` check so tests can source the file for its functions.
 - **Stow: the repo wins (2026-12-08, user).** A conflicting live file is moved to
   `$STAMP_DIR/stow-replaced-<time>/<pkg>/` by `_stow_repo_wins` and the package restowed; only
-  what is still left (e.g. "not owned by stow") is reported and queued as a fix.
+  links pointing outside the repo ("not owned by stow") go the same way (`_repo_wins_paths`). A package
+  left unfolded (real dir) is refolded by `_refold` (from `_warn_unfolded`): unstow, dir to the backup,
+  restow, `cp -an` the non-repo files back (they land in the repo dir); never `.claude`.
   On a folded ~/.claude this replaces newer live memory files too (backup kept).
 - **Stow no longer uses `--adopt` by default.** Remaining conflicts are reported and left
   untouched; `--adopt` opts in and backs both live and repository versions up to

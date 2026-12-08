@@ -2256,6 +2256,27 @@ class StowRepoWinsTests(FixtureCase):
         backups = list((self.home / ".state/dots").glob("stow-replaced-*/app/.config/app/conf.txt"))
         self.assertEqual([b.read_text() for b in backups], ["live"])
 
+    @unittest.skipUnless(shutil.which("stow"), "needs GNU stow")
+    def test_real_dir_is_refolded_and_extra_files_kept(self):
+        (self.bin / "stow").unlink()
+        for n in ("stow", "perl", "find", "realpath", "dirname", "cmp", "env"):
+            if shutil.which(n) and not (self.bin / n).exists():
+                (self.bin / n).symlink_to(shutil.which(n))
+        sets = self.root / "set"
+        (sets / "app/.config/app").mkdir(parents=True)
+        (sets / "app/.config/app/conf").write_text("repo")
+        live = self.home / ".config/app"
+        live.mkdir(parents=True)
+        (live / "conf").write_text("live")
+        (live / "extra").write_text("mine")
+        r = self.shell(f'STAMP_DIR="$HOME/.state/dots"; cd "{sets}"\n'
+                       '_stow_repo_wins app --restow -t "$HOME" app && stow --restow -t "$HOME" app\n'
+                       '_warn_unfolded app')
+        self.assertTrue(live.is_symlink(), r.stdout + r.stderr)
+        self.assertEqual((live / "conf").read_text(), "repo")
+        self.assertEqual((sets / "app/.config/app/extra").read_text(), "mine")
+        self.assertIn("refolded", r.stdout)
+
     def test_nothing_in_the_way_returns_1(self):
         self.mock("stow", 'echo "  * existing target is not owned by stow: .config/x" >&2; exit 1')
         r = self.shell('STAMP_DIR="$HOME/.state/dots"; _stow_repo_wins app -t "$HOME" app || echo rc=1')
