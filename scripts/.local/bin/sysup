@@ -403,6 +403,19 @@ _remove_orphans() {
     return 0
 }
 
+# Listed packages a machine has only as dependencies (installed by a meta package
+# or an earlier dependency) show up as orphans once nothing needs them
+# (Plancia 2026-12-08: lib32-mangohud, wqy-zenhei). The lists want them: mark them
+# explicit so no orphan report or -Rns ever touches them.
+_mark_listed_explicit() {
+    local deps want=()
+    deps=$(pacman -Qdq 2>/dev/null) || return 0
+    mapfile -t want < <(grep -xFf <(_pkg_list "$SYSUP_PLAN_DIR/paru-install.list" 2>/dev/null) <<< "$deps" || true)
+    (( ${#want[@]} )) || return 0
+    sudo pacman -D --asexplicit -- "${want[@]}" >/dev/null && ok "marked as wanted (were dependencies): ${want[*]}" \
+        || warn "could not mark as explicit: ${want[*]}"
+}
+
 # Installed packages named by a failed install log: pacman's ":: A and B are in
 # conflict" and paru's indented "pkg: conflicts..." lines under "Conflicts found".
 # Only exact installed names come out, so the parse can't name a wrong package.
@@ -1487,6 +1500,7 @@ install_all() {
     _do_install() {
         info "Installing packages (profile: ${MACHINE:-?})..."
         _install_list "$SYSUP_PLAN_DIR/paru-install.list" || return 1
+        _mark_listed_explicit
     }
 
     if ! _do_install; then
@@ -3776,6 +3790,9 @@ check_foreign_orphans() {
     info "Checking for orphaned packages..."
     local orphans
     orphans=$(paru -Qdtq 2>/dev/null || true)
+    # Listed packages are wanted, not orphans (same rule as _remove_orphans).
+    [[ -r "$SYSUP_PLAN_DIR/known-packages.list" && -n "$orphans" ]] \
+        && orphans=$(grep -vxFf "$SYSUP_PLAN_DIR/known-packages.list" <<< "$orphans" || true)
     if [[ -z "$orphans" ]]; then
         ok "no orphans"
         return

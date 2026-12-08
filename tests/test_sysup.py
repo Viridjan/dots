@@ -2341,6 +2341,19 @@ class LocalChangesTests(FixtureCase):
         self.assertIn("+echo new", body)
 
 
+class ListedOrphanTests(FixtureCase):
+    def test_listed_dependency_is_marked_explicit_and_not_an_orphan(self):
+        self.plan("paru-install.list", "lib32-mangohud\nsteam\n")
+        self.plan("known-packages.list", "lib32-mangohud\nsteam\n")
+        self.mock("pacman", '[[ "$1" == -Qdq ]] && printf "lib32-mangohud\\nlibfoo\\n"; exit 0')
+        self.mock("paru", 'echo lib32-mangohud; echo junk-orphan')
+        self.mock("sudo", 'printf "%s\\n" "sudo $*" >> "$CALLS"')
+        r = self.shell("_mark_listed_explicit\nAUDIT_ORPHAN_REMOVAL=false\ncheck_foreign_orphans")
+        self.assertIn("sudo pacman -D --asexplicit -- lib32-mangohud", (self.root / "calls").read_text(), r.stdout + r.stderr)
+        self.assertIn("1 orphan(s) left", r.stdout)
+        self.assertNotIn("lib32-mangohud\n", r.stdout.split("Checking for orphaned")[1])
+
+
 class GraphicalLoginTests(FixtureCase):
     def setUp(self):
         super().setUp()
