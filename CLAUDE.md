@@ -953,7 +953,7 @@ commands mocked and fixtures temporary.
 
 Phases use stamps in `~/.local/state/dots/` — heavy phases skip automatically if run recently: keyrings within 48h, mirror ranking within 30 days. A mirror run that fails on both arch and CachyOS is not stamped, so it retries next run.
 
-The keyrings phase wipes `/etc/pacman.d/gnupg/`, so every third-party pacman repo key must be listed in `_REPO_KEYS` (repo name → key ID): `reset_keyrings` re-imports them all right after the wipe. Both `_syy` (mirror database sync) and `_syuu` (system upgrade) attempt one recovery for "unknown trust" using that map; unknown repo keys still require manual intervention.
+The keyrings phase wipes `/etc/pacman.d/gnupg/`, so every third-party pacman repo key must be listed in `_REPO_KEYS` (repo name → key ID): `reset_keyrings` re-imports them all right after the wipe. Each key (CachyOS `F3B607488DB35A47` + `_REPO_KEYS`) goes through `_trust_key`: populated keys are only lsigned, missing ones tried on keyserver.ubuntu.com, keys.openpgp.org, pgp.mit.edu; a failure records `keyrings` failed, the run continues and is not stamped (2026-12-08, Plancia: a keyserver outage aborted sources). Both `_syy` (mirror database sync) and `_syuu` (system upgrade) attempt one recovery for "unknown trust" using that map; unknown repo keys still require manual intervention.
 
 ```
 sources → install → dotfiles → configure → audit

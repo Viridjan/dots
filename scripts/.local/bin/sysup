@@ -640,15 +640,14 @@ reset_keyrings() {
     sudo rm -rf /etc/pacman.d/gnupg/
     sudo pacman-key --init
     sudo pacman-key --populate
-    sudo pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
-    sudo pacman-key --lsign-key F3B607488DB35A47
-    # The wipe above drops third-party repo keys too; without them the next
-    # pacman -Syy dies on "unknown trust" before _syuu's auto-recovery runs.
-    local key
-    for key in "${_REPO_KEYS[@]}"; do
-        sudo pacman-key --recv-keys "$key" --keyserver keyserver.ubuntu.com \
-            && sudo pacman-key --lsign-key "$key" \
-            || warn "could not trust repo key $key"
+    # CachyOS key, then third-party repo keys: the wipe above drops those, and
+    # without them the next pacman -Syy dies on "unknown trust" before _syuu's
+    # auto-recovery runs. A keyserver outage must not abort the run (Plancia
+    # 2026-12-08: keyserver.ubuntu.com "Server indicated a failure" killed sources);
+    # the run is then not stamped, so the next one retries.
+    local key keys_ok=true
+    for key in F3B607488DB35A47 "${_REPO_KEYS[@]}"; do
+        _trust_key "$key" || { keys_ok=false; _failw keyrings "could not trust repo key $key (keyservers unreachable?)"; }
     done
     if _has_feature linux-surface; then
         curl -sf https://raw.githubusercontent.com/linux-surface/linux-surface/master/pkg/keys/surface.asc \
@@ -657,8 +656,21 @@ reset_keyrings() {
         sudo pacman-key --lsign-key 56C464BAAC421453
         ok "imported: linux-surface key"
     fi
+    $keys_ok || return 0
     _mark_done keyrings
     ok "reset: keyrings"
+}
+
+# Trust a pacman key: a key --populate already added is only signed; a missing
+# one is fetched from the first keyserver that answers.
+_trust_key() {
+    local key=$1 ks
+    if ! sudo pacman-key --list-keys "$key" &>/dev/null; then
+        for ks in keyserver.ubuntu.com keys.openpgp.org pgp.mit.edu; do
+            sudo pacman-key --recv-keys "$key" --keyserver "$ks" && break
+        done
+    fi
+    sudo pacman-key --list-keys "$key" &>/dev/null && sudo pacman-key --lsign-key "$key"
 }
 
 _fix_untrusted_keys() {

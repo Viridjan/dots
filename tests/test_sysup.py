@@ -102,6 +102,32 @@ echo BAD_CONTINUED
         self.assertNotIn("BAD_STAMP", r.stdout)
         self.assertNotIn("BAD_CONTINUED", r.stdout)
 
+    def test_keyserver_outage_does_not_abort_sources(self):
+        r = self.shell('''
+_needs_run() { return 0; }
+sudo() { echo "sudo $*"; case "$*" in *--recv-keys*|*--list-keys*) return 2 ;; esac; }
+_mark_done() { echo BAD_STAMP; }
+_run_phase sources reset_keyrings
+echo CONTINUED
+print_recap
+''')
+        self.assertIn("CONTINUED", r.stdout)
+        self.assertNotIn("BAD_STAMP", r.stdout)
+        self.assertIn("keys.openpgp.org", r.stdout)
+        self.assertIn("could not trust repo key F3B607488DB35A47", r.stdout)
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_populated_key_is_signed_without_keyserver(self):
+        r = self.shell('''
+_needs_run() { return 0; }
+sudo() { echo "sudo $*"; }
+_mark_done() { echo STAMPED; }
+reset_keyrings
+''')
+        self.assertNotIn("--recv-keys", r.stdout)
+        self.assertIn("sudo pacman-key --lsign-key F3B607488DB35A47", r.stdout)
+        self.assertIn("STAMPED", r.stdout)
+
     def test_update_failure_reaches_nonzero_recap(self):
         r = self.shell('''
 _init_runtime
