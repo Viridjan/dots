@@ -152,6 +152,8 @@ relative to `dotsets/viridjan/` (moved there 2026-10-21).
 - **Failure reports (2026-12-06).** `_cleanup` → `_send_report` when a run exits nonzero (not 130/143), and
   after every audit (`check()`/`phase_audit` set `_REPORT_AUDIT`, 2026-12-08: title `sysup audit on …: N failed, N warnings`,
   tag `white_check_mark` when clean → the listener notifies at normal urgency):
+  audits also run `check_local_changes`: `git diff @{u}` (minus build-times.tsv) + new text files, capped
+  3000 lines, into the report's `== Local repo changes` section (machines that can't push, e.g. Plancia);
   `curl -T` of a `_redact`ed report (failed `_record`s, `WARNINGS`, `tail -200` log; `$HOME`→`~`, `$USER`→`<user>`,
   `SECRET_RE` from `scripts/.local/lib/sysup/secrets.sh`, also sourced by `.githooks/pre-commit`) to plan env
   `SYSUP_REPORT_URL` = `report_url()`: local `[report] url` (""=off) over `packages.toml` `[report] ntfy` (public

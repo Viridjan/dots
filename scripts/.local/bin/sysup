@@ -505,6 +505,7 @@ _send_report() {
             [[ "${_RESULT_STATES[$i]}" == fail ]] && echo "${_RESULT_NAMES[$i]}: ${_RESULT_NOTES[$i]}"
         done
         echo; echo "== Warnings"; printf '%s\n' "${WARNINGS[@]}"
+        if [[ -s "${_LOCAL_DIFF:-}" ]]; then echo; echo "== Local repo changes (git diff against upstream)"; cat "$_LOCAL_DIFF"; fi
         echo; echo "== Last 200 log lines"; tail -n 200 "${LOG_FILE:-/dev/null}" 2>/dev/null
     } 2>/dev/null | _redact > "$body"
     local title="sysup failed on ${SYSUP_PROFILE:-$host}: ${fails[*]:-exit $rc}" tag=warning
@@ -539,6 +540,7 @@ _cleanup() {
         trap - ERR; set +e
         _send_report "$_rc"
     fi
+    [[ -n "${_LOCAL_DIFF:-}" ]] && rm -f "$_LOCAL_DIFF"
     return $_rc
 }
 trap _cleanup EXIT
@@ -4493,8 +4495,35 @@ AUDIT_CHECKS=(check_held_updates check_foreign_orphans check_unused_apps check_r
               check_python_rebuilds check_pacnew check_modified_configs check_dms_owner check_surface_kernel
               check_logins check_firmware check_aur_malware_report check_aur_health check_pacman_db
               check_secureboot_certs check_cpu_vulns check_arch_audit check_malware_scan check_lynis_age
-              check_package_files)
+              check_package_files check_local_changes)
 _run_audit_checks() { local c; for c in "${AUDIT_CHECKS[@]}"; do "$c"; done; }
+
+# Repo changes this machine has and GitHub hasn't (edited dotfiles, local commits,
+# new files): the diff goes into the audit report, so changes made on a machine
+# without a GitHub login (Plancia) can be read and turned into <pkg>@<profile>
+# elsewhere (2026-12-08). build-times.tsv is skipped (sysup's own churn).
+# shortcut: capped at 3000 lines and new text files under 64 KiB; bigger changes need git on that machine.
+_LOCAL_DIFF=""
+check_local_changes() {
+    local base f n
+    [[ -e "$DOTS_DIR/.git" ]] || return 0
+    base=$(git -C "$DOTS_DIR" rev-parse -q --verify '@{u}' 2>/dev/null) || base=HEAD
+    _LOCAL_DIFF=$(mktemp) || return 0
+    {
+        git -C "$DOTS_DIR" --no-pager diff --no-color "$base" -- . ':!build-times.tsv' 2>/dev/null
+        while IFS= read -r f; do
+            [[ -f "$DOTS_DIR/$f" && $(stat -c %s "$DOTS_DIR/$f") -lt 65536 ]] && grep -Iq . "$DOTS_DIR/$f" 2>/dev/null || { echo "new file (not shown): $f"; continue; }
+            git -C "$DOTS_DIR" --no-pager diff --no-color --no-index -- /dev/null "$f" 2>/dev/null
+        done < <(git -C "$DOTS_DIR" ls-files --others --exclude-standard 2>/dev/null || true)
+    } | head -n 3000 > "$_LOCAL_DIFF" || true   # diff exits 1 on changes; head may SIGPIPE it
+    n=$(git -C "$DOTS_DIR" diff --name-only "$base" -- . ':!build-times.tsv' 2>/dev/null | wc -l)
+    n=$(( n + $(git -C "$DOTS_DIR" ls-files --others --exclude-standard 2>/dev/null | wc -l) ))
+    if (( n )); then
+        warn "repo: $n file(s) changed here and not on GitHub — the diff is in the audit report"
+    else
+        ok "repo: no local changes"; rm -f "$_LOCAL_DIFF"; _LOCAL_DIFF=""
+    fi
+}
 # The audit phase also removes unused flatpak runtimes; --check stays report-only.
 # sysup --status shows this (the weekly timer runs --check too).
 _save_last_check() {

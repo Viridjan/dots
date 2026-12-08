@@ -2314,6 +2314,33 @@ class HostnameTests(FixtureCase):
         self.assertFalse((self.root / "calls").exists())
 
 
+class LocalChangesTests(FixtureCase):
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_diff_against_upstream_goes_into_report(self):
+        (self.bin / "git").unlink()
+        for n in ("git", "stat", "wc", "env", "uname"):
+            if shutil.which(n) and not (self.bin / n).exists():
+                (self.bin / n).symlink_to(shutil.which(n))
+        dots = self.home / "Projects/dots"
+        env = {**self.env, "PATH": os.environ["PATH"], "GIT_CONFIG_GLOBAL": "/dev/null",
+               "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+        g = lambda *a: subprocess.run(["git", "-C", str(dots), *a], check=True, capture_output=True, env=env)
+        (dots / "fish").mkdir(parents=True)
+        (dots / "fish/config.fish").write_text("set a 1\n")
+        g("init", "-q"); g("add", "."); g("commit", "-qm", "base")
+        (dots / "fish/config.fish").write_text("set a 2\n")
+        (dots / "fish/new.fish").write_text("echo new\n")
+        self.env.update(GIT_CONFIG_GLOBAL="/dev/null")
+        self.mock("curl", 'while [ $# -gt 0 ]; do [ "$1" = -T ] && cp "$2" "$CALLS.body"; shift; done')
+        r = self.shell('SYSUP_REPORT_URL=https://ntfy.sh/t; check_local_changes; set +e; _send_report 0')
+        self.assertIn("2 file(s) changed here", r.stdout + r.stderr, r.stdout + r.stderr)
+        self.assertTrue(Path(self.env["CALLS"] + ".body").exists(), r.stdout + r.stderr)
+        body = Path(self.env["CALLS"] + ".body").read_text()
+        self.assertIn("== Local repo changes", body)
+        self.assertIn("+set a 2", body)
+        self.assertIn("+echo new", body)
+
+
 class GraphicalLoginTests(FixtureCase):
     def setUp(self):
         super().setUp()

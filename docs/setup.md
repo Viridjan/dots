@@ -84,7 +84,10 @@ with the failing step (the failure report below has it).
 
 When a `sysup` run fails, it sends a short report (failed steps, warnings, last 200 log lines)
 to the ntfy.sh topic in `packages.toml` `[report]`, with no account. Every audit (`sysup --check`,
-the weekly check, the audit action) sends one too, failed or not, so its warnings reach you. Home path, user name and
+the weekly check, the audit action) sends one too, failed or not, so its warnings reach you. An audit also
+adds the repo changes that machine has and GitHub doesn't (edited dotfiles, new files), as a diff:
+changes made on a machine that can't push still reach the repo that way. Same masking applies, and
+the topic is public, so don't keep private notes in tracked config files. Home path, user name and
 secret-looking strings are masked first, but the topic is public: anyone who reads this repo can
 read the reports. Receive them on the desktop (`sysup-reports` user service: saves to
 `~/.local/state/dots/reports/` and shows a notification), in the ntfy phone app, or at
