@@ -24,7 +24,7 @@ class ShortcutsTests(unittest.TestCase):
             'binds {\n    Mod+A { spawn "x"; }\n}\n'
             'include "dms/binds.kdl"\ninclude optional=true "cfg/missing.kdl"\n')
         (h / ".config/niri/dms/binds.kdl").write_text(
-            'binds {\n    // Mod+Q { quit; }\n'
+            'binds {\n    // Mod+Q { quit; }\n    /* note */ Mod+Z { quit; }\n'
             '    Mod+Shift+P hotkey-overlay-title="Off" {\n        power-off-monitors;\n    }\n'
             '    Mod+B { spawn "sh" "-c" "echo }"; }\n}\n')
         (h / ".config/alacritty").mkdir()
@@ -39,6 +39,7 @@ class ShortcutsTests(unittest.TestCase):
         self.assertRegex(out, r"Mod\+Shift\+P\s+power-off-monitors \[Off\]")
         self.assertIn('spawn "sh" "-c" "echo }"', out)
         self.assertNotIn("Mod+Q", out)
+        self.assertRegex(out, r"Mod\+Z\s+quit")
         self.assertRegex(out, r"alacritty\s+Control\+Shift\+L\s+Clear")
 
     def test_filter_keeps_matching_keys(self):

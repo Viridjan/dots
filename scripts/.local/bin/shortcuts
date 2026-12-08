@@ -25,6 +25,7 @@ def add(src, key, action):
 
 
 def strip_kdl_comments(text):
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)  # shortcut: ignores /* inside strings, none in niri configs
     out = []
     for line in text.splitlines():
         # drop // comments outside strings
@@ -106,7 +107,8 @@ def load_json(p):
 def apps():
     for b in load_toml(CFG / "alacritty/alacritty.toml").get("keyboard", {}).get("bindings", []):
         key = "+".join(filter(None, [b.get("mods", "").replace("|", "+"), b.get("key", "")]))
-        add("alacritty", key, b.get("action") or b.get("chars") or b.get("command"))
+        act = b.get("action") or (f"send {json.dumps(b['chars'])}" if "chars" in b else b.get("command"))
+        add("alacritty", key + (f" ({b['mode']})" if b.get("mode") else ""), act)
     j = load_json(CFG / "micro/bindings.json") or {}
     for k, v in j.items():
         add("micro", k, v)
