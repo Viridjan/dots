@@ -12,8 +12,6 @@
 
 ## Plancia, once each
 
-- [ ] Boots to a text console (2026-12-08): `sysup --actions install,services`, reboot → DMS greeter with the niri
-      session (`_ensure_graphical_login`: greetd as display manager, graphical.target, dms-greeter).
 - [ ] `pacman -Q python-textual` — no longer listed; remove with `sudo pacman -Rns python-textual` if nothing else needs it.
 - [ ] Italian spell check: `sysup --actions install` (hunspell-it/en_gb/en_us); Joplin: add `"it"` to
       `spellChecker.languages` in `~/.config/joplin-desktop/settings.json` (Joplin closed; create the file if missing);
