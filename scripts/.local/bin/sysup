@@ -2188,7 +2188,38 @@ enable_services() {
     fi
     printf '%s' "$now" > "$managed.tmp"
     mv "$managed.tmp" "$managed"
+    _ensure_graphical_login
     ufw_allow
+}
+
+# Boot into the greeter, not a text console (Plancia booted to a TTY, 2026-12-08):
+# greetd must own display-manager.service (`enable` fails while another display
+# manager holds the alias), the default target must be graphical, and greetd must
+# run dms-greeter, not its stock agreety text login. The greeter lists every
+# session in /usr/share/wayland-sessions (niri, Plasma with feature kde).
+_ensure_graphical_login() {
+    local etc=${SYSUP_ETC:-/etc} sessions=${SYSUP_SESSIONS:-/usr/share/wayland-sessions} dm
+    systemctl cat greetd.service &>/dev/null || { warn "greetd not installed — no graphical login"; return 0; }
+    [[ -f "$sessions/niri.desktop" ]] || warn "niri session missing ($sessions/niri.desktop) — run: sysup --actions install"
+    if _has_feature kde && ! compgen -G "$sessions/plasma*.desktop" >/dev/null; then
+        warn "Plasma session missing — run: sysup --actions install"
+    fi
+    dm=$(readlink -f "$etc/systemd/system/display-manager.service" 2>/dev/null || true)
+    if [[ "${dm##*/}" != greetd.service ]]; then
+        if sudo systemctl enable -f greetd.service; then
+            ok "login: greetd is the display manager${dm:+ (was ${dm##*/})}"
+        else
+            _failw login "could not make greetd the display manager"
+        fi
+    fi
+    if [[ "$(systemctl get-default 2>/dev/null)" != graphical.target ]]; then
+        sudo systemctl set-default graphical.target && ok "login: boots to graphical.target" \
+            || _failw login "could not set the default target to graphical.target"
+    fi
+    if ! grep -q '^command *=.*dms-greeter' "$etc/greetd/config.toml" 2>/dev/null; then
+        info "greetd has no DMS greeter configured — setting it up"
+        setup_greeter
+    fi
 }
 
 # [ufw].allow (packages.toml/profiles → ufw-allow.list): one `ufw allow` per

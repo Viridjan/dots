@@ -29,6 +29,7 @@ install = [
     "flatpak",
 
     # Wayland / niri desktop stack
+    "niri",  # the session; CachyOS niri installs ship it, other bases may not (2026-12-08)
     "xwayland-satellite",
     "xdg-desktop-portal-gtk",
     "xdg-desktop-portal-gnome",

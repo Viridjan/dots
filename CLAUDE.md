@@ -664,6 +664,11 @@ Stop Windows VM: `cd ~/Projects/dots/windows && docker compose down`
   skipped. Needs `bitwarden-cli` + `bw login` once per machine; a locked vault is unlocked
   (terminal only) and locked again. Secrets go through pipes only, never argv
   (tests: `WifiSyncTests`, `WifiKeyfileTests`).
+- **Graphical login (2026-12-08).** Plancia booted to a TTY. `_ensure_graphical_login` (end of
+  `enable_services`): greetd → `display-manager.service` (`enable -f`, replaces another DM), `set-default
+  graphical.target`, `setup_greeter` when `/etc/greetd/config.toml` has no `dms-greeter` command; warns
+  when `wayland-sessions/niri.desktop` (or plasma with feature kde) is missing. `niri` itself is now in
+  `[paru].install`. Overrides `SYSUP_ETC`/`SYSUP_SESSIONS` (tests: `GraphicalLoginTests`).
 - **greetd config ownership (2026-11-28).** DMS's greeter autologin toggle (`greeterAutoLogin`,
   shared settings.json) `mv`s a user-owned 0600 temp file over `/etc/greetd/config.toml`; greetd runs
   as root, so that is a user→root path. `_greetd_config_owner` (start of `_system_hardening`)

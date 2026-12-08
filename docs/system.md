@@ -180,7 +180,15 @@ efibootmgr   # review the list
 sudo efibootmgr -b <XXXX> -B   # repeat for each duplicate
 ```
 
-### 8. No autologin
+### 8. Graphical login
+
+Every `sysup --actions services` run (part of the first run) checks that the machine boots to the
+greeter, not a text console: greetd is the display manager (it takes over from SDDM or any other),
+the default target is `graphical.target`, and greetd runs the DMS greeter instead of its text login.
+The greeter offers every installed session: niri (always installed) and Plasma with `sysup --feature kde on`.
+Changes apply at the next boot.
+
+### 9. No autologin
 
 Autologin stays off (`greeterAutoLogin` false in the shared DMS settings.json). The password typed at
 the greeter unlocks the login keyring through `pam_gnome_keyring` (`sysup --actions keyring-pam`), so

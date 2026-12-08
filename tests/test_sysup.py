@@ -2191,6 +2191,49 @@ class VmSetupFeatureTests(FixtureCase):
         self.assertTrue(r.stdout.strip().endswith("skip"), r.stdout)
 
 
+class GraphicalLoginTests(FixtureCase):
+    def setUp(self):
+        super().setUp()
+        self.etc = self.root / "etc"
+        (self.etc / "systemd/system").mkdir(parents=True)
+        (self.etc / "greetd").mkdir()
+        self.sessions = self.root / "sessions"
+        self.sessions.mkdir()
+        (self.sessions / "niri.desktop").write_text("")
+        self.env.update(SYSUP_ETC=str(self.etc), SYSUP_SESSIONS=str(self.sessions))
+        self.mock("sudo", 'printf "%s\\n" "sudo $*" >> "$CALLS"')
+        self.mock("dms-greeter", 'printf "%s\\n" "dms-greeter $*" >> "$CALLS"')
+
+    def run_check(self, default_target):
+        self.mock("systemctl", f'[ "$1" = get-default ] && echo {default_target}; exit 0')
+        r = self.shell("_ensure_graphical_login\nprint_recap")
+        calls = (self.root / "calls").read_text() if (self.root / "calls").exists() else ""
+        return r, calls
+
+    def test_tty_boot_with_other_dm_and_stock_greetd_is_fixed(self):
+        (self.etc / "systemd/system/display-manager.service").symlink_to("/usr/lib/systemd/system/sddm.service")
+        (self.etc / "greetd/config.toml").write_text('[default_session]\ncommand = "agreety --cmd /bin/sh"\n')
+        r, calls = self.run_check("multi-user.target")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("sudo systemctl enable -f greetd.service", calls)
+        self.assertIn("sudo systemctl set-default graphical.target", calls)
+        self.assertIn("dms-greeter install --yes", calls)
+
+    def test_configured_machine_changes_nothing(self):
+        (self.etc / "systemd/system/display-manager.service").symlink_to("/usr/lib/systemd/system/greetd.service")
+        (self.etc / "greetd/config.toml").write_text('[default_session]\ncommand = "/usr/bin/dms-greeter --command niri"\n')
+        r, calls = self.run_check("graphical.target")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(calls, "")
+
+    def test_missing_niri_session_warns(self):
+        (self.sessions / "niri.desktop").unlink()
+        (self.etc / "systemd/system/display-manager.service").symlink_to("/usr/lib/systemd/system/greetd.service")
+        (self.etc / "greetd/config.toml").write_text('command = "dms-greeter"\n')
+        r, _ = self.run_check("graphical.target")
+        self.assertIn("niri session missing", r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -2857,3 +2900,4 @@ class ConfigFlagTests(FixtureCase):
         self.assertRegex(text, r'"?services"? = \d{4}-\d\d-\d\d')
         self.assertNotIn("fish", text)
         self.assertNotIn("audit", text)
+
