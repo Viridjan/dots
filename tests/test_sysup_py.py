@@ -244,6 +244,13 @@ class ResolveTests(Tmp):
                              capture_output=True, text=True, check=True).stdout.strip()
         self.assertEqual(env, f"desktop|mine|{self.dots}/dotsets/mine|amd-gpu-tuning all-repos")
 
+    def test_drop_is_demoted_never_force_removed(self):
+        self.repo.packages.setdefault("paru", {})["drop"] = ["hyprland", "fish"]  # fish is installed here
+        r = S.resolve(self.repo, self.cfg)
+        self.assertIn("hyprland", r["paru_demote"])
+        self.assertNotIn("fish", r["paru_demote"])
+        self.assertNotIn("hyprland", r["paru_remove"])
+
     def test_without_all_repos_only_dots_is_cloned(self):
         self.repo.profiles["desktop"]["features"] = ["amd-gpu-tuning"]
         out = self.root / "plan"

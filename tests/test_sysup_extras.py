@@ -53,6 +53,7 @@ case "$*" in
   -Qqe*) echo "$2"; exit 0 ;;
   -Qdtq) echo obs; echo unrelated-orphan ;;
   "-Qi kicad") echo "Required By     : kicad-library" ;;
+  "-Qq kicad") echo kicad ;;
 esac
 exit 0''')
         self.mock("sudo", '"$@"')

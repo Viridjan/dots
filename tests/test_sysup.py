@@ -2292,8 +2292,10 @@ class GraphicalLoginTests(FixtureCase):
         self.sessions = self.root / "sessions"
         self.sessions.mkdir()
         (self.sessions / "niri.desktop").write_text("")
-        self.env.update(SYSUP_ETC=str(self.etc), SYSUP_SESSIONS=str(self.sessions))
-        self.mock("sudo", 'printf "%s\\n" "sudo $*" >> "$CALLS"')
+        self.cache = self.root / "greeter"
+        self.env.update(SYSUP_ETC=str(self.etc), SYSUP_SESSIONS=str(self.sessions),
+                        SYSUP_GREETER_CACHE=str(self.cache), USER="me")
+        self.mock("sudo", '[ "$1" = cat ] && exec "$@"; printf "%s\\n" "sudo $*" >> "$CALLS"')
         self.mock("dms-greeter", 'printf "%s\\n" "dms-greeter $*" >> "$CALLS"')
 
     def run_check(self, default_target):
@@ -2312,11 +2314,29 @@ class GraphicalLoginTests(FixtureCase):
         self.assertIn("dms-greeter install --yes", calls)
 
     def test_configured_machine_changes_nothing(self):
+        mem = self.cache / ".local/state/memory.json"
+        mem.parent.mkdir(parents=True)
+        mem.write_text(json.dumps({"lastSessionId": str(self.sessions / "niri.desktop")}))
         (self.etc / "systemd/system/display-manager.service").symlink_to("/usr/lib/systemd/system/greetd.service")
         (self.etc / "greetd/config.toml").write_text('[default_session]\ncommand = "/usr/bin/dms-greeter --command niri"\n')
         r, calls = self.run_check("graphical.target")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(calls, "")
+
+    def test_removed_session_in_memory_falls_back_to_niri(self):
+        mem = self.cache / ".local/state/memory.json"
+        mem.parent.mkdir(parents=True)
+        mem.write_text(json.dumps({"lastSessionId": "/usr/share/wayland-sessions/gone-hyprland.desktop",
+                                   "userSessions": {"me": {"sessionId": "/nope/sway.desktop"}}}))
+        self.mock("sudo", '[ "$1" = cat ] && exec "$@"; [ "$1" = install ] && cat > "$CALLS.mem"; printf "%s\\n" "sudo $*" >> "$CALLS"')
+        (self.etc / "systemd/system/display-manager.service").symlink_to("/usr/lib/systemd/system/greetd.service")
+        (self.etc / "greetd/config.toml").write_text('command = "dms-greeter"\n')
+        r, calls = self.run_check("graphical.target")
+        self.assertIn("sudo install -D -o greeter -g greeter -m 0660 /dev/stdin", calls, r.stdout + r.stderr)
+        written = json.loads(Path(self.env["CALLS"] + ".mem").read_text())
+        niri = str(self.sessions / "niri.desktop")
+        self.assertEqual(written["lastSessionId"], niri)
+        self.assertEqual(written["userSessions"]["me"]["sessionId"], niri)
 
     def test_missing_niri_session_warns(self):
         (self.sessions / "niri.desktop").unlink()

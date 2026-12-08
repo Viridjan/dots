@@ -1502,11 +1502,7 @@ _demote_packages() {
     local orphans=() all
     all=$(pacman -Qdtq 2>/dev/null || true)
     for pkg in "${pkgs[@]}"; do
-        if grep -qxF "$pkg" <<< "$all"; then
-            orphans+=("$pkg")
-        else
-            warn "kept as dependency (still required by: $(pacman -Qi "$pkg" 2>/dev/null | sed -n 's/^Required By *: //p')): $pkg"
-        fi
+        grep -qxF "$pkg" <<< "$all" && orphans+=("$pkg")
     done
     if (( ${#orphans[@]} )); then
         if sudo pacman -Rns --noconfirm "${orphans[@]}"; then
@@ -1517,6 +1513,12 @@ _demote_packages() {
             return 0
         fi
     fi
+    # -Rns also takes listed packages that only the removed ones needed
+    # (hyprland under cachyos-hyprland-settings): warn only about what is left.
+    for pkg in "${pkgs[@]}"; do
+        [[ "$(pacman -Qq "$pkg" 2>/dev/null)" == "$pkg" ]] || continue
+        warn "kept as dependency (still required by: $(pacman -Qi "$pkg" 2>/dev/null | sed -n 's/^Required By *: //p')): $pkg"
+    done
     _record "demote" ok
 }
 
@@ -2290,6 +2292,35 @@ _ensure_graphical_login() {
     if ! grep -q '^command *=.*dms-greeter' "$etc/greetd/config.toml" 2>/dev/null; then
         info "greetd has no DMS greeter configured — setting it up"
         setup_greeter
+    fi
+    _greeter_default_niri "$sessions/niri.desktop"
+}
+
+# The DMS greeter preselects the remembered session, else the first in its list.
+# Point the memory at niri when it remembers nothing or a session that is gone
+# (Hyprland/Sway after [paru].drop); a remembered existing choice (Plasma) stays.
+_greeter_default_niri() {
+    local niri=$1 mem=${SYSUP_GREETER_CACHE:-/var/cache/dms-greeter}/.local/state/memory.json old new
+    [[ -f "$niri" ]] || return 0
+    old=$(sudo cat "$mem" 2>/dev/null) || old='{}'
+    new=$(NIRI="$niri" U="$USER" python3 -c '
+import json, os, sys
+try: m = json.loads(sys.stdin.read() or "{}")
+except ValueError: m = {}
+niri, user = os.environ["NIRI"], os.environ["U"]
+gone = lambda p: not p or not os.path.exists(p)
+if gone(m.get("lastSessionId")):
+    m["lastSessionId"] = niri; m.pop("lastSessionDesktopId", None)
+us = m.get("userSessions") if isinstance(m.get("userSessions"), dict) else {}
+if user in us and gone((us[user] or {}).get("sessionId")):
+    us[user] = {"sessionId": niri}
+if us: m["userSessions"] = us
+print(json.dumps(m, indent=2))' <<< "$old") || { warn "greeter: could not read its session memory"; return 0; }
+    [[ "$(jq -S . <<< "$new" 2>/dev/null)" == "$(jq -S . <<< "$old" 2>/dev/null)" ]] && return 0
+    if sudo install -D -o greeter -g greeter -m 0660 /dev/stdin "$mem" <<< "$new"; then
+        ok "login: niri is the preselected session"
+    else
+        warn "greeter: could not set niri as the default session"
     fi
 }
 

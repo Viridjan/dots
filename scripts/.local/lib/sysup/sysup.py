@@ -312,7 +312,10 @@ def resolve(repo: Repo, cfg: dict) -> dict:
     # A package this machine installs is never force-removed: brightnessctl sat in
     # the shared remove list and the Surface profile, so every run removed it.
     out["paru_remove"] = [p for p in _uniq(pk.get("paru", {}).get("remove", [])) if p not in out["paru_install"]]
-    out["paru_demote"] = _uniq(cfg["paru"]["remove"])
+    # [paru].drop: uninstalled only when nothing needs them (demoted the same way), never
+    # a package this machine installs (2026-12-08: Hyprland/Sway, user: "nothing required").
+    out["paru_demote"] = [p for p in _uniq(cfg["paru"]["remove"] + pk.get("paru", {}).get("drop", []))
+                          if p not in out["paru_install"] or p in cfg["paru"]["remove"]]
     out["flatpak_remove"] = _uniq(pk.get("flatpak", {}).get("remove", []))
     out["ignore"] = _uniq(cfg["ignored"]["paru"] + cfg["ignored"]["flatpak"])
     out["paru_hold"] = list(pk.get("paru", {}).get("hold", []))

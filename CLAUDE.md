@@ -508,6 +508,7 @@ Package lists are TOML (`#` comments inside the arrays are fine):
 | `packages.toml` `[paru].install` | Installed on every profile |
 | `profiles/<name>.toml` `[paru].install` / `[flatpak].install` | Profile-only packages |
 | `packages.toml` `[paru].remove` | Force-removed (`pacman -Rdd`) before install (conflict resolution) |
+| `packages.toml` `[paru].drop` | Uninstalled only if nothing needs them: demoted (`-D --asdeps`) with the local removes, then `-Rns` of new orphans; never a package this machine installs (Hyprland/Sway, 2026-12-08) |
 | `packages.toml` `[paru].skip` | Skipped by install + audit even if listed above |
 | `packages.toml` `[paru].hold` | Installed normally but excluded from automatic upgrades and rebuilds |
 | `packages.toml` `[paru].pin` | `repo/name`: held from `-Syuu`, then `pacman -S --needed repo/name` (fixed source repo) |
@@ -667,7 +668,10 @@ Stop Windows VM: `cd ~/Projects/dots/windows && docker compose down`
   `enable_services`): greetd → `display-manager.service` (`enable -f`, replaces another DM), `set-default
   graphical.target`, `setup_greeter` when `/etc/greetd/config.toml` has no `dms-greeter` command; warns
   when `wayland-sessions/niri.desktop` (or plasma with feature kde) is missing. `niri` itself is now in
-  `[paru].install`. Overrides `SYSUP_ETC`/`SYSUP_SESSIONS` (tests: `GraphicalLoginTests`).
+  `[paru].install`. `_greeter_default_niri`: the DMS greeter preselects its remembered session
+  (`/var/cache/dms-greeter/.local/state/memory.json`, `lastSessionId` + `userSessions.<user>`), else the
+  first listed; a missing or removed one is pointed at `niri.desktop`, a remembered existing one stays.
+  Overrides `SYSUP_ETC`/`SYSUP_SESSIONS`/`SYSUP_GREETER_CACHE` (tests: `GraphicalLoginTests`).
 - **greetd config ownership (2026-11-28).** DMS's greeter autologin toggle (`greeterAutoLogin`,
   shared settings.json) `mv`s a user-owned 0600 temp file over `/etc/greetd/config.toml`; greetd runs
   as root, so that is a user→root path. `_greetd_config_owner` (start of `_system_hardening`)
