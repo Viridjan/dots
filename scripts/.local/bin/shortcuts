@@ -2,8 +2,7 @@
 """List every configured keyboard shortcut on this machine, one row each:
 source, key, action. `shortcuts [REGEX]` keeps rows whose key matches.
 
-Sources: niri binds (config.kdl + includes, as niri reads them), the Crosses ZMK
-keyboard (combos + home-row mods, from ~/Projects/crosses-zmk), fish bindings,
+Sources: niri binds (config.kdl + includes, as niri reads them), fish bindings,
 and the user key configs of alacritty, micro, mpv, Claude Code, spotify-player,
 VSCodium, Sublime Text, KDE global shortcuts. Built-in defaults of apps
 (browsers, Electron apps, GTK/Qt apps) live in their binaries, not in files,
@@ -78,21 +77,6 @@ def niri():
                 i += 1
 
 
-def zmk():
-    d = HOME / "Projects/crosses-zmk/config"
-    if not d.is_dir():
-        return
-    for f in sorted(d.glob("*.dtsi")):
-        for m in re.finditer(r"^ZMK_COMBO\((\w+),\s*([^,]+),\s*([^,]+),", f.read_text(), re.M):
-            add("keyboard (ZMK combo)", f"{m.group(3).strip()} together", m.group(2).strip())
-    km = d / "crosses.keymap"
-    if km.is_file():
-        base = re.search(r"default_layer\s*\{.*?bindings\s*=\s*<(.*?)>;", km.read_text(), re.S)
-        mods = {"G": "Super", "A": "Alt", "C": "Ctrl", "S": "Shift"}
-        for side, mod, key in re.findall(r"HM([LR])_([GACS])\((\w+)\)", base.group(1) if base else ""):
-            add("keyboard (ZMK hold)", f"hold {key}", f"{mods[mod]} ({'left' if side == 'L' else 'right'} hand)")
-
-
 def fish():
     try:
         out = subprocess.run(["fish", "-c", "bind --user"], capture_output=True, text=True, timeout=10).stdout
@@ -159,7 +143,7 @@ def apps():
 
 def main():
     pat = re.compile(sys.argv[1], re.I) if len(sys.argv) > 1 else None
-    niri(); zmk(); fish(); apps()
+    niri(); fish(); apps()
     rows = [r for r in ROWS if not pat or pat.search(r[1])]
     w0 = max((len(r[0]) for r in rows), default=0)
     w1 = min(max((len(r[1]) for r in rows), default=0), 32)
