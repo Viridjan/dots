@@ -66,3 +66,4 @@
 - [DMS island battery](dms-island-battery.md) — no per-machine bar widgets; island status = battery (hidden without one); lens = island media group, off
 - [report vs log](feedback-report-vs-log.md) — "report" = sysup failure report on ntfy (fetch it), "log" = local sysup.log
 - [stow repo wins](feedback-stow-repo-wins.md) — stow conflicts: repo copy wins, live moved to stow-replaced backup; Plancia clones only dots (all-repos feature)
+- [Plancia first run](plancia-first-run.md) — 2026-12-08 fresh-install fixes (greeter, dms.service, keyserver, stow, rebase); Plancia now boots niri

@@ -12,6 +12,12 @@ What the first run does, the one-time personal steps, optional extras, KDE and f
   until you pick one with `sysup --profile`)
 - installs Codex CLI with the official standalone installer (then run `codex login`)
 - enables systemd services
+- boots into the DMS login screen with niri preselected (greetd, `graphical.target`, the DMS
+  shell enabled for the session); Hyprland and Sway are uninstalled when nothing needs them,
+  so niri and (with `--feature kde on`) Plasma are the only sessions
+- replaces live config files that clash with the repo (old ones kept in
+  `~/.local/state/dots/stow-replaced-<time>/`)
+- clones every `projects.toml` repo on the desktop and Surface, only `dots` elsewhere
 - sets up Claude Code plugins
 
 ## Personal setup (after the script)
