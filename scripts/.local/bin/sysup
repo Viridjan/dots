@@ -3802,7 +3802,8 @@ check_foreign_orphans() {
         _queue_fix orphans "$(echo $orphans)"
         # Not a warning (2026-12-08, user: it showed in every report): --update removes
         # orphans before upgrading anyway (_remove_orphans).
-        info "$(wc -w <<< "$orphans") orphan(s) left — the next --update removes them"; return
+        local -a ol; read -ra ol <<< "${orphans//$'\n'/ }"
+        info "${#ol[@]} orphan(s) left — the next --update removes them"; return
     fi
     _remove_orphans "$(echo $orphans)"
 }
