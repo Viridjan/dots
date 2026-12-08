@@ -523,6 +523,7 @@ Package lists are TOML (`#` comments inside the arrays are fine):
 | `packages.toml` `[paru].remove` | Force-removed (`pacman -Rdd`) before install (conflict resolution) |
 | `packages.toml` `[paru].drop` | Uninstalled only if nothing needs them: demoted (`-D --asdeps`) with the local removes, then `-Rns` of new orphans; never a package this machine installs (Hyprland/Sway, 2026-12-08) |
 | `packages.toml` `[paru].keep` | Base system from the OS installer (base, firmware, ucode, bootloader, keyrings…): only known — never installed/removed, not reported unlisted, never offered by prune-unlisted |
+| profile `[paru].drop` | Shared packages one profile doesn't want: left out of its install list and demoted/removed when unneeded (Plancia: `vesktop-bin`) |
 | `packages.toml` `[paru].skip` | Skipped by install + audit even if listed above |
 | `packages.toml` `[paru].hold` | Installed normally but excluded from automatic upgrades and rebuilds |
 | `packages.toml` `[paru].pin` | `repo/name`: held from `-Syuu`, then `pacman -S --needed repo/name` (fixed source repo) |

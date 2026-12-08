@@ -278,6 +278,12 @@ class ResolveTests(Tmp):
         self.assertEqual(self.cli("report-name", "").returncode, 0)
         self.assertNotIn("name", S.load_local(self.cfg_path)["report"])
 
+    def test_profile_drop_removes_a_shared_package_here_only(self):
+        self.repo.profiles["desktop"].setdefault("paru", {})["drop"] = ["steam"]
+        r = S.resolve(self.repo, self.cfg)
+        self.assertNotIn("steam", r["paru_install"])
+        self.assertIn("steam", r["paru_demote"])
+
     def test_unlisted_rows(self):
         out = self.root / "plan"
         S.write_plan(self.repo, self.cfg, out)

@@ -307,7 +307,9 @@ def resolve(repo: Repo, cfg: dict) -> dict:
     skip = pk.get("paru", {}).get("skip", [])
     out = {}
     for src in ("paru", "flatpak"):
-        drop = set(cfg[src]["remove"]) | set(cfg["declined"][src]) | (set(skip) if src == "paru" else set())
+        # profile [paru].drop: shared packages this profile doesn't want (Plancia: vesktop-bin).
+        drop = (set(cfg[src]["remove"]) | set(cfg["declined"][src]) | (set(skip) if src == "paru" else set())
+                | set(prof.get(src, {}).get("drop", [])))
         wanted = (pk.get(src, {}).get("install", []) + prof.get(src, {}).get("install", [])
                   + feature_pkgs(repo, cfg, src) + cfg[src]["add"])
         out[f"{src}_install"] = [p for p in _uniq(wanted) if p not in drop]
@@ -318,7 +320,8 @@ def resolve(repo: Repo, cfg: dict) -> dict:
     out["paru_remove"] = [p for p in _uniq(pk.get("paru", {}).get("remove", [])) if p not in out["paru_install"]]
     # [paru].drop: uninstalled only when nothing needs them (demoted the same way), never
     # a package this machine installs (2026-12-08: Hyprland/Sway, user: "nothing required").
-    out["paru_demote"] = [p for p in _uniq(cfg["paru"]["remove"] + pk.get("paru", {}).get("drop", []))
+    out["paru_demote"] = [p for p in _uniq(cfg["paru"]["remove"] + pk.get("paru", {}).get("drop", [])
+                                           + prof.get("paru", {}).get("drop", []))
                           if p not in out["paru_install"] or p in cfg["paru"]["remove"]]
     out["flatpak_remove"] = _uniq(pk.get("flatpak", {}).get("remove", []))
     out["ignore"] = _uniq(cfg["ignored"]["paru"] + cfg["ignored"]["flatpak"])

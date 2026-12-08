@@ -27,6 +27,9 @@ install = [
     "egl-wayland",         # Wayland EGL on NVIDIA (niri)
 ]
 
+# Shared packages not wanted here: uninstalled when nothing needs them (2026-12-08, user).
+drop = ["vesktop-bin"]
+
 [systemd]
 # limine-snapper-sync: limine machines only (the Surface boots via GRUB)
 enable = ["limine-snapper-sync.service"]
