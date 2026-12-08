@@ -4,7 +4,7 @@ hostname = "surface"
 # Default dotfile set (dotsets/<name>/); each machine may pick another.
 dotset = "viridjan"
 # Behaviour switches read by sysup (_has_feature).
-features = ["linux-surface"]
+features = ["linux-surface", "all-repos"]
 
 [paru]
 install = [

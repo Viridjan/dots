@@ -27,7 +27,7 @@ def fixture_repo(root: Path) -> Path:
         '[flatpak]\ninstall = ["com.spotify.Client"]\nremove = ["org.old.App"]\n'
         '[systemd]\nenable = ["cups", "bluetooth"]\nuser = ["mpd"]\n[npm]\ninstall = ["@x/dsh"]\n[uv]\ninstall = ["graphifyy"]\n[ufw]\nallow = ["2234/tcp"]\n')
     (d / "profiles/desktop.toml").write_text(
-        'description = "Tower"\nhostname = "desktop"\ndotset = "mine"\nfeatures = ["amd-gpu-tuning"]\n'
+        'description = "Tower"\nhostname = "desktop"\ndotset = "mine"\nfeatures = ["amd-gpu-tuning", "all-repos"]\n'
         '[paru]\ninstall = ["vulkan-radeon", "fish"]\n[systemd]\nenable = ["ollama", "cups"]\n[ufw]\nallow = ["from 192.168.1.0/24 to any port 22", "2234/tcp"]\n')
     (d / "profiles/surface.toml").write_text(
         'description = "Tablet"\nhostname = "surface"\ndotset = "mine"\nfeatures = ["linux-surface"]\n')
@@ -175,7 +175,7 @@ class ResolveTests(Tmp):
         self.assertEqual(r["paru_install"][-1], "lact")          # profile feature
         self.assertNotIn("plasma-meta", r["paru_install"])
         self.cfg["features"] = ["kde"]                            # local opt-in
-        self.assertEqual(S.features(self.repo, self.cfg), ["amd-gpu-tuning", "kde"])
+        self.assertEqual(S.features(self.repo, self.cfg), ["amd-gpu-tuning", "all-repos", "kde"])
         r = S.resolve(self.repo, self.cfg)
         self.assertIn("plasma-meta", r["paru_install"])
         self.assertIn("org.kde.X", r["flatpak_install"])
@@ -218,7 +218,7 @@ class ResolveTests(Tmp):
         self.assertEqual(self.cli("feature", "kde", "maybe").returncode, 2)
 
     def test_features(self):
-        self.assertEqual(S.features(self.repo, self.cfg), ["amd-gpu-tuning"])
+        self.assertEqual(S.features(self.repo, self.cfg), ["amd-gpu-tuning", "all-repos"])
 
 
 
@@ -242,7 +242,18 @@ class ResolveTests(Tmp):
         self.assertEqual(read("paru-demote.list"), [])
         env = subprocess.run(["bash", "-c", f'source "{out}/env"; echo "$SYSUP_PROFILE|$SYSUP_DOTSET|$SYSUP_DOTSET_DIR|$SYSUP_FEATURES"'],
                              capture_output=True, text=True, check=True).stdout.strip()
-        self.assertEqual(env, f"desktop|mine|{self.dots}/dotsets/mine|amd-gpu-tuning")
+        self.assertEqual(env, f"desktop|mine|{self.dots}/dotsets/mine|amd-gpu-tuning all-repos")
+
+    def test_without_all_repos_only_dots_is_cloned(self):
+        self.repo.profiles["desktop"]["features"] = ["amd-gpu-tuning"]
+        out = self.root / "plan"
+        S.write_plan(self.repo, self.cfg, out)
+        self.assertEqual((out / "projects.list").read_text().split(), ["git@x:dots.git"])
+        self.assertEqual((out / "project-builds.list").read_text(), "")
+        S.write_plan(self.repo, self.cfg, out, repos_selected=["dots"], repos_seen=["dots"])
+        self.assertEqual((out / "projects.list").read_text().split(), ["git@x:dots.git"])  # new app not auto-picked
+        S.write_plan(self.repo, self.cfg, out, repos_selected=["app"])
+        self.assertEqual((out / "projects.list").read_text().split(), ["git@x:app.git"])  # menu choice wins
 
     def test_write_plan_selections(self):
         out = self.root / "plan"
@@ -591,6 +602,8 @@ class RepoMenuTests(Tmp):
         self.home = self.root / "Projects"
         (self.home / "old").mkdir(parents=True)
         self.listing = [("Me/dots", ""), ("Me/new", "fresh"), ("Me/old", "")]
+        self.cfg_path.parent.mkdir(parents=True, exist_ok=True)
+        self.cfg_path.write_text('features = ["all-repos"]\n')  # desktop/surface: every projects.toml repo
 
     def rows(self, sel=None, listing=None):
         cfg = S.load_local(self.cfg_path)

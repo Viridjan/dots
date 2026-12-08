@@ -64,3 +64,5 @@
 - [one app per scope](feedback-one-app-per-scope.md) — 2026-12-08 cleanup: one app per job; check overlap before adding apps; Dux Player needs mpv
 - [minimal niri shortcuts](feedback-minimal-niri-shortcuts.md) — 2026-12-08 binds cut to 86, no app-launch binds but ⌘⏎; overlay tabs app+niri, grouped, one key per row
 - [DMS island battery](dms-island-battery.md) — no per-machine bar widgets; island status = battery (hidden without one); lens = island media group, off
+- [report vs log](feedback-report-vs-log.md) — "report" = sysup failure report on ntfy (fetch it), "log" = local sysup.log
+- [stow repo wins](feedback-stow-repo-wins.md) — stow conflicts: repo copy wins, live moved to stow-replaced backup; Plancia clones only dots (all-repos feature)

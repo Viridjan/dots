@@ -16,7 +16,8 @@ Bare `sysup` in a terminal opens a menu (needs `fzf`): update, check, actions
 (grouped, Enter marks, Ctrl-R or the top Run row runs them), repos, options
 (`--adopt`, `--clean`), profile. **Repos to clone on this PC** lists
 `projects.toml` plus your GitHub account's non-archived repos; your last choice is
-pre-marked and repos added since then start marked. Save stores the marks for this
+pre-marked and repos added since then start marked. Without a choice, the desktop and the
+Surface (feature `all-repos`) clone every `projects.toml` repo, other machines only `dots`. Save stores the marks for this
 machine and clones the missing ones (`sysup --actions repos`); unmarking never deletes
 a clone. **Profile** shows the status and changes the GitHub account (default: the
 `gh` login). Esc goes back; a run
@@ -99,8 +100,10 @@ that file *into the repo* — overwriting the tracked copy with whatever was liv
 — and then symlinked to it. On a machine whose config had drifted this silently
 replaced repo content, and the only evidence was an unexplained `git diff`.
 
-Now a conflict is reported and left alone. Nothing is overwritten and no user
-file is deleted. To take the live files over deliberately:
+Now the repo wins (2026-12-08): a live file in the way is moved to
+`~/.local/state/dots/stow-replaced-<time>/<package>/` and the repo copy is linked in its place.
+Anything stow still refuses is reported and offered as a fix at the end. To keep the live files
+instead (copy them into the repo):
 
 ```bash
 sysup --adopt      # backs up every conflicting file first

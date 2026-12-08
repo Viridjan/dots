@@ -483,7 +483,7 @@ FileChooser to Nautilus; a cold D-Bus start for a picker SEGVs it (GTK fallback 
 Dux Calendar (`dcal`) is the calendar: calendar mime types pinned in `mimeapps`,
 `dsearch` + `dcal` in `[systemd].user`; Google account added with `dcal account add google`.)
 
-`projects.toml` — `[[repo]]` entries (name + SSH URL) cloned into `~/Projects/` during the `clone_projects` bootstrap phase (missing ones only; local `[select] repos` limits which, and adds `owner/name` repos picked in the menu's repo list).
+`projects.toml` — `[[repo]]` entries (name + SSH URL) cloned into `~/Projects/` during the `clone_projects` bootstrap phase (missing ones only; without a repo-menu choice every entry only on profiles with feature `all-repos` (desktop, surface), elsewhere only `dots` (`default_repos`, 2026-12-08); local `[select] repos` limits which, and adds `owner/name` repos picked in the menu's repo list).
 Optional `build = "<cmd>"` → plan `project-builds.list` (`name\tcmd`) →
 `update_projects` (install phase + `--update`): `git pull --ff-only`, then runs
 the command in the repo at lowest priority when HEAD differs from
@@ -815,8 +815,8 @@ Stop Windows VM: `cd ~/Projects/dots/windows && docker compose down`
   and the Surface profile, so each run removed it. The old hardcoded
   `_swap_pkg libreoffice` is gone.
 - **Automount lives in `scripts/.local/lib/sysup/automount.sh`**, sourced on
-  first call by the `automount_disks` stub (path `${BASH_SOURCE%/*}/../lib`, so
-  it resolves in the repo and via the stowed `~/.local/lib` link). Tests that need
+  first call by the `automount_disks` stub (path `$SYSUP_LIB/automount.sh`, from the resolved
+  script path: the relative `${BASH_SOURCE%/*}` broke `bash sysup` run in its own dir, 2026-12-08). Tests that need
   `_fstab_escape` first `source "$_AUTOMOUNT_LIB"`.
 - **DMS and Git actions.** One `dms-import` entry applies the seven repository
   overrides including colors. It does not pull Git or deploy links. `export`
@@ -867,7 +867,11 @@ Stop Windows VM: `cd ~/Projects/dots/windows && docker compose down`
   *before* log rotation; a second run exits with a message. `--help` skips
   runtime init entirely (no lock, no log rotation, no stamps). Main execution is guarded by a
   `BASH_SOURCE` check so tests can source the file for its functions.
-- **Stow no longer uses `--adopt` by default.** Conflicts are reported and left
+- **Stow: the repo wins (2026-12-08, user).** A conflicting live file is moved to
+  `$STAMP_DIR/stow-replaced-<time>/<pkg>/` by `_stow_repo_wins` and the package restowed; only
+  what is still left (e.g. "not owned by stow") is reported and queued as a fix.
+  On a folded ~/.claude this replaces newer live memory files too (backup kept).
+- **Stow no longer uses `--adopt` by default.** Remaining conflicts are reported and left
   untouched; `--adopt` opts in and backs both live and repository versions up to
   unique `~/.local/state/dots/adopt-backup-<ts>-<suffix>/` directories first.
   Backup failures or unknown Stow conflict formats cancel adoption. Both

@@ -2244,6 +2244,24 @@ class MalwareReportTests(FixtureCase):
         self.assertNotIn("AFTER", r.stdout)
 
 
+class StowRepoWinsTests(FixtureCase):
+    def test_live_file_in_the_way_is_moved_aside(self):
+        live = self.home / ".config/app/conf.txt"
+        live.parent.mkdir(parents=True)
+        live.write_text("live")
+        self.mock("stow", 'echo "  * cannot stow pkg/.config/app/conf.txt over existing target .config/app/conf.txt since neither a link nor a directory and --adopt not specified" >&2; exit 1')
+        r = self.shell('STAMP_DIR="$HOME/.state/dots"; _stow_repo_wins app --restow -t "$HOME" app; echo rc=$?')
+        self.assertIn("rc=0", r.stdout, r.stdout + r.stderr)
+        self.assertFalse(live.exists())
+        backups = list((self.home / ".state/dots").glob("stow-replaced-*/app/.config/app/conf.txt"))
+        self.assertEqual([b.read_text() for b in backups], ["live"])
+
+    def test_nothing_in_the_way_returns_1(self):
+        self.mock("stow", 'echo "  * existing target is not owned by stow: .config/x" >&2; exit 1')
+        r = self.shell('STAMP_DIR="$HOME/.state/dots"; _stow_repo_wins app -t "$HOME" app || echo rc=1')
+        self.assertIn("rc=1", r.stdout)
+
+
 class GraphicalLoginTests(FixtureCase):
     def setUp(self):
         super().setUp()

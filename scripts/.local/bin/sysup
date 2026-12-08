@@ -186,6 +186,25 @@ _offer_fixes() {
     info "fixes: $fixed applied, $left left"
 }
 
+# LABEL STOW-ARGS... (run in the stow dir): move every live file stow reports in
+# the way to $STAMP_DIR/stow-replaced-<time>/LABEL/, keeping its path. Returns 1
+# when nothing was moved (nothing to retry).
+_stow_repo_wins() {
+    local label=$1; shift
+    local -a args=("$@"); local target="$HOME" i t moved=0 bak
+    for i in "${!args[@]}"; do [[ "${args[i]}" == -t ]] && target=${args[i+1]}; done
+    bak="$STAMP_DIR/stow-replaced-$(date '+%Y%m%d-%H%M%S')/$label"
+    while IFS= read -r t; do
+        [[ -n "$t" && "$t" != /* && "/$t/" != *"/../"* ]] || continue
+        [[ -e "$target/$t" || -L "$target/$t" ]] || continue
+        mkdir -p -- "$bak/$(dirname -- "$t")" && mv -- "$target/$t" "$bak/$t" \
+            || { warn "stow '$label': could not move ${target/#"$HOME"/\~}/$t aside"; continue; }
+        moved=1
+    done < <(LC_ALL=C stow -n "${args[@]}" 2>&1 | _conflict_paths || true)
+    (( moved )) || return 1
+    warn "stow '$label': live files replaced by the repo copies (old ones in ${bak/#"$HOME"/\~})"
+}
+
 # Payload: stow dir, then the stow args (last = package), \x1f-separated.
 _fix_stow() {
     local -a args; local dir pkg target="$HOME" i t live repo bak="" changed=0 targets
@@ -1900,7 +1919,10 @@ _backup_dotset() {
         $failed || tree=$(git -C "$DOTS_DIR" write-tree) || failed=true
         unset GIT_INDEX_FILE
         rm -f "$idx"
-        $failed || commit=$(git -C "$DOTS_DIR" commit-tree "$tree" -p HEAD \
+        # A fresh machine has no git identity yet (git-identity is a later one-time action).
+        $failed || commit=$(GIT_AUTHOR_NAME=${GIT_AUTHOR_NAME:-sysup} GIT_AUTHOR_EMAIL=${GIT_AUTHOR_EMAIL:-sysup@localhost} \
+            GIT_COMMITTER_NAME=${GIT_COMMITTER_NAME:-sysup} GIT_COMMITTER_EMAIL=${GIT_COMMITTER_EMAIL:-sysup@localhost} \
+            git -C "$DOTS_DIR" commit-tree "$tree" -p HEAD \
             -m "sysup backup $set $(date '+%F %T') before $why") || failed=true
     fi
     if $failed; then warn "dotset backup failed — continuing without it"; return 0; fi
@@ -1978,6 +2000,11 @@ deploy_dotfiles() {
             _record "stow:$label" fail "adopt failed"; return 1
         fi
         if stow "$@" 2>/dev/null; then
+            _stowed+=("$label"); return 0
+        fi
+        # The repo wins (user, 2026-12-08): live files in the way are moved to a
+        # backup and the package stowed again. Only what is left goes to the fix queue.
+        if _stow_repo_wins "$label" "$@" && stow "$@" 2>/dev/null; then
             _stowed+=("$label"); return 0
         fi
         # Re-run visibly to capture why; stow reports conflicts on stderr.
@@ -2268,11 +2295,11 @@ setup_snapper() {
 }
 
 # ─── Automount disks (code in ../lib/sysup/automount.sh, loaded on use) ──
-_AUTOMOUNT_LIB="${BASH_SOURCE[0]%/*}/../lib/sysup/automount.sh"  # ~/.local/lib via stow, or the repo
+_AUTOMOUNT_LIB="$SYSUP_LIB/automount.sh"  # resolved like SYSUP_LIB: `bash sysup` from its own dir broke the relative form (2026-12-08)
 # shellcheck source=scripts/.local/lib/sysup/automount.sh
 automount_disks() { source "$_AUTOMOUNT_LIB" && automount_disks "$@"; }
 # Wifi passwords via Bitwarden (code in ../lib/sysup/wifi.sh, loaded on use).
-_WIFI_LIB="${BASH_SOURCE[0]%/*}/../lib/sysup/wifi.sh"
+_WIFI_LIB="$SYSUP_LIB/wifi.sh"
 # shellcheck source=scripts/.local/lib/sysup/wifi.sh
 wifi_export() { source "$_WIFI_LIB" && wifi_export "$@"; }
 # shellcheck source=scripts/.local/lib/sysup/wifi.sh

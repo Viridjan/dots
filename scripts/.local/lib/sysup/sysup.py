@@ -341,6 +341,13 @@ def report_url(repo: Repo, cfg: dict) -> str:
     return cfg["report"].get("url", repo.packages.get("report", {}).get("ntfy", ""))
 
 
+def default_repos(repo: Repo, cfg: dict) -> set:
+    """projects.toml names cloned without a repo-menu choice: all with feature all-repos
+    (desktop, surface), else only dots (2026-12-08: Plancia gets the dots repo only)."""
+    names = {p["name"] for p in repo.projects}
+    return names if "all-repos" in features(repo, cfg) else names & {"dots"}
+
+
 def write_plan(repo: Repo, cfg: dict, outdir: Path, stow_selected=None, repos_selected=None,
                repos_seen=None) -> None:
     """The list files sysup reads, plus a sourceable `env`."""
@@ -352,8 +359,10 @@ def write_plan(repo: Repo, cfg: dict, outdir: Path, stow_selected=None, repos_se
     if stow_selected is not None:   # selections name the base package
         stow = [p for p in stow if p.split("@", 1)[0] in stow_selected]
     # projects.toml entries added after the last repo-menu save (not in seen) count as selected.
-    projects = [p for p in repo.projects if repos_selected is None or p["name"] in repos_selected
-                or repos_seen is not None and p["name"] not in repos_seen]
+    dflt = default_repos(repo, cfg)
+    projects = [p for p in repo.projects if repos_selected is None and p["name"] in dflt
+                or p["name"] in (repos_selected or [])
+                or repos_seen is not None and p["name"] not in repos_seen and p["name"] in dflt]
     picked = [GH_URL.format(s) for s in repos_selected or [] if "/" in s]  # repo menu: owner/name
     # Audit membership ignores [declined]: a declined package is still known.
     prof = repo.profiles.get(cfg.get("profile"), {})
@@ -647,7 +656,8 @@ def repo_rows(repo: Repo, cfg: dict, listing, home: Path | None = None) -> list:
         return seen is not None and key not in seen
     def label(name, desc):
         return f"{name}{'  (cloned)' if (home / name).is_dir() else ''}{'  — ' + desc if desc else ''}"
-    rows = [("\t".join((p["name"], "projects.toml", "x" if sel is None or p["name"] in sel or new(p["name"]) else " ",
+    dflt = default_repos(repo, cfg)
+    rows = [("\t".join((p["name"], "projects.toml", "x" if p["name"] in (sel or []) or (sel is None or new(p["name"])) and p["name"] in dflt else " ",
                         label(p["name"], p.get("build") and "builds" or ""))))
             for p in repo.projects]
     acct = f"github: {github_account(cfg) or '?'}"
