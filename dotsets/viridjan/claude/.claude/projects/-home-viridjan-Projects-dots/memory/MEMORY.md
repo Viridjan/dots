@@ -62,3 +62,4 @@
 - [no boot splash](no-boot-splash.md) — 2026-12-07 Plymouth "three dots" screen removed via optimize `_no_boot_splash`; slow boot steps not investigated
 - [uniform output](feedback-uniform-output.md) — sysup Results recap same layout for every command; no per-command summaries
 - [one app per scope](feedback-one-app-per-scope.md) — 2026-12-08 cleanup: one app per job; check overlap before adding apps; Dux Player needs mpv
+- [minimal niri shortcuts](feedback-minimal-niri-shortcuts.md) — 2026-12-08 binds cut to 86, no app-launch binds but ⌘⏎; overlay tabs app+niri, grouped, one key per row
