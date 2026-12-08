@@ -9,4 +9,4 @@ User decided 2026-12-06: `graphify-out/` and `.graphifyignore` deleted from the 
 
 **Why:** unused graph = misleading answers + upkeep; CLAUDE.md, memory and LightRAG (`lightrag@dots`) cover the repo.
 
-**How to apply:** don't re-add a tracked graph. The graphify skill stays installed; run `/graphify` only when asked, and don't commit its output unless the user wants it kept. See [[lightrag-instances]], [[feedback-lowest-maintenance]].
+**How to apply:** don't re-add a tracked graph. The graphify skill stays installed; run `/graphify` only when asked, its output is gitignored (2026-12-08; local graphify-out/ deleted). See [[lightrag-instances]], [[feedback-lowest-maintenance]].

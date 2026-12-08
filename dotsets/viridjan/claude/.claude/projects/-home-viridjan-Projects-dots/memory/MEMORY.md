@@ -63,3 +63,4 @@
 - [uniform output](feedback-uniform-output.md) — sysup Results recap same layout for every command; no per-command summaries
 - [one app per scope](feedback-one-app-per-scope.md) — 2026-12-08 cleanup: one app per job; check overlap before adding apps; Dux Player needs mpv
 - [minimal niri shortcuts](feedback-minimal-niri-shortcuts.md) — 2026-12-08 binds cut to 86, no app-launch binds but ⌘⏎; overlay tabs app+niri, grouped, one key per row
+- [DMS island battery](dms-island-battery.md) — no per-machine bar widgets; island status = battery (hidden without one); lens = island media group, off
