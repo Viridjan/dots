@@ -218,10 +218,20 @@ class ResolveTests(Tmp):
     def test_preview_reads_the_effective_plan_without_creating_config(self):
         r = self.cli("preview")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("Pacman/AUR packages", r.stdout)
-        self.assertIn("System services", r.stdout)
+        self.assertIn("System services enabled", r.stdout)
         self.assertIn("git@x:app.git", r.stdout)
         self.assertFalse(self.cfg_path.exists())
+
+    def test_usage_types_follow_heading_comments_not_item_notes(self):
+        f = self.dots / "u.toml"
+        f.write_text('[paru]\ninstall = [\n    # Gaming\n    "steam",\n    # gperf: makedepend for x\n'
+                     '    "gperf",\n    # VR: Pico streaming\n    "alvr-bin",  # note\n]\n')
+        self.assertEqual(S.usage_types(f), {"steam": "Gaming", "gperf": "Gaming", "alvr-bin": "VR"})
+        plan = self.dots / "plan"; plan.mkdir()
+        (plan / "paru-install.list").write_text("steam\nalvr-bin\nlocalpkg\n")
+        text = S.preview_text(plan, "p", "d", [], 80, S.usage_types(f))
+        self.assertLess(text.index("── Gaming (1)"), text.index("── VR (1)"))
+        self.assertIn("── Added on this machine (1)", text)
 
     def test_first_run_done_when_once_actions_stamped(self):
         self.cfg_path.parent.mkdir(parents=True, exist_ok=True)

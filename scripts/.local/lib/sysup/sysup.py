@@ -32,6 +32,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import socket
 import subprocess
 import sys
@@ -399,6 +400,85 @@ def selected_projects(repo: Repo, cfg: dict, repos_selected, repos_seen) -> tupl
         if clone_destinations.setdefault(name, url) != url:
             raise ConfigError(f"selected repositories share a clone directory: {name}")
     return projects, clone_destinations
+
+
+def _grid(title: str, names: list, width: int) -> list:
+    """One table: a title rule with the count, then the names in as many columns as fit."""
+    if not names:
+        return []
+    col = max(map(len, names)) + 2
+    ncols = max(1, (width - 2) // col)
+    nrows = -(-len(names) // ncols)
+    out = [f"── {title} ({len(names)}) " + "─" * max(0, width - len(title) - len(str(len(names))) - 7)]
+    for r in range(nrows):
+        out.append("  " + "".join(n.ljust(col) for n in names[r::nrows]).rstrip())
+    return out + [""]
+
+
+def _table(title: str, header: tuple, rows: list, width: int) -> list:
+    """One table with aligned columns (rows are tuples)."""
+    if not rows:
+        return []
+    w = [max(len(str(x)) for x in col) for col in zip(header, *rows)]
+    line = lambda r: "  " + "  ".join(str(x).ljust(n) for x, n in zip(r, w)).rstrip()
+    out = [f"── {title} ({len(rows)}) " + "─" * max(0, width - len(title) - len(str(len(rows))) - 7),
+           line(header), "  " + "  ".join("─" * n for n in w)]
+    return out + [line(r) for r in rows] + [""]
+
+
+def usage_types(*files: Path) -> dict:
+    """{name: heading} from the `# Heading` comment above each item of every `install = [`
+    array (the usage groups in packages.toml and the profiles). First comment line wins."""
+    out = {}
+    for f in files:
+        if not f.exists():
+            continue
+        head, inside, prev_comment = "Other", False, False
+        for line in f.read_text().splitlines():
+            t = line.strip()
+            if re.match(r"install\s*=\s*\[", t):
+                inside, head = True, "Other"
+            elif inside and t.startswith("]"):
+                inside = False
+            elif inside and t.startswith("#"):
+                text = t.lstrip("# ").strip()
+                # A block's first line is the heading; `# pkg: why` and `# app.id …` are item notes.
+                if not prev_comment and text and not (text[0].islower() and re.match(r"[\w.+@-]+:\s|\S*\.\S*\s", text)):
+                    head = re.split(r"\s+[—(-]\s*|:\s|\s*\(", text, maxsplit=1)[0] or head
+                prev_comment = True
+                continue
+            elif inside:
+                for name in re.findall(r'"([^"]+)"', t.split("#", 1)[0]):
+                    out.setdefault(name, head)
+            prev_comment = False
+    return out
+
+
+def preview_text(plan: Path, profile: str, dotset: str, feats: list, width: int = 100,
+                 groups: dict | None = None) -> str:
+    """`sysup --plan`: the resolved plan as one table per use (install, remove, services...)."""
+    rd = lambda n: [r for r in (plan / f"{n}.list").read_text().splitlines() if r] if (plan / f"{n}.list").exists() else []
+    out = [f"Profile: {profile}   Dotfiles: {dotset}", f"Features: {', '.join(feats) or 'none'}", ""]
+    groups = groups or {}
+    by = {}
+    for n in rd("paru-install") + rd("flatpak-install"):
+        by.setdefault(groups.get(n, "Added on this machine"), []).append(n)
+    for head in sorted(by, key=lambda h: (h == "Added on this machine", h.lower())):
+        out += _grid(head, sorted(by[head]), width)
+    tools = [(n, "npm") for n in rd("npm-install")] + [(n, "uv") for n in rd("uv-install")]
+    out += _table("Command-line tools", ("tool", "installer"), tools, width)
+    out += _grid("Removed: pacman, forced (conflicts, retired apps)", sorted(rd("paru-remove")), width)
+    out += _grid("Removed: pacman, only if nothing needs them", sorted(rd("paru-demote")), width)
+    flat = [r.split("\t") for r in rd("flatpak-remove")]
+    out += _table("Removed: flatpak", ("app", "after this is installed"),
+                  [(r[0], ":".join(r[1:]) or "—") for r in flat], width)
+    out += _grid("System services enabled", rd("systemd-enable"), width)
+    out += _grid("User services enabled", rd("systemd-user"), width)
+    out += _grid("Dotfile packages linked", rd("stow"), width)
+    out += _table("Repositories cloned into ~/Projects", ("name", "url"),
+                  [tuple(r.split("\t", 1)) if "\t" in r else (r.rsplit("/", 1)[-1].removesuffix(".git"), r)
+                   for r in rd("projects")], width)
+    return "\n".join(out).rstrip() + "\n"
 
 
 def write_plan(repo: Repo, cfg: dict, outdir: Path, stow_selected=None, repos_selected=None,
@@ -939,24 +1019,12 @@ def main(argv) -> int:
         if cmd == "plan":
             write_plan(repo, cfg, Path(args[0]), *picks)
         else:
-            print(f"Profile: {cfg['profile']}   Dotfiles: {cfg['dotset']}")
-            print(f"Features: {', '.join(features(repo, cfg)) or 'none'}")
             with tempfile.TemporaryDirectory(prefix="sysup-preview.") as directory:
                 plan = Path(directory)
                 write_plan(repo, cfg, plan, *picks)
-                for name, title in (
-                    ("paru-install", "Pacman/AUR packages"), ("paru-remove", "Package conflict removals"),
-                    ("paru-demote", "Packages to demote"), ("flatpak-install", "Flatpak apps"),
-                    ("flatpak-remove", "Flatpak retirements and migrations"), ("npm-install", "npm tools"),
-                    ("uv-install", "uv tools"), ("systemd-enable", "System services"),
-                    ("systemd-user", "User services"), ("stow", "Dotfile packages"),
-                    ("projects", "Repositories"),
-                ):
-                    rows = (plan / f"{name}.list").read_text().splitlines()
-                    if rows:
-                        print(f"\n{title}")
-                        for row in rows:
-                            print('  ' + row.replace('\t', ' '))
+                files = [repo.root / "packages.toml", repo.root / "profiles" / f"{cfg['profile']}.toml"]
+                print(preview_text(plan, cfg["profile"], cfg["dotset"], features(repo, cfg),
+                                   shutil.get_terminal_size((100, 24)).columns, usage_types(*files)))
         return 0
     if cmd == "unlisted" and len(args) == 1:
         print("\n".join(unlisted_rows(Path(args[0]))))
