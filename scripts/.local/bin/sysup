@@ -4953,15 +4953,15 @@ _menu() {
     while :; do
         first=false; _first_run_pending && first=true
         mode=$({
-            printf '%s\t%s\n' update "Upgrade + install listed packages, clean caches"
+            # ">" marks a submenu. Uninstalling unlisted apps is part of the update.
             printf '%s\t%s\n' \
-                check   "Check system health" \
-                apps    "Uninstall unlisted apps…" \
-                dotfiles "Dotfiles…" \
-                repos   "Repositories to clone on this PC…" \
-                profile "Profile and setup…" \
-                plan    "Preview the current plan" \
-                actions "Advanced actions…"
+                update   "Upgrade + install + clean" \
+                check    "Check system health" \
+                dotfiles "Dotfiles >" \
+                repos    "Repositories to clone on this PC >" \
+                profile  "Profile and setup >" \
+                plan     "Preview the current plan" \
+                actions  "Advanced actions >"
             $first && printf '%s\t%s\n' first "First run or resume setup"
             # Run modifiers: Enter toggles, kept until the menu quits.
             for flag in --adopt --clean; do
@@ -4980,7 +4980,6 @@ _menu() {
             update)  _menu_run "$self" --update "${opts[@]}" || return; return 0 ;;
             check)   _menu_run "$self" --check "${opts[@]}" || return; return 0 ;;
             actions) ids=$(_menu_actions) || continue; _menu_run "$self" --actions "$ids" "${opts[@]}" || return; return 0 ;;
-            apps)    _menu_run "$self" --actions prune-unlisted "${opts[@]}" || return; return 0 ;;
             dotfiles)
                 ids=$(_menu_dotfiles) || continue
                 _menu_run "$self" --actions "$ids" "${opts[@]}" || return
@@ -4988,7 +4987,7 @@ _menu() {
             plan)    _py preview; _menu_pause ;;
             repos)   _menu_repos || continue; _menu_run "$self" --actions repos "${opts[@]}" || return; return 0 ;;
             --adopt|--clean)
-                flag=${mode%%$'\t'*}; [[ $flag == --adopt ]] && pos=9 || pos=10
+                flag=${mode%%$'\t'*}; [[ $flag == --adopt ]] && pos=8 || pos=9
                 $first && pos=$((pos + 1))
                 if [[ " ${opts[*]} " == *" $flag "* ]]; then
                     keep=(); for o in "${opts[@]}"; do [[ "$o" == "$flag" ]] || keep+=("$o"); done

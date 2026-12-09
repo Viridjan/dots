@@ -14,7 +14,7 @@ sysup --help                    # everything else
 ```
 
 After initial setup, bare `sysup` opens the menu in a terminal with `fzf`.
-**Uninstall unlisted apps** is also offered at the end of an interactive update:
+**Upgrade + install + clean** ends with the unlisted-apps picker when there are any:
 apps start marked (uninstalled, pacman ones only if nothing needs them), system
 packages unmarked; whatever stays unmarked is ignored on this machine from then on. **Dotfiles** groups apply, save, and upload actions. In **Advanced
 actions**, Enter marks an action and Ctrl-R or the Run row starts the selection.

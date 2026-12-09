@@ -751,7 +751,7 @@ Stop Windows VM: `cd ~/Projects/dots/windows && docker compose down`
   be run on AMD64 processors with v4 microarchitecture support"); `1.27.4-3` runs on v3.
 - **Menu (2026-11-08).** Bare `sysup` with stdin+stdout on a TTY and `fzf`
   installed runs `_menu`; otherwise help (timer, pipes, tests). `_menu` loops:
-  main screen update / first run / check / actions / repos / `[x] adopt` `[ ] clean` / profile (q or Esc quits;
+  main screen (2026-12-09: no "…"; ">" marks a submenu; unlisted apps only via the update) Upgrade + install + clean / check / Dotfiles > / Repositories > / Profile and setup > / preview plan / Advanced actions > / first run / `[x] adopt` `[ ] clean` (q or Esc quits;
   no search line: `_MENU_FZF` = `--no-input --bind=q:abort`, 2026-11-25);
   first run (`_first_run_ids`) = `--actions sources,install,dotfiles,services,repos` (`dotfiles` = the
   phase, accepted by `--actions` though not in `MENU_ORDER`; also the menu's Dotfiles → Apply row)
