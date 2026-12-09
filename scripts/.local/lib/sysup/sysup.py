@@ -455,8 +455,10 @@ def usage_types(*files: Path) -> dict:
 
 
 def preview_text(plan: Path, profile: str, dotset: str, feats: list, width: int = 100,
-                 groups: dict | None = None) -> str:
-    """`sysup --plan`: the resolved plan as one table per use (install, remove, services...)."""
+                 groups: dict | None = None, installed: set | None = None) -> str:
+    """`sysup --plan`: the resolved plan as one table per use (install, remove, services...).
+    Removal lists show only what is installed now (`installed`): the rest is a blocklist
+    that changes nothing on this machine."""
     rd = lambda n: [r for r in (plan / f"{n}.list").read_text().splitlines() if r] if (plan / f"{n}.list").exists() else []
     out = [f"Profile: {profile}   Dotfiles: {dotset}", f"Features: {', '.join(feats) or 'none'}", ""]
     groups = groups or {}
@@ -467,10 +469,13 @@ def preview_text(plan: Path, profile: str, dotset: str, feats: list, width: int 
         out += _grid(head, sorted(by[head]), width)
     tools = [(n, "npm") for n in rd("npm-install")] + [(n, "uv") for n in rd("uv-install")]
     out += _table("Command-line tools", ("tool", "installer"), tools, width)
-    out += _grid("Removed: pacman, forced (conflicts, retired apps)", sorted(rd("paru-remove")), width)
-    out += _grid("Removed: pacman, only if nothing needs them", sorted(rd("paru-demote")), width)
-    flat = [r.split("\t") for r in rd("flatpak-remove")]
-    out += _table("Removed: flatpak", ("app", "after this is installed"),
+    installed = installed_names() if installed is None else installed
+    out += _grid("To uninstall now: pacman, forced (conflicts, retired apps)",
+                 sorted(n for n in rd("paru-remove") if n in installed), width)
+    out += _grid("To uninstall now: pacman, only if nothing needs them",
+                 sorted(n for n in rd("paru-demote") if n in installed), width)
+    flat = [r.split("\t") for r in rd("flatpak-remove") if r.split("\t")[0] in installed]
+    out += _table("To uninstall now: flatpak", ("app", "after this is installed"),
                   [(r[0], ":".join(r[1:]) or "—") for r in flat], width)
     out += _grid("System services enabled", rd("systemd-enable"), width)
     out += _grid("User services enabled", rd("systemd-user"), width)
@@ -565,6 +570,17 @@ DAY = re.compile(rb'\{"date":"(\d{4}-\d{2}-\d{2})","active":\d+,"apps":(\{[^{}]*
 
 def _run(*cmd) -> list:
     return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout.split()
+
+
+def installed_names() -> set:
+    """Every installed pacman package (exact names, not providers) and flatpak app."""
+    found = set()
+    for cmd in (["pacman", "-Qq"], ["flatpak", "list", "--app", "--columns=application"]):
+        try:
+            found |= set(subprocess.run(cmd, capture_output=True, text=True, timeout=30).stdout.split())
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return found
 
 
 def detect_explicit() -> dict:

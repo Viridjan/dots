@@ -233,6 +233,16 @@ class ResolveTests(Tmp):
         self.assertLess(text.index("── Gaming (1)"), text.index("── VR (1)"))
         self.assertIn("── Added on this machine (1)", text)
 
+    def test_preview_lists_only_installed_removals(self):
+        plan = self.dots / "plan"; plan.mkdir()
+        (plan / "paru-remove.list").write_text("vim\nnodejs\n")
+        (plan / "flatpak-remove.list").write_text("org.a.App\torg.b.App\n")
+        text = S.preview_text(plan, "p", "d", [], 80, {}, {"vim"})
+        self.assertIn("vim", text)
+        self.assertNotIn("nodejs", text)
+        self.assertNotIn("flatpak", text)
+        self.assertNotIn("uninstall", S.preview_text(plan, "p", "d", [], 80, {}, set()))
+
     def test_first_run_done_when_once_actions_stamped(self):
         self.cfg_path.parent.mkdir(parents=True, exist_ok=True)
         self.cfg_path.write_text('[once]\nfish = 2026-11-01\n')

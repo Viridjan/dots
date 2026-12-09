@@ -13,7 +13,7 @@ does everything; its TOML side is one stdlib helper,
 ## Commands
 
 ```bash
-sysup --update / --check / --status / --plan / --help              # --plan: resolved lists as tables, changes nothing; installs grouped by the `# Heading` comments in install arrays (`usage_types`; `# pkg: why` lines are notes)
+sysup --update / --check / --status / --plan / --help              # --plan: resolved lists as tables, changes nothing; installs grouped by the `# Heading` comments in install arrays (`usage_types`; `# pkg: why` lines are notes); removal lists only show what is installed now
 sysup --first-run                                               # new-machine setup (profile + KDE questions, then the run); install.sh ends with it
 sysup --feature kde on|off                                      # local optional feature (packages.toml [feature.<name>] package sets)
 python3 -B scripts/.local/lib/sysup/sysup.py plan /tmp/plan      # write the run plan sysup reads
