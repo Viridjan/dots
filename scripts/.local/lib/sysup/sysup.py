@@ -94,7 +94,7 @@ ACTIONS = {
     "stow-symlinks": ("dotfiles", "Refresh configuration links", "Refresh Stow/niri links. Conflicts stay unless --adopt was passed."),
     "dms-import": ("dotfiles", "Apply repository DMS settings", "Overwrite the live DMS overrides, including colors. No Git pull."),
     "audit": ("health", "Check system health", "Inspect packages, firmware, malware and database integrity."),
-    "prune-unlisted": ("packages", "Uninstall unlisted apps", "Pick from every installed app no package list knows; marked ones are uninstalled (only if nothing needs them), unmarked ones are ignored from then on."),
+    "prune-unlisted": ("packages", "Uninstall unlisted apps", "Pick from every installed app no package list knows; nothing starts marked; marked ones are uninstalled (only if nothing needs them), the rest are offered again next time."),
     "orphan-removal": ("packages", "Remove orphan packages", "Remove unused dependencies. Also runs the system health check."),
     "rebuild": ("packages", "Rebuild affected packages", "Reinstall packages flagged by rebuild-detector or built for an old Python; holds excluded. Runs the health check."),
     "pacnew-merge": ("health", "Merge pending configuration files", "Review .pacnew files interactively with pacdiff. Runs the health check."),

@@ -206,19 +206,19 @@ _offer_fixes() {
 }
 
 # System packages a fresh install marks explicit but no list names (drivers,
-# bootloader, CachyOS config): offered unmarked by prune-unlisted, so a review
-# keeps them unless the user marks one.
+# bootloader, CachyOS config): listed in their own group by prune-unlisted.
 _SYSTEM_PKG_RE='^(nvidia.*|.*-dkms|.*-headers|.*-utils|mesa.*|vulkan-.*|lib32-.*|xf86-.*|xorg-.*|grub.*|efibootmgr|os-prober|plymouth.*|chwd|cachyos-.*|.*-settings|pipewire.*|wireplumber|alsa-.*|sof-firmware|btrfs-progs|dosfstools|e2fsprogs|exfatprogs|ntfs-3g|snapper|snap-pac|networkmanager.*|wpa_supplicant|iwd|bluez.*|power-profiles-daemon|ufw|dmidecode|man-db|man-pages|.*-meta)$'
 
 # Uninstall apps no package list knows (2026-12-08: a fresh CachyOS install
-# brings many). One picker: apps start marked, system-like packages unmarked.
-# Marked: pacman packages are demoted and removed only when nothing needs them
-# (_demote_packages), flatpaks uninstalled. Unmarked: added to local [ignored].
+# brings many). One picker, nothing pre-marked (2026-12-09, user): marked pacman
+# packages are demoted and removed only when nothing needs them
+# (_demote_packages), flatpaks uninstalled. Unmarked ones stay unlisted and are
+# offered again next time.
 prune_unlisted() {
     if ! _fix_tty || ! command -v fzf &>/dev/null; then
         warn "prune-unlisted needs a terminal and fzf"; return 0
     fi
-    local rows src name pick=() keep=() tmp input marks n
+    local rows src name pick=() tmp input n
     if (( $# )); then
         rows=$1
     else
@@ -232,21 +232,19 @@ prune_unlisted() {
                 printf '%s\t%s:%s\t   %-40s %s\t%s\n' "$g" "$src" "$name" "$name" "$src" "$name"
             done <<< "$rows" | sort -t$'\t' -k1,1 -k3,3 \
             | awk -F'\t' 'BEGIN { print "RUN\t▶ Uninstall marked\t" }
-                $1 != g { g = $1; print "\t── " (g == 1 ? "apps (marked: uninstall)" : "system packages (unmarked: keep)") " ──\t" }
+                $1 != g { g = $1; print "\t── " (g == 1 ? "apps" : "system packages") " ──\t" }
                 { print $2 "\t" $3 "\t" $4 }')
     [[ "$input" == *$'\n'* ]] || { ok "no unlisted apps"; return 0; }   # only the Run row: all protected
-    marks=$(awk -F'\t' 'NR > 1 && $1 == "" { grp++ } NR > 1 && $1 != "" && grp == 1 { printf "pos(%d)+toggle+", NR }' <<< "$input")
     tmp=$(_menu_pick "Uninstall marked" "{ LC_ALL=C pacman -Qi {3} 2>/dev/null || flatpak info {3} 2>/dev/null; } | grep -m3 -E '^ *(Description|Name|Required By)'" \
-        --bind="load:${marks}first" <<< "$input") || { info "nothing changed"; return 0; }
+        <<< "$input") || { info "nothing changed"; return 0; }
     while IFS=$'\t' read -r n _; do
         [[ -n "$n" && "$n" != RUN ]] || continue
-        if grep -qxF "$n" <<< "$tmp"; then pick+=("$n"); else keep+=("$n"); fi
+        grep -qxF "$n" <<< "$tmp" && pick+=("$n")
     done <<< "$input"
-    if (( ${#pick[@]} )); then
-        printf '    %s\n' "${pick[@]#*:}"
-        _confirm "Uninstall these ${#pick[@]} (pacman ones only if nothing needs them)? [y/N]" \
-            || { info "nothing changed"; return 0; }
-    fi
+    (( ${#pick[@]} )) || { info "nothing marked, nothing changed"; return 0; }
+    printf '    %s\n' "${pick[@]#*:}"
+    _confirm "Uninstall these ${#pick[@]} (pacman ones only if nothing needs them)? [y/N]" \
+        || { info "nothing changed"; return 0; }
     local plan; plan=$(mktemp -d) || return 0
     for n in "${pick[@]}"; do [[ "$n" == paru:* ]] && printf '%s\n' "${n#paru:}"; done > "$plan/paru-demote.list"
     SYSUP_PLAN_DIR="$plan" _demote_packages
@@ -256,10 +254,6 @@ prune_unlisted() {
         flatpak uninstall -y --noninteractive -- "${n#flatpak:}" && ok "uninstalled: ${n#flatpak:}" \
             || warn "flatpak uninstall failed: ${n#flatpak:}"
     done
-    for n in "${keep[@]}"; do
-        _py add ignore "${n%%:*}" "${n#*:}" >/dev/null || warn "could not ignore ${n#*:}"
-    done
-    (( ${#keep[@]} )) && ok "kept and ignored from now on: ${#keep[@]} (local config [ignored])"
     return 0
 }
 
@@ -4810,7 +4804,7 @@ _prune_after_update() {
     local rows
     rows=$(_py unlisted "$SYSUP_PLAN_DIR" 2>/dev/null) || return 0
     [[ -n "$rows" ]] || return 0
-    _banner "$CYN" "Unlisted apps — mark to uninstall, Esc keeps everything"
+    _banner "$CYN" "Unlisted apps — mark the ones to uninstall, Esc skips"
     prune_unlisted "$rows"
 }
 

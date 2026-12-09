@@ -2384,9 +2384,10 @@ class StowRepoWinsTests(FixtureCase):
 
 
 class PruneUnlistedTests(FixtureCase):
-    def test_marked_apps_uninstalled_unmarked_ignored(self):
-        # fzf mock accepts the pre-marked rows: everything in the first (apps) group.
-        self.mock("fzf", 'awk -F"\\t" \'$1 == "" { g++ } g == 1 && $1 != "" { print }\'')
+    def test_nothing_premarked_marked_uninstalled_unmarked_left_alone(self):
+        # fzf mock: fails if anything is pre-marked, then the user marks the apps group.
+        self.mock("fzf", 'case "$*" in *toggle+first*|*load:pos*) exit 9;; esac; '
+                  'awk -F"\\t" \'$1 == "" { g++ } g == 1 && $1 != "" { print }\'')
         self.mock("flatpak", 'printf "%s\\n" "flatpak $*" >> "$CALLS"')
         r = self.shell(
             "_fix_tty() { return 0; }\n_confirm() { return 0; }\n"
@@ -2398,7 +2399,8 @@ class PruneUnlistedTests(FixtureCase):
         calls = (self.root / "calls").read_text()
         self.assertIn("DEMOTE gimp ", calls)
         self.assertIn("flatpak uninstall -y --noninteractive -- org.foo.App", calls)
-        self.assertIn("ADD add ignore paru nvidia-open-dkms", calls)   # system-like: kept, ignored
+        self.assertNotIn("ADD", calls)                                 # unmarked: not ignored
+        self.assertNotIn("nvidia-open-dkms", calls)
         self.assertNotIn("linux", calls)                               # protected: never offered
 
 

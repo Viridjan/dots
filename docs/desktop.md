@@ -114,10 +114,10 @@ The audit (`sysup --check`, or action `audit`) reports, never removes:
 
 `sysup --update` in a terminal ends with this list whenever unlisted apps exist (Esc keeps
 everything; the weekly timer and `--yes` never remove anything). On its own: `sysup --actions
-prune-unlisted`. One list of every unlisted app. Apps start marked, system-looking packages (drivers, bootloader,
-CachyOS settings, audio, firmware tools) start unmarked; kernels and other protected packages are
+prune-unlisted`. One list of every unlisted app, nothing marked: apps first, then system-looking packages (drivers,
+bootloader, CachyOS settings, audio, firmware tools); kernels and other protected packages are
 never offered. Marked ones are uninstalled (pacman packages only when nothing needs them, then
-their unused dependencies), unmarked ones go to the local ignore list and stop being reported.
+their unused dependencies); the rest stay as they are and show up again next time.
 
 The audit also reports package config files you changed in `/etc` (only ones
 new since the last audit), DMS started twice (service plus niri spawn), and
