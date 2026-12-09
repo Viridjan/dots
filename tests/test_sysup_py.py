@@ -156,6 +156,13 @@ class ResolveTests(Tmp):
         self.assertIn("wine", r["paru_install"])
         self.assertEqual(r["paru_remove"], [])
 
+    def test_flatpak_install_selection_wins_over_retirement_and_migration(self):
+        self.repo.packages["flatpak"]["replace"] = {"org.old.App": "flatpak:com.spotify.Client"}
+        self.assertEqual(S.resolve(self.repo, self.cfg)["flatpak_remove"],
+                         ["org.old.App\tflatpak\tcom.spotify.Client"])
+        self.cfg["flatpak"]["add"] = ["org.old.App"]
+        self.assertEqual(S.resolve(self.repo, self.cfg)["flatpak_remove"], [])
+
     def test_autostart_shared_profile_local(self):
         self.repo.packages["autostart"] = {"apps": ["udiskie", "steam"]}
         self.repo.profiles["desktop"]["autostart"] = {"apps": ["brave-origin", "udiskie"]}
@@ -203,6 +210,19 @@ class ResolveTests(Tmp):
         self.assertEqual(self.cli("first-run", "done").stdout.strip(), "done")
         self.assertEqual(self.cli("first-run").stdout.strip(), "done")
 
+    def test_first_run_resumes_even_when_some_one_time_actions_finished(self):
+        self.assertEqual(self.cli("first-run", "start").stdout.strip(), "in-progress")
+        self.assertEqual(self.cli("once-done", "fish").returncode, 0)
+        self.assertEqual(self.cli("first-run").stdout.strip(), "in-progress")
+
+    def test_preview_reads_the_effective_plan_without_creating_config(self):
+        r = self.cli("preview")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Pacman/AUR packages", r.stdout)
+        self.assertIn("System services", r.stdout)
+        self.assertIn("git@x:app.git", r.stdout)
+        self.assertFalse(self.cfg_path.exists())
+
     def test_first_run_done_when_once_actions_stamped(self):
         self.cfg_path.parent.mkdir(parents=True, exist_ok=True)
         self.cfg_path.write_text('[once]\nfish = 2026-11-01\n')
@@ -230,7 +250,7 @@ class ResolveTests(Tmp):
         self.assertEqual(read("paru-remove.list"), ["wine"])
         self.assertEqual(read("paru-pin.list"), ["extra/go"])
         self.assertEqual(read("flatpak-remove.list"), ["org.old.App"])
-        self.assertEqual(read("projects.list"), ["git@x:dots.git", "git@x:app.git"])
+        self.assertEqual(read("projects.list"), ["dots", "git@x:dots.git", "app", "git@x:app.git"])
         self.assertEqual((out / "project-builds.list").read_text(), "app\tmake install\n")
         self.assertEqual(read("stow.list"), ["alacritty", "fish"])
         self.assertEqual(read("systemd-enable.list"), ["cups", "bluetooth", "ollama"])
@@ -294,12 +314,12 @@ class ResolveTests(Tmp):
         self.repo.profiles["desktop"]["features"] = ["amd-gpu-tuning"]
         out = self.root / "plan"
         S.write_plan(self.repo, self.cfg, out)
-        self.assertEqual((out / "projects.list").read_text().split(), ["git@x:dots.git"])
+        self.assertEqual((out / "projects.list").read_text().split(), ["dots", "git@x:dots.git"])
         self.assertEqual((out / "project-builds.list").read_text(), "")
         S.write_plan(self.repo, self.cfg, out, repos_selected=["dots"], repos_seen=["dots"])
-        self.assertEqual((out / "projects.list").read_text().split(), ["git@x:dots.git"])  # new app not auto-picked
+        self.assertEqual((out / "projects.list").read_text().split(), ["dots", "git@x:dots.git"])  # new app not auto-picked
         S.write_plan(self.repo, self.cfg, out, repos_selected=["app"])
-        self.assertEqual((out / "projects.list").read_text().split(), ["git@x:app.git"])  # menu choice wins
+        self.assertEqual((out / "projects.list").read_text().split(), ["app", "git@x:app.git"])  # menu choice wins
 
     def test_write_plan_selections(self):
         out = self.root / "plan"
@@ -312,7 +332,7 @@ class ResolveTests(Tmp):
         out = self.root / "plan"
         S.write_plan(self.repo, self.cfg, out, repos_selected=["app", "Someone/tool"])
         self.assertEqual((out / "projects.list").read_text().split(),
-                         ["git@x:app.git", "git@github.com:Someone/tool.git"])
+                         ["app", "git@x:app.git", "tool", "git@github.com:Someone/tool.git"])
 
     def test_profile_variant_replaces_package(self):
         mine = self.dots / "dotsets/mine"
@@ -680,7 +700,14 @@ class RepoMenuTests(Tmp):
         out = self.root / "plan"
         S.write_plan(self.repo, cfg, out, repos_selected=["dots"], repos_seen=["dots", "Me/old"])
         self.assertEqual((out / "projects.list").read_text().split(),
-                         ["git@github.com:Me/dots.git", "https://github.com/Other/app.git"])
+                         ["dots", "git@github.com:Me/dots.git", "app", "https://github.com/Other/app.git"])
+
+    def test_select_repos_rejects_duplicate_clone_directories(self):
+        before = self.cfg_path.read_bytes()
+        r = self.cli("select-repos", "Me/tool", "Someone/tool")
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertIn("share a clone directory: tool", r.stderr)
+        self.assertEqual(self.cfg_path.read_bytes(), before)
 
     def test_select_repos_records_seen(self):
         r = self.cli("select-repos", "dots", "--seen", "dots", "app", "Me/new")

@@ -22,6 +22,8 @@ complete -c sysup -l profile -x -a '(path basename -E .toml ~/Projects/dots/prof
 complete -c sysup -l dotset -x -a '(path basename ~/Projects/dots/dotsets/*) none' -d 'Dotfile set (with --profile)'
 complete -c sysup -l pkg -x -a 'shared profile local remove ignore' -d 'Put packages in a list'
 complete -c sysup -l status -d 'Profile, one-time actions, backups'
+complete -c sysup -l plan -d 'Preview resolved selections'
+complete -c sysup -l first-run -d 'Start or resume machine setup'
 complete -c sysup -l skip-once -x -a '(__sysup_action_ids)' -d 'Mark one-time action skipped'
 complete -c sysup -l restore -x -a '1 2' -d 'Restore dotset from backup'
 complete -c sysup -l adopt -d 'Adopt conflicting files (backed up)'

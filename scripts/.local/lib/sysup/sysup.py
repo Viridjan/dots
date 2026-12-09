@@ -4,6 +4,7 @@ config edits sysup's flags make. Stdlib only. Called by bash as
 
 Commands:
   plan DIR                            write the run plan sysup reads
+  preview                             show selections without changing config
   unused PLANDIR [DAYS]               unlisted / unused apps (default 60 days)
   unlisted PLANDIR                    source<TAB>name of explicit installs in no list
   report-name NAME                    name shown in this machine's reports ("" = anonymous)
@@ -12,7 +13,7 @@ Commands:
   feature NAME on|off                 turn an optional feature on/off for this machine (e.g. kde)
   report-url                          where failure reports go (empty = off)
   profiles                            profile picker rows (TSV: name description default-mark)
-  first-run [done]                    print done/pending; `done` records today
+  first-run [start|done]              show or record setup progress
   status                              profile, features, one-time actions, last check
   menu ID...                          menu rows (TSV: id group label state description)
   once-done ID...                     stamp one-time actions done today
@@ -65,7 +66,7 @@ DEFAULTS = {
 GROUPS = ["packages", "health", "dotfiles", "launchers", "system", "apps", "accounts"]
 # Every ID in sysup's MENU_ORDER: (group, label, description) for the menu and --status.
 ACTIONS = {
-    "sources": ("packages", "Refresh package sources", "Prepare paru, keys, mirrors, Flathub and projects; recent work is skipped."),
+    "sources": ("packages", "Refresh package sources", "Prepare paru, keys and package mirrors."),
     "install": ("packages", "Upgrade and install packages", "Upgrade packages, install configured lists, then clean package caches."),
     "services": ("system", "Enable system services", "Enable configured system/user services and ufw rules; may ask for sudo."),
     "snapper": ("system", "Configure filesystem snapshots", "Create the root Snapper configuration if absent."),
@@ -208,13 +209,17 @@ def dumps(d: dict) -> str:
     return "\n".join(out) + "\n"
 
 
+# sysup rewrites the whole file, so hand-written comments would vanish without notice.
+CONFIG_HEADER = "# Written by sysup (sysup --pkg/--feature/--profile...). Values edited by hand stay; comments are not kept.\n"
+
+
 def save_local(cfg: dict, path: Path | None = None) -> None:
     path = path or config_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".config.", suffix=".tmp")
     try:
         with os.fdopen(fd, "w") as f:
-            f.write(dumps(cfg))
+            f.write(CONFIG_HEADER + dumps(cfg))
         os.replace(tmp, path)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
@@ -250,6 +255,11 @@ def add_to_list(path: Path, section: str, name: str) -> None:
     """Append name to `[section] install` in a hand-written TOML file, keeping its
     comments. Writes only if the result parses and contains the name."""
     text = path.read_text() if path.exists() else ""
+    try:
+        if name in tomllib.loads(text).get(section, {}).get("install", []):
+            return
+    except tomllib.TOMLDecodeError:
+        pass   # the post-edit parse check below reports it
     head = re.search(rf"^\[{re.escape(section)}\][ \t]*$", text, re.M)
     item = json.dumps(name)
     if not head:
@@ -273,7 +283,9 @@ def add_to_list(path: Path, section: str, name: str) -> None:
         ok = False
     if not ok:
         raise ConfigError(f"{path}: could not add {name} to [{section}] install — edit it by hand")
-    path.write_text(new)
+    tmp = path.with_name(path.name + ".tmp")   # a cut-off write must not truncate the repo list
+    tmp.write_text(new)
+    os.replace(tmp, path)
 
 
 def valid_choice(cfg: dict, repo: Repo) -> bool:
@@ -283,7 +295,7 @@ def valid_choice(cfg: dict, repo: Repo) -> bool:
 def host_profile(repo: Repo, host: str):
     """First profile whose `hostname` is a substring of host."""
     for name, prof in repo.profiles.items():
-        if prof.get("hostname") and prof["hostname"] in host:
+        if prof.get("hostname") and prof["hostname"].lower() in host.lower():
             return name
     return None
 
@@ -323,7 +335,21 @@ def resolve(repo: Repo, cfg: dict) -> dict:
     out["paru_demote"] = [p for p in _uniq(cfg["paru"]["remove"] + pk.get("paru", {}).get("drop", [])
                                            + prof.get("paru", {}).get("drop", []))
                           if p not in out["paru_install"] or p in cfg["paru"]["remove"]]
-    out["flatpak_remove"] = _uniq(pk.get("flatpak", {}).get("remove", []))
+    flatpak = pk.get("flatpak", {})
+    migrations = flatpak.get("replace", {})
+    out["flatpak_remove"] = []
+    retiring = [app for app in _uniq(flatpak.get("remove", []) + list(migrations))
+                if app not in out["flatpak_install"]]
+    for app in retiring:
+        if app in migrations:
+            backend, sep, replacement = migrations[app].partition(":")
+            if backend not in ("paru", "flatpak") or not sep or not replacement or any(c.isspace() for c in replacement):
+                raise ConfigError(f"invalid replacement for {app}: expected paru:NAME or flatpak:ID")
+            if backend == "flatpak" and replacement in retiring:
+                raise ConfigError(f"Flatpak {app} needs {replacement}, which is scheduled for removal")
+            out["flatpak_remove"].append(f"{app}\t{backend}\t{replacement}")
+        else:
+            out["flatpak_remove"].append(app)
     out["ignore"] = _uniq(cfg["ignored"]["paru"] + cfg["ignored"]["flatpak"])
     out["paru_hold"] = list(pk.get("paru", {}).get("hold", []))
     out["paru_pin"] = list(pk.get("paru", {}).get("pin", []))
@@ -358,6 +384,23 @@ def default_repos(repo: Repo, cfg: dict) -> set:
     return names if "all-repos" in features(repo, cfg) else names & {"dots"}
 
 
+def selected_projects(repo: Repo, cfg: dict, repos_selected, repos_seen) -> tuple:
+    # projects.toml entries added after the last repo-menu save (not in seen) count as selected.
+    dflt = default_repos(repo, cfg)
+    projects = [p for p in repo.projects if repos_selected is None and p["name"] in dflt
+                or p["name"] in (repos_selected or [])
+                or repos_seen is not None and p["name"] not in repos_seen and p["name"] in dflt]
+    picked = [(s.split("/", 1)[1], GH_URL.format(s)) for s in repos_selected or [] if "/" in s]
+    repo_entries = [(p["name"], p["url"]) for p in projects] + picked
+    clone_destinations = {}
+    for name, url in repo_entries:
+        if not re.fullmatch(r"[a-zA-Z0-9._-]+", name) or name in (".", ".."):
+            raise ConfigError(f"invalid project directory: {name}")
+        if clone_destinations.setdefault(name, url) != url:
+            raise ConfigError(f"selected repositories share a clone directory: {name}")
+    return projects, clone_destinations
+
+
 def write_plan(repo: Repo, cfg: dict, outdir: Path, stow_selected=None, repos_selected=None,
                repos_seen=None) -> None:
     """The list files sysup reads, plus a sourceable `env`."""
@@ -368,12 +411,7 @@ def write_plan(repo: Repo, cfg: dict, outdir: Path, stow_selected=None, repos_se
     stow = repo.stow_pkgs(dotset, cfg.get("profile"))
     if stow_selected is not None:   # selections name the base package
         stow = [p for p in stow if p.split("@", 1)[0] in stow_selected]
-    # projects.toml entries added after the last repo-menu save (not in seen) count as selected.
-    dflt = default_repos(repo, cfg)
-    projects = [p for p in repo.projects if repos_selected is None and p["name"] in dflt
-                or p["name"] in (repos_selected or [])
-                or repos_seen is not None and p["name"] not in repos_seen and p["name"] in dflt]
-    picked = [GH_URL.format(s) for s in repos_selected or [] if "/" in s]  # repo menu: owner/name
+    projects, clone_destinations = selected_projects(repo, cfg, repos_selected, repos_seen)
     # Audit membership ignores [declined]: a declined package is still known.
     prof = repo.profiles.get(cfg.get("profile"), {})
     known = _uniq([p for src in ("paru", "flatpak")
@@ -389,7 +427,7 @@ def write_plan(repo: Repo, cfg: dict, outdir: Path, stow_selected=None, repos_se
         "npm-install.list": r["npm_install"], "uv-install.list": r["uv_install"],
         "ufw-allow.list": r["ufw_allow"],
         "flatpak-install.list": r["flatpak_install"], "flatpak-remove.list": r["flatpak_remove"],
-        "projects.list": [p["url"] for p in projects] + picked, "stow.list": stow,
+        "projects.list": [f"{name}\t{url}" for name, url in clone_destinations.items()], "stow.list": stow,
         "project-builds.list": [f'{p["name"]}\t{p["build"]}' for p in projects if p.get("build")],
     }
     for name, items in files.items():
@@ -413,15 +451,16 @@ def write_plan(repo: Repo, cfg: dict, outdir: Path, stow_selected=None, repos_se
 PROFILE_RENAMES = {"desktop": "vj_desktop"}  # 2026-12-08
 
 
-def effective(repo: Repo) -> dict:
+def effective(repo: Repo, persist=True) -> dict:
     """Local config with profile/dotset filled from the hostname when unset or stale."""
     cfg = load_local()
     new = PROFILE_RENAMES.get(cfg.get("profile"))
     if new and new in repo.profiles:
         cfg["profile"] = new
-        raw = load_local()
-        raw["profile"] = new
-        save_local(raw)
+        if persist:
+            raw = load_local()
+            raw["profile"] = new
+            save_local(raw)
     if not valid_choice(cfg, repo):
         host = os.environ.get("HOSTNAME") or socket.gethostname()
         name = host_profile(repo, host)
@@ -515,7 +554,8 @@ def desktop_keys(path: Path) -> set | None:
 def apps() -> dict:
     """{package or flatpak ID: keys} for everything with a visible launcher."""
     out = {}
-    for line in subprocess.run(["pacman", "-Ql", *_run("pacman", "-Qeq")],
+    explicit = _run("pacman", "-Qeq")
+    for line in subprocess.run(["pacman", "-Ql", *explicit] if explicit else ["true"],
                                capture_output=True, text=True, check=True).stdout.splitlines():
         pkg, _, f = line.partition(" ")
         p = Path(f)
@@ -714,6 +754,8 @@ def select_repos(repo: Repo, keys, seen=None) -> None:
     cfg["select"]["repos"] = list(dict.fromkeys(keys))
     if seen is not None:
         cfg["select"]["repos_seen"] = list(dict.fromkeys([*seen, *keys]))
+    selected_projects(repo, effective(repo, persist=False), cfg["select"]["repos"],
+                      cfg["select"].get("repos_seen"))
     save_local(cfg)
 
 
@@ -889,12 +931,32 @@ def main(argv) -> int:
         msg = migrate_config()
         if msg:
             print(msg, file=sys.stderr)
-    if cmd == "plan" and len(args) == 1:
+    if (cmd == "plan" and len(args) == 1) or (cmd == "preview" and not args):
         repo = load_repo()
-        cfg = effective(repo)
-        write_plan(repo, cfg, Path(args[0]),
-                   stow_selected=cfg["select"].get("dotfiles"), repos_selected=cfg["select"].get("repos"),
-                   repos_seen=cfg["select"].get("repos_seen"))
+        cfg = effective(repo, persist=cmd == "plan")
+        selection = cfg["select"]
+        picks = (selection.get("dotfiles"), selection.get("repos"), selection.get("repos_seen"))
+        if cmd == "plan":
+            write_plan(repo, cfg, Path(args[0]), *picks)
+        else:
+            print(f"Profile: {cfg['profile']}   Dotfiles: {cfg['dotset']}")
+            print(f"Features: {', '.join(features(repo, cfg)) or 'none'}")
+            with tempfile.TemporaryDirectory(prefix="sysup-preview.") as directory:
+                plan = Path(directory)
+                write_plan(repo, cfg, plan, *picks)
+                for name, title in (
+                    ("paru-install", "Pacman/AUR packages"), ("paru-remove", "Package conflict removals"),
+                    ("paru-demote", "Packages to demote"), ("flatpak-install", "Flatpak apps"),
+                    ("flatpak-remove", "Flatpak retirements and migrations"), ("npm-install", "npm tools"),
+                    ("uv-install", "uv tools"), ("systemd-enable", "System services"),
+                    ("systemd-user", "User services"), ("stow", "Dotfile packages"),
+                    ("projects", "Repositories"),
+                ):
+                    rows = (plan / f"{name}.list").read_text().splitlines()
+                    if rows:
+                        print(f"\n{title}")
+                        for row in rows:
+                            print('  ' + row.replace('\t', ' '))
         return 0
     if cmd == "unlisted" and len(args) == 1:
         print("\n".join(unlisted_rows(Path(args[0]))))
@@ -942,14 +1004,15 @@ def main(argv) -> int:
         for name, p in repo.profiles.items():
             print(f"{name}\t{p.get('description', '')}\t{'*' if name == default else ''}")
         return 0
-    if cmd == "first-run" and args in ([], ["done"]):
+    if cmd == "first-run" and args in ([], ["start"], ["done"]):
         cfg = load_local()
         if args:
-            cfg["first_run"] = datetime.date.today()
+            cfg["first_run"] = datetime.date.today() if args == ["done"] else "in-progress"
             save_local(cfg)
         # Stamped one-time actions = set up before first_run existed.
         old = any(isinstance(v, datetime.date) for v in cfg["once"].values())
-        print("done" if cfg["first_run"] or old else "pending")
+        print("in-progress" if cfg["first_run"] == "in-progress" else
+              "done" if cfg["first_run"] or old else "pending")
         return 0
     if cmd == "report-url" and not args:
         print(report_url(load_repo(), load_local()))

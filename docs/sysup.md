@@ -8,13 +8,17 @@ Command line, re-applying dotfiles, stow and package lists.
 sysup --update                  # upgrade + install every missing listed package (= --actions install), clean caches (the common one)
 sysup --check                   # audit only, report
 sysup --actions install,audit   # run exactly these action IDs
+sysup --plan                    # preview this machine’s resolved selections
 sysup --status                  # profile, features, one-time actions + dates, backups
 sysup --help                    # everything else
 ```
 
-Bare `sysup` in a terminal opens a menu (needs `fzf`): update, check, actions
-(grouped, Enter marks, Ctrl-R or the top Run row runs them), repos, options
-(`--adopt`, `--clean`), profile. **Repos to clone on this PC** lists
+After initial setup, bare `sysup` opens the menu in a terminal with `fzf`.
+**Uninstall unlisted apps** is also offered at the end of an interactive update:
+apps start marked (uninstalled, pacman ones only if nothing needs them), system
+packages unmarked; whatever stays unmarked is ignored on this machine from then on. **Dotfiles** groups apply, save, and upload actions. In **Advanced
+actions**, Enter marks an action and Ctrl-R or the Run row starts the selection.
+**Repositories to clone on this PC** lists
 `projects.toml` plus your GitHub account's non-archived repos; your last choice is
 pre-marked and repos added since then start marked. Without a choice, the desktop and the
 Surface (feature `all-repos`) clone every `projects.toml` repo, other machines only `dots`. Save stores the marks for this
@@ -66,6 +70,11 @@ ends sysup with that run's exit status. Outside a terminal it prints the help.
   one replaces it in the same pacman transaction, so a failed build removes
   nothing. Protected packages (kernels, glibc, pacman…) are never swapped.
 
+
+Flatpak IDs in `[flatpak].remove` are explicitly retired. A migration under
+`[flatpak.replace]` names the replacement as `flatpak:APP_ID` or `paru:PACKAGE`.
+The removal waits for that replacement to be installed. An app still selected
+for installation is kept.
 
 ## Re-applying dotfiles (existing machine)
 

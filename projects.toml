@@ -1,4 +1,4 @@
-# Git repositories cloned into ~/Projects/ by the sources phase.
+# Git repositories cloned into ~/Projects/ by the repos action (included in first-run setup).
 # Optional `build`: run in the repo by install and --update after a
 # fast-forward pull, only when HEAD changed (skipped while the tree has local changes).
 

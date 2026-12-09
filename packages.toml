@@ -347,13 +347,12 @@ install = [
     # Emulators
     "org.DolphinEmu.dolphin-emu",
 ]
-# Uninstalled after installs finish, so an app replaced by a package (or a
-# renamed app ID) goes only once its replacement is installed.
-remove = [
-    # one app per scope (2026-12-08): Steam, Dolphin
-    "com.usebottles.bottles",
-    "io.github.shiiion.primehack",
-]
+# Explicit retirements. A selected install always keeps the app.
+remove = ["com.usebottles.bottles"]
+
+# Switch to the selected Dolphin build only after it is installed.
+[flatpak.replace]
+"io.github.shiiion.primehack" = "flatpak:org.DolphinEmu.dolphin-emu"
 
 [systemd]
 # Enabled (systemctl enable --now). Dropping a unit from these lists disables

@@ -52,7 +52,9 @@ _die_infected() {
 WARNINGS=()
 SYUU_FAIL_DETAIL=""
 
-DOTS_DIR="$HOME/Projects/dots"
+_SYSUP_SCRIPT=$(readlink -f -- "${BASH_SOURCE[0]}")
+DOTS_DIR=${SYSUP_DOTS:-$HOME/Projects/dots}
+[[ -n "${SYSUP_DOTS:-}" || "$_SYSUP_SCRIPT" != */scripts/.local/bin/sysup ]] || DOTS_DIR=${_SYSUP_SCRIPT%/scripts/.local/bin/sysup}
 STAMP_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dots"
 INTERACTIVE=true
 CONFIGURE_ITEMS=""
@@ -153,7 +155,7 @@ _failw() { _record "$1" fail "$2"; warn "$2"; }
 # ─── Post-run fixes ──────────────────────────────────────
 # Problems with a known fix are queued while the run goes; after the recap,
 # _offer_fixes asks about each one (terminal runs only). Kinds = _fix_<kind>:
-# stow, unlisted, conflict, aur, pacnew, orphans. Payload is one string.
+# stow, unlisted, conflict, aur, pacnew, firmware, orphans. Payload is one string.
 _FIXES=()
 _queue_fix() { _FIXES+=("$1"$'\t'"$2"); }
 _fix_tty() { [[ -t 0 ]]; }
@@ -161,7 +163,7 @@ _fix_tty() { [[ -t 0 ]]; }
 _ask() { local r=""; read -rp "    $1 " r || true; FIX_REPLY=${r,,}; }
 # The Python helper (plan, unused report, config edits). Found next to this
 # script's real path, so it works from the repo and through the stow link.
-SYSUP_LIB="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/../lib/sysup"
+SYSUP_LIB="$(dirname -- "$_SYSUP_SCRIPT")/../lib/sysup"
 _py() { SYSUP_DOTS="$DOTS_DIR" python3 -B "$SYSUP_LIB/sysup.py" "$@"; }
 # pacman/paru print "name-ver-rel" in some messages; keep the name.
 _strip_ver() {
@@ -217,7 +219,11 @@ prune_unlisted() {
         warn "prune-unlisted needs a terminal and fzf"; return 0
     fi
     local rows src name pick=() keep=() tmp input marks n
-    rows=$(_py unlisted "$SYSUP_PLAN_DIR") || { _failw prune-unlisted "cannot list unlisted apps"; return 0; }
+    if (( $# )); then
+        rows=$1
+    else
+        rows=$(_py unlisted "$SYSUP_PLAN_DIR") || { _failw prune-unlisted "cannot list unlisted apps"; return 0; }
+    fi
     [[ -n "$rows" ]] || { ok "no unlisted apps"; return 0; }
     # Rows: key (src:name), display, preview arg. Two groups: apps, then system.
     input=$(while IFS=$'\t' read -r src name; do
@@ -681,15 +687,6 @@ _init_runtime() {
     echo "=== sysup $(date '+%Y-%m-%d %H:%M:%S') args: ${_ARGS:-<none>} ==="
 }
 
-# Pause tee before TUI (close pipe so tee flushes), resume after.
-_tui_start() {
-    exec 1>/dev/tty 2>/dev/tty
-    wait "$_TEE_PID" 2>/dev/null || true
-}
-_tui_end() {
-    exec > >(_drop_lock; exec tee -a "$LOG_FILE") 2>&1
-    _TEE_PID=$!
-}
 _skipped() { [[ " ${SKIP_PHASES:-} " == *" $1 "* ]]; }
 
 _run_phase() {
@@ -812,11 +809,11 @@ _trust_key() {
 }
 
 _fix_untrusted_keys() {
-    local out="$1" pkg key fixed=1
+    local out="$1" pkg key fixed=1 unmapped=()
     while IFS= read -r pkg; do
         key="${_REPO_KEYS[$pkg]:-}"
         if [[ -z "$key" ]]; then
-            warn "no known key for $pkg — fix manually"
+            unmapped+=("$pkg")
             continue
         fi
         info "Trusting $pkg signing key ($key)..."
@@ -824,6 +821,13 @@ _fix_untrusted_keys() {
             && sudo pacman-key --lsign-key "$key" \
             && fixed=0
     done < <(echo "$out" | { grep -oP 'error: \K[^:]+(?=: signature from .* is unknown trust)' || true; } | sort -u)
+    # The name is a package for -Syuu, not a repo: refresh the keyrings and every known key instead.
+    if (( ${#unmapped[@]} )); then
+        info "Unknown trust (${unmapped[*]}) — refreshing keyrings..."
+        sudo pacman-key --populate &>/dev/null && fixed=0
+        for key in F3B607488DB35A47 "${_REPO_KEYS[@]}"; do _trust_key "$key" || true; done
+        (( fixed == 0 )) || warn "unknown trust not fixed for ${unmapped[*]} — fix manually"
+    fi
     return "$fixed"
 }
 
@@ -1105,6 +1109,7 @@ check_held_updates() {
     local held pending line pkg
     held=$(_held_packages)
     [[ -n "$held" ]] || return 0
+    if ! _wait_online; then _record held-updates skip "offline"; return 0; fi
     _load_pending_aur
     pending=$(_pending_aur)
     while IFS= read -r line; do
@@ -1215,7 +1220,7 @@ _install_list() {
             _INSTALLED_PKGS["$pkg"]=1
         done
         local _per=$(( (SECONDS - _t0) / ${#to_install[@]} ))
-        _record_time @pacman-per-pkg "$(( _per > 0 ? _per : 1 ))"
+        _record_time @pacman-per-pkg "$(( _per > 0 ? _per : 1 ))" || true
     fi
 }
 
@@ -1424,7 +1429,7 @@ _ensure_locales() {
     local l n have absent=()
     command -v locale &>/dev/null || return 0   # can't tell what exists
     have=$(locale -a 2>/dev/null | tr 'A-Z' 'a-z' | tr -d '-')
-    for l in $(sed -n 's/^[A-Z_]*=//p' /etc/locale.conf 2>/dev/null | tr -d '"' | sort -u); do
+    for l in $(sed -n 's/^\(LANG\|LC_[A-Z]*\)=//p' /etc/locale.conf 2>/dev/null | tr -d '"' | sort -u); do
         [[ "$l" == C || "$l" == C.* || "$l" == POSIX ]] && continue
         n=$(tr 'A-Z' 'a-z' <<<"$l" | tr -d '-')   # locale -a spells it_IT.UTF-8 as it_IT.utf8
         grep -qxF "$n" <<<"$have" || absent+=("$l")
@@ -1472,10 +1477,12 @@ _upgrade_system() {
     if _syuu; then
         _record "full-upgrade" ok
         ok "$1"
+        _sync_pinned
     else
+        # An AUR build failure comes after the repo upgrade: installing is safe then.
+        [[ "$SYUU_FAIL_DETAIL" == "AUR build failed:"* ]] || _UPGRADE_FAILED=true
         _record_upgrade_failure
     fi
-    _sync_pinned
     # Also after a partial failure: DMS may have upgraded before it.
     _restart_dms_if_changed "$_dms_before"
 }
@@ -1491,7 +1498,7 @@ _wait_online() {
         for (( i = 1; i <= tries; i++ )); do
             if getent hosts archlinux.org github.com >/dev/null 2>&1; then _NET_STATE=online; break; fi
             (( i < tries )) || break
-            (( i > 1 )) || info "No DNS — waiting up to $(( (tries - 1) * wait ))s for the network..."
+            (( i > 1 )) || info "No DNS — retrying for $(( (tries - 1) * wait ))s for the network..."
             (( wait == 0 )) || sleep "$wait"
         done
         [[ "$_NET_STATE" == online ]] \
@@ -1501,12 +1508,13 @@ _wait_online() {
 }
 
 install_all() {
-    command -v paru    &>/dev/null && ok "already installed: paru"    || die "paru not found — run sources phase first"
     if ! _wait_online; then
         clean_caches
         return 0
     fi
+    command -v paru &>/dev/null || die "paru not found — run sources phase first"
 
+    local _UPGRADE_FAILED=false
     _upgrade_system "upgraded: system" "Upgrading existing packages..."
 
     _do_install() {
@@ -1515,7 +1523,9 @@ install_all() {
         _mark_listed_explicit
     }
 
-    if ! _do_install; then
+    if $_UPGRADE_FAILED; then
+        _record packages skip "full upgrade failed"
+    elif ! _do_install; then
         if $INSTALL_CONFLICT; then
             _record "packages" fail "$INSTALL_FAIL_DETAIL"
             warn "Package conflict — check package selections and regenerate the run plan: $INSTALL_FAIL_DETAIL"
@@ -1539,7 +1549,7 @@ install_all() {
     fi
 
     # The selected pacman list may omit Flatpak even when apps are selected.
-    # Sources runs before package installation, so configure Flathub here too.
+    # Ensure the tool and its remote before attempting the selected app installs.
     if [[ -s "$SYSUP_PLAN_DIR/flatpak-install.list" ]]; then
         if _ensure_package_command flatpak flatpak; then
             flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo \
@@ -1554,37 +1564,26 @@ install_all() {
         info "Installing flatpak apps..."
         while IFS= read -r app; do
             [[ -n "$app" ]] || continue
-            if flatpak info "$app" &>/dev/null; then
+            if flatpak info "$app" &>/dev/null </dev/null; then
                 ok "already installed: $app"
             else
                 local _t0=$SECONDS _sec
-                if flatpak install -y flathub "$app" &>/dev/null; then
+                if flatpak install -y flathub "$app" &>/dev/null </dev/null; then
                     _sec=$(( SECONDS - _t0 ))
-                    _record_time @flatpak-per-pkg "$(( _sec > 0 ? _sec : 1 ))"
+                    _record_time @flatpak-per-pkg "$(( _sec > 0 ? _sec : 1 ))" || true
                     ok "installed: $app"
                 else
                     _failw "flatpak:$app" "failed to install: $app"
                 fi
             fi
         done <<< "$_apps"
-        # [flatpak].remove: apps replaced by a package; runs after the paru
-        # install above, so the old app goes only after its replacement exists.
-        if [[ -f "$SYSUP_PLAN_DIR/flatpak-remove.list" ]] && _apps=$(_pkg_list "$SYSUP_PLAN_DIR/flatpak-remove.list"); then
-            while IFS= read -r app; do
-                [[ -n "$app" ]] && flatpak info "$app" &>/dev/null || continue
-                if flatpak uninstall -y --noninteractive "$app" &>/dev/null; then
-                    ok "removed: $app"
-                else
-                    _failw "flatpak:$app" "failed to remove: $app"
-                fi
-            done <<< "$_apps"
-        fi
+        _remove_flatpaks
         info "Updating flatpak apps..."
         flatpak update -y &>/dev/null && ok "flatpaks up to date" || _failw flatpak-update "flatpak update failed"
     fi
-    _has_feature nvidia && _nvidia_setup
+    if ! $_UPGRADE_FAILED && _has_feature nvidia; then _nvidia_setup; fi
     update_ollama
-    update_projects
+    if ! ${_DEFER_PROJECT_BUILDS:-false}; then update_projects; fi
     update_claude_plugins
 
     install_user_tools
@@ -1593,6 +1592,24 @@ install_all() {
     # Failures above are recorded; print_recap turns them into the exit status.
     # Returning non-zero here would trip errexit and abort every later phase.
     return 0
+}
+
+# Plan rows are APP or APP<TAB>BACKEND<TAB>REPLACEMENT. Bare IDs are retirements.
+_remove_flatpaks() {
+    local list="$SYSUP_PLAN_DIR/flatpak-remove.list" app backend replacement
+    [[ -f "$list" ]] || return 0
+    if [[ ! -r "$list" ]]; then _failw flatpak-remove "cannot read $list"; return 0; fi
+    while IFS=$'\t' read -r app backend replacement; do
+        [[ -n "$app" ]] && flatpak info "$app" &>/dev/null || continue
+        case "$backend" in
+            paru) pacman -Q -- "$replacement" &>/dev/null || { _record "flatpak:$app" skip "waiting for $replacement"; continue; } ;;
+            flatpak) flatpak info "$replacement" &>/dev/null || { _record "flatpak:$app" skip "waiting for $replacement"; continue; } ;;
+            "") ;;
+            *) _failw "flatpak:$app" "unknown replacement backend: $backend"; continue ;;
+        esac
+        flatpak uninstall -y --noninteractive "$app" </dev/null &>/dev/null \
+            && ok "removed: $app" || _failw "flatpak:$app" "failed to remove: $app"
+    done < "$list"
 }
 
 # Local `x` marks (paru-demote.list): mark them dependencies instead of -Rdd,
@@ -1647,6 +1664,11 @@ _check_disk_space() {
         warn "only ${avail} GiB free on / — AUR builds and snapshots may fill it mid-upgrade"
     fi
     return 0
+}
+
+_package_preflight() {
+    _check_packages_against_malware
+    check_aur_malware
 }
 
 # ─── AUR update review ───────────────────────────────────
@@ -1763,7 +1785,7 @@ _import_aur_keys() {
         else
             warn "could not import AUR source key $key for ${clone##*/} — try: gpg --recv-keys $key"
         fi
-    done < <(git -C "$clone" show '@{u}:.SRCINFO' 2>/dev/null | sed -n 's/^[[:space:]]*validpgpkeys = //p')
+    done < <(git -C "$clone" show '@{u}:.SRCINFO' 2>/dev/null | sed -n 's/^[[:space:]]*validpgpkeys = //p' || true)
 }
 
 # Global npm and uv tools from packages.toml [npm]/[uv]. Install-only: both
@@ -1775,6 +1797,10 @@ _uv_have() { uv tool list | awk '$1 !~ /^-/ {print $1}'; }
 _ensure_package_command() {
     local tool="$1" package="$2"
     command -v "$tool" &>/dev/null && return 0
+    if ${_UPGRADE_FAILED:-false}; then
+        _record "$tool-prerequisite" skip "full upgrade failed"
+        return 1
+    fi
     info "Installing missing prerequisite: $package..."
     if sudo pacman -S --needed --noconfirm "$package" && command -v "$tool" &>/dev/null; then
         ok "installed: $package"
@@ -1824,7 +1850,7 @@ _user_tools() {
         # Listings print bare names: compare without extras (lightrag-hku[api]).
         if grep -qxF -- "${args[0]%%\[*}" <<< "$have"; then
             ok "already installed: $pkg ($tool)"
-        elif out=$("$@" "${args[@]}" 2>&1); then
+        elif out=$("$@" "${args[@]}" 2>&1 </dev/null); then
             ok "installed: $pkg ($tool)"
         else
             _show_install_error "$out"
@@ -1907,7 +1933,7 @@ _vlc_video_defaults() {
             || { warn "xdg-mime: could not make VLC the default for $m"; }
     done < <(sed -n 's/^MimeType=//p' "$desktop" | tr ';' '\n' | awk -F: -v icons="$icons" '
         FILENAME == icons { if ($2 == "video-x-generic") vid[$1] = 1; next }
-        /^video\// || ($0 in vid)' "$icons" - 2>/dev/null)
+        /^video\// || ($0 in vid)' "$icons" - 2>/dev/null || true)
     ((added)) || return 0
     command -v kbuildsycoca6 &>/dev/null && kbuildsycoca6 &>/dev/null
     ok "VLC default for $added more video types (commit mimeapps.list)"
@@ -1957,7 +1983,7 @@ _stow_niri_cfg() {
             rm -rf "$stage"
             _record "niri-config" fail "niri validate failed; links unchanged"
             warn "niri config invalid — links left unchanged: $(grep -v DEBUG <<< "$out" | grep -E 'Error|×|╰' | head -n 3 | tr '\n' ' ' || true)"
-            return 0
+            return 1
         fi
         rm -rf "$stage"
         ok "niri config valid"
@@ -2154,7 +2180,8 @@ deploy_dotfiles() {
         fi
         # Re-run visibly to capture why; stow reports conflicts on stderr.
         local _err; _err=$(stow -n "$@" 2>&1 || true)
-        _conflicts+=("$label: $(echo "$_err" | grep -c 'existing target') conflict(s)")
+        local _nc; _nc=$(grep -c 'existing target' <<< "$_err" || true)
+        _conflicts+=("$label: ${_nc:-0} conflict(s)")
         _record "stow:$label" fail "conflicts"
         local _payload; printf -v _payload '%s\x1f' "$PWD" "$@"
         _queue_fix stow "${_payload%$'\x1f'}"
@@ -2206,7 +2233,7 @@ deploy_dotfiles() {
         while IFS= read -r pkg; do
             [[ -n "$pkg" && -d "$pkg" ]] || continue
             case "$pkg" in
-                niri)         _stow_niri_cfg; _stowed+=("niri") ;;
+                niri)         if _stow_niri_cfg; then _stowed+=("niri"); fi ;;
                 niri@*)       warn "$pkg: niri has no package variants — machine files go in dotsets/<set>/<profile>/" ;;
                 ollama|ollama@*) _deploy_root_pkg "$pkg" || true; _reload_ollama ;;
                 brave|brave@*)   _deploy_root_pkg "$pkg" || true ;;
@@ -2236,7 +2263,7 @@ deploy_dotfiles() {
 # touched, so a package that was never deployed here is left alone. niri is
 # never unlinked: niri without config.kdl starts with defaults.
 _unstow_unticked() {
-    local state="$STAMP_DIR/stowed-pkgs" now pkg
+    local state="$STAMP_DIR/stowed-pkgs" now pkg left=()
     now=$(cat "$SYSUP_PLAN_DIR/stow.list" 2>/dev/null) || return 0
     if [[ -f "$state" ]]; then
         while IFS= read -r pkg; do
@@ -2246,10 +2273,10 @@ _unstow_unticked() {
                 niri) warn "niri is unticked but stays linked (unlinking would leave niri without config)"; continue ;;
                 ollama|brave|ollama@*|brave@*) sudo stow -D -d "$SYSUP_DOTSET_DIR" -t / "$pkg" ;;
                 *) stow -D -d "$SYSUP_DOTSET_DIR" -t "$HOME" "$pkg" ;;
-            esac && ok "unlinked (unticked): $pkg" || warn "could not unlink unticked package: $pkg"
+            esac && ok "unlinked (unticked): $pkg" || { warn "could not unlink unticked package: $pkg"; left+=("$pkg"); }
         done < "$state"
     fi
-    { mkdir -p "$STAMP_DIR" && printf '%s\n' "$now" > "$state"; } || true
+    { mkdir -p "$STAMP_DIR" && printf '%s\n' "$now" "${left[@]}" | awk NF > "$state"; } || true
     return 0
 }
 
@@ -2851,7 +2878,7 @@ _system_hardening() {
     )
     for rel in "${!etc_files[@]}"; do
         f="$etc/$rel"; content=${etc_files[$rel]}
-        [[ "$(cat "$f" 2>/dev/null)"$'\n' == "$content" ]] && continue
+        [[ "$(cat "$f" 2>/dev/null || true)"$'\n' == "$content" ]] && continue
         if sudo mkdir -p "${f%/*}" && printf '%s' "$content" | sudo tee "$f" >/dev/null; then
             changed+=("$rel")
         else
@@ -3000,7 +3027,7 @@ _no_boot_splash() {
         else
             re='^GRUB_CMDLINE_LINUX'; regen=(sudo grub-mkconfig -o /boot/grub/grub.cfg)
         fi
-        if ! grep -qE '(["[:space:]])splash([[:space:]"])' <<< "$(grep -E "$re" "$f")"; then
+        if ! grep -qE '(["[:space:]])splash([[:space:]"])' <<< "$(grep -E "$re" "$f" || true)"; then
             [[ -e "$STAMP_DIR/no-splash" ]] && { ok "boot splash: off"; continue; }
         else
             sudo sed -i -E "/$re/{s/([\"[:space:]])splash([[:space:]\"])/\1\2/g; s/  +/ /g; s/\" /\"/; s/ \"/\"/}" "$f" \
@@ -3255,11 +3282,14 @@ update_claude_plugins() {
     if ! claude plugin marketplace update </dev/null >/dev/null 2>&1; then
         warn "Claude marketplace refresh failed — plugins not updated"; return 0
     fi
-    local id bad=()
+    local id bad=() ids
+    if ! ids=$(claude plugin list --json 2>/dev/null </dev/null | jq -r '.[]? | select(.scope == "user" and (.id | endswith("@builtin") | not)) | .id'); then
+        _failw claude-plugins "could not list Claude plugins — not updated"; return 0
+    fi
     while IFS= read -r id; do
         [[ -n "$id" ]] || continue
         claude plugin update "$id" --scope user </dev/null >/dev/null 2>&1 || bad+=("$id")
-    done < <(claude plugin list --json 2>/dev/null | jq -r '.[]? | select(.scope == "user" and (.id | endswith("@builtin") | not)) | .id' || true)
+    done <<< "$ids"
     if (( ${#bad[@]} )); then
         _failw claude-plugins "Claude plugin update failed: ${bad[*]} — run: claude plugin update <id>"
     else
@@ -3304,7 +3334,7 @@ update_projects() {
     while IFS=$'\t' read -r name cmd || [[ -n "$name" ]]; do
         [[ -n "$name" && -n "$cmd" ]] || continue
         dir="$HOME/Projects/$name"
-        [[ -d "$dir/.git" ]] || continue  # not cloned yet: the sources phase clones it
+        [[ -e "$dir/.git" ]] || continue  # the repos action clones missing projects
         if [[ -n "$(git -C "$dir" status --porcelain 2>/dev/null)" ]]; then
             warn "$name: local changes — not pulled or rebuilt"
             continue
@@ -3315,7 +3345,7 @@ update_projects() {
         fi
         head=$(git -C "$dir" rev-parse HEAD) || continue
         stamp="$STAMP_DIR/builds/$name"
-        if [[ "$(cat "$stamp" 2>/dev/null)" == "$head" ]]; then
+        if [[ "$(cat "$stamp" 2>/dev/null || true)" == "$head" ]]; then
             ok "up to date: $name"
             continue
         fi
@@ -3344,6 +3374,10 @@ setup_vms() {
 
     info "Setting up VM storage directories..."
     local win_storage=/mnt/data/windows-vm-storage
+    if ! mountpoint -q /mnt/data; then
+        _failw vms "/mnt/data is not mounted — VM storage not created (run: sysup --actions automount)"
+        return 0
+    fi
     [[ -d /mnt/data && "$(stat -c '%U' /mnt/data)" != "$USER" ]] && sudo chown "$USER:$USER" /mnt/data
     mkdir -p "$win_storage"
     if [[ ! -L "$DOTS_DIR/windows/storage" ]]; then
@@ -3574,20 +3608,35 @@ setup_caveman_code() {
 
 # ─── Phase 8: Projects ───────────────────────────────────
 clone_projects() {
-    local list="$SYSUP_PLAN_DIR/projects.list"
+    local list="$SYSUP_PLAN_DIR/projects.list" name repo target
     [[ -f "$list" ]] || { warn "projects.list not in run plan — skipping"; return; }
 
     info "Cloning projects into ~/Projects/..."
     mkdir -p "$HOME/Projects"
-    while IFS= read -r repo; do
-        [[ -z "$repo" || "$repo" == \#* ]] && continue
-        local name; name=$(basename "$repo" .git)
-        if [[ -d "$HOME/Projects/$name" ]]; then
+    while IFS=$'\t' read -r name repo; do
+        [[ -z "$name" || "$name" == \#* ]] && continue
+        if [[ -z "$repo" ]]; then
+            repo=$name
+            name=${repo##*/}
+            name=${name%.git}
+        fi
+        target="$HOME/Projects/$name"
+        if [[ "$name" == dots && "$repo" == *@github.com:Viridjan/dots.git ]]; then
+            ok "already exists: $name ($DOTS_DIR)"
+        elif [[ -e "$target/.git" ]]; then
             ok "already exists: $name"
+        elif GIT_TERMINAL_PROMPT=0 git clone -- "$repo" "$target" </dev/null; then
+            ok "cloned: $name"
         else
-            git clone "$repo" "$HOME/Projects/$name" && ok "cloned: $name" || warn "failed: $repo"
+            _failw "repo:$name" "clone failed: $repo"
         fi
     done < "$list"
+}
+
+prepare_projects() {
+    _wait_online || return 0
+    clone_projects
+    update_projects
 }
 
 # Both upgrade entry points retain the same actionable failure details.
@@ -3929,10 +3978,12 @@ manage_kernels() {
         || echo "  (run 'pacman -Ss linux-cachyos' to see all)"
     echo ""
 
-    if _confirm "Install a kernel? [y/N]:"; then
+    if [[ "$_NET_STATE" != offline ]] && _confirm "Install a kernel? [y/N]:"; then
         read -rp "Package name (e.g. linux-cachyos-lts): " kernel_pkg
         # paru self-escalates; running it under sudo breaks makepkg (refuses root)
-        [[ -n "$kernel_pkg" ]] && paru -S "$kernel_pkg" "${kernel_pkg}-headers"
+        if [[ -n "$kernel_pkg" ]] && ! _paru -S "$kernel_pkg" "${kernel_pkg}-headers"; then
+            _failw kernel-install "could not install $kernel_pkg"
+        fi
     fi
 
     if _confirm "Remove a kernel? [y/N]:"; then
@@ -3955,8 +4006,9 @@ manage_kernels() {
                 _record "kernel-removal" fail "requested package owns the running kernel"
                 return 1
             else
-                sudo pacman -R "$remove_pkg" "${remove_pkg}-headers" 2>/dev/null \
-                    || sudo pacman -R "$remove_pkg"
+                local rm_pkgs=("$remove_pkg")
+                pacman -Qq -- "${remove_pkg}-headers" &>/dev/null && rm_pkgs+=("${remove_pkg}-headers")
+                sudo pacman -R -- "${rm_pkgs[@]}" || _failw kernel-removal "could not remove ${rm_pkgs[*]}"
             fi
         fi
     fi
@@ -4014,7 +4066,7 @@ check_pacnew() {
     # pacdiff prompts per file and opens $DIFFPROG (here micro: both files as
     # tabs, no diff view — use 'd' to see the diff first), so it needs a
     # terminal — a --yes run would block on stdin forever.
-    if ! $INTERACTIVE; then
+    if ! $INTERACTIVE || ! _fix_tty; then
         warn "pacnew merge skipped — needs a terminal, run: sysup --actions pacnew-merge"
         return
     fi
@@ -4107,7 +4159,7 @@ check_aur_malware() {
             # Only systemd hits, all packaged and unaltered → not an infection.
             local others hits h benign=()
             others=$(jq -r '(.infected_found // 1) - ((.systemd_hits // []) | length)' <<< "$result" 2>/dev/null) || others=1
-            mapfile -t hits < <(jq -r '(.systemd_hits // [])[]' <<< "$result" 2>/dev/null)
+            mapfile -t hits < <(jq -r '(.systemd_hits // [])[]' <<< "$result" 2>/dev/null || true)
             if [[ "$others" == 0 ]] && (( ${#hits[@]} )); then
                 for h in "${hits[@]}"; do _benign_systemd_hit "$h" && benign+=("$h"); done
                 if (( ${#benign[@]} == ${#hits[@]} )); then
@@ -4157,7 +4209,7 @@ check_firmware() {
                 list=$(grep -viE 'dbx|kek|uefi ca|secure ?boot|^UEFI db ' <<< "$list" || true)
             fi
             if [[ -n "$list" ]]; then
-                warn "firmware updates available: ${list//$'\n'/; } — fix offered at the end, or: fwupdmgr update"
+                warn "firmware updates available: ${list//$'\n'/; } — review with fwupdmgr get-updates"
                 _queue_fix firmware "${list//$'\n'/; }"
             else
                 ok "no firmware updates"
@@ -4390,12 +4442,6 @@ phase_sources() {
     reset_keyrings
     setup_linux_surface_repo
     refresh_mirrors
-    if command -v flatpak &>/dev/null; then
-        info "Adding Flathub remote..."
-        flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo \
-            && ok "flathub remote ready" || warn "flathub remote-add failed"
-    fi
-    clone_projects
 }
 phase_install()  { install_all; }
 phase_dotfiles() { deploy_dotfiles; dms_import; }
@@ -4403,7 +4449,7 @@ phase_dotfiles() { deploy_dotfiles; dms_import; }
 MENU_ORDER=(sources install services snapper automount optimize keyboard kernels greeter keyring-pam nvidia-niri install-scripts fish dms-plugins export claude caveman-code ollama vms repos launchers lostfiles lynis dotfiles-export stow-symlinks dms-import audit orphan-removal prune-unlisted rebuild pacnew-merge git-identity ssh-key fingerprint fingerprint-delete fingerprint-reset bitwarden wifi-export wifi-import yubikey-pin surface-secureboot)
 # Merged IDs (2026-11-24); old names still work with --actions.
 declare -A ACTION_ALIASES=([steam-launchers]=launchers [app-launchers]=launchers
-    [python-rebuild]=rebuild [dms-export]=export)
+    [python-rebuild]=rebuild [dms-export]=export [dotfiles-import]=dms-import)
 
 # Save live settings to the repo: DMS overrides (not colors).
 export_live_settings() { dms_export; }
@@ -4506,6 +4552,7 @@ phase_configure() {
     else
         run_install_scripts
         setup_fish
+        prepare_projects
         return
     fi
 
@@ -4514,11 +4561,12 @@ phase_configure() {
     _sel "export"          && _act export export_live_settings
     # Save/export first, then deploy links and copy DMS overrides,
     # before services: it enables user units that are stow links.
-    # The old import alias remains accepted in programmatic payloads.
     _sel "dotfiles-export" && _act dotfiles-export export_dotfiles
-    _sel "stow-symlinks"   && _act stow-symlinks deploy_dotfiles
-    if _sel "dotfiles-import" || _sel "dms-import"; then
-        dms_import
+    if _sel dotfiles; then
+        _act dotfiles phase_dotfiles
+    else
+        _sel stow-symlinks && _act stow-symlinks deploy_dotfiles
+        if _sel dms-import || _sel dotfiles-import; then _act dms-import dms_import; fi
     fi
 
     _sel "services"        && _act services enable_services
@@ -4532,14 +4580,14 @@ phase_configure() {
     _sel "nvidia-niri"     && _act nvidia-niri setup_nvidia_niri
     _sel "install-scripts" && _act install-scripts run_install_scripts
     _sel "fish"            && _act fish setup_fish
+    _sel "git-identity"    && _act git-identity setup_git_identity
+    _sel "ssh-key"         && _act ssh-key setup_ssh_key
+    _sel "repos"           && _act repos prepare_projects
     _sel "dms-plugins"     && _act dms-plugins install_dms_plugins
     _sel "claude"          && _act claude setup_claude
     _sel "caveman-code"    && _act caveman-code setup_caveman_code
     _sel "ollama"          && _act ollama setup_ollama
     _sel "vms"             && _act vms setup_vms
-    _sel "repos"           && _act repos clone_projects
-    _sel "git-identity"    && _act git-identity setup_git_identity
-    _sel "ssh-key"         && _act ssh-key setup_ssh_key
     _sel "fingerprint"     && _act fingerprint setup_fingerprint
     _sel "fingerprint-delete" && _act fingerprint-delete delete_fingerprint
     _sel "fingerprint-reset" && _act fingerprint-reset reset_fingerprint
@@ -4564,7 +4612,25 @@ AUDIT_CHECKS=(check_held_updates check_foreign_orphans check_unused_apps check_r
               check_logins check_firmware check_aur_malware_report check_aur_health check_pacman_db
               check_secureboot_certs check_cpu_vulns check_arch_audit check_malware_scan check_lynis_age
               check_package_files check_local_changes)
-_run_audit_checks() { local c; for c in "${AUDIT_CHECKS[@]}"; do "$c"; done; }
+_run_audit_checks() {
+    local c
+    for c in "${AUDIT_CHECKS[@]}"; do
+        case "$c" in
+            check_rebuilds|check_python_rebuilds)
+                if $AUDIT_REBUILD && ! _wait_online; then
+                    _record "${c#check_}-repair" skip "offline"
+                    AUDIT_REBUILD=false "$c"
+                    continue
+                fi ;;
+            check_firmware|check_aur_malware_report|check_aur_health|check_arch_audit)
+                if ! _wait_online; then
+                    _record "${c#check_}" skip "offline"
+                    continue
+                fi ;;
+        esac
+        "$c"
+    done
+}
 
 # Repo changes this machine has and GitHub hasn't (edited dotfiles, local commits,
 # new files): the diff goes into the audit report, so changes made on a machine
@@ -4582,11 +4648,8 @@ check_local_changes() {
         echo "changed vs upstream:"; git -C "$DOTS_DIR" --no-pager diff --name-status "$base" -- . ':!build-times.tsv' 2>/dev/null
         echo "new files:"; git -C "$DOTS_DIR" ls-files --others --exclude-standard 2>/dev/null | sed 's/^/A?\t/'
         echo
+        # New files are listed by name only: their content would reach the public topic unfiltered.
         git -C "$DOTS_DIR" --no-pager diff --no-color "$base" -- . ':!build-times.tsv' 2>/dev/null
-        while IFS= read -r f; do
-            [[ -f "$DOTS_DIR/$f" && $(stat -c %s "$DOTS_DIR/$f") -lt 65536 ]] && grep -Iq . "$DOTS_DIR/$f" 2>/dev/null || { echo "new file (not shown): $f"; continue; }
-            git -C "$DOTS_DIR" --no-pager diff --no-color --no-index -- /dev/null "$f" 2>/dev/null
-        done < <(git -C "$DOTS_DIR" ls-files --others --exclude-standard 2>/dev/null || true)
     } | head -n 3000 > "$_LOCAL_DIFF" || true   # diff exits 1 on changes; head may SIGPIPE it
     n=$(git -C "$DOTS_DIR" diff --name-only "$base" -- . ':!build-times.tsv' 2>/dev/null | wc -l)
     n=$(( n + $(git -C "$DOTS_DIR" ls-files --others --exclude-standard 2>/dev/null | wc -l) ))
@@ -4596,20 +4659,27 @@ check_local_changes() {
         ok "repo: no local changes"; rm -f "$_LOCAL_DIFF"; _LOCAL_DIFF=""
     fi
 }
-# The audit phase also removes unused flatpak runtimes; --check stays report-only.
 # sysup --status shows this (the weekly timer runs --check too).
-_save_last_check() {
+_save_last_check() {   # $1: first result index of the audit (bootstrap records other phases first)
     local i f="$STAMP_DIR/last-check.tsv"
     mkdir -p "$STAMP_DIR"
     {
-        for i in "${!_RESULT_NAMES[@]}"; do printf '%s\t%s\n' "${_RESULT_NAMES[$i]}" "${_RESULT_STATES[$i]}"; done
+        for i in "${!_RESULT_NAMES[@]}"; do (( i >= ${1:-0} )) || continue; printf '%s\t%s\n' "${_RESULT_NAMES[$i]}" "${_RESULT_STATES[$i]}"; done
         printf '@warnings\t%s\n' "${#WARNINGS[@]}"
     } > "$f.tmp" && mv "$f.tmp" "$f"
 }
-phase_audit()    { _REPORT_AUDIT=true; check_flatpak_orphans; _run_audit_checks; return 0; }
+phase_audit() {
+    _REPORT_AUDIT=true
+    local start=${#_RESULT_NAMES[@]}
+    ${_CHECK_ONLY:-false} || check_flatpak_orphans   # --check stays report-only
+    _run_audit_checks
+    _save_last_check "$start"
+    return 0
+}
 
 # ─── Main ────────────────────────────────────────────────
 bootstrap() {
+    local _DEFER_PROJECT_BUILDS=false
     if $INTERACTIVE; then
         SKIP_PHASES=""
         local _selected
@@ -4619,17 +4689,19 @@ bootstrap() {
         _selected=""
         for _id in ${SYSUP_ACTIONS//,/ }; do
             _id=${ACTION_ALIASES[$_id]:-$_id}
-            [[ " ${MENU_ORDER[*]} " == *" $_id "* ]] || die "unknown action: $_id"
+            [[ $_id == dotfiles || " ${MENU_ORDER[*]} " == *" $_id "* ]] || die "unknown action: $_id"
             _selected_action "$_id" "$_selected" || _selected+="$_id"$'\n'
         done
         _ensure_dots_repo
 
-        local _phase_keys=(sources install dotfiles audit)
+        local _phase_keys=(sources install audit)
+        SKIP_PHASES="dotfiles "
         for _p in "${_phase_keys[@]}"; do
             _selected_action "$_p" "$_selected" || SKIP_PHASES+="$_p "
         done
 
-        CONFIGURE_ITEMS=$(echo "$_selected" | grep -vE "^(sources|install|dotfiles|audit)( —.*)?$" || true)
+        CONFIGURE_ITEMS=$(echo "$_selected" | grep -vE "^(sources|install|audit)( —.*)?$" || true)
+        _selected_action repos "$_selected" && _DEFER_PROJECT_BUILDS=true
         if [[ -n "$CONFIGURE_ITEMS" ]]; then
             CONFIGURE_PROMPTED=true
         else
@@ -4647,6 +4719,7 @@ bootstrap() {
     else
         detect_machine
         _ensure_dots_repo
+        if ! _skipped configure; then _DEFER_PROJECT_BUILDS=true; fi
     fi
     # Gate package mutations, including rebuilds and the optional kernel action.
     # A dotfiles-only run still needs no network. The post-audit scan is too late
@@ -4655,16 +4728,7 @@ bootstrap() {
         || { ! _skipped "audit" && { $AUDIT_REBUILD || $AUDIT_ORPHAN_REMOVAL; }; } \
         || { ! _skipped "configure" && _selected_action kernels "$CONFIGURE_ITEMS"; }; } \
         && _wait_online; then
-        # Offline the definitions can't be pulled and the gate would die; sources
-        # and install skip themselves then, so nothing new is fetched to scan.
-        _check_packages_against_malware
-        # phase_install runs paru -Syuu, which rebuilds installed AUR packages
-        # from upstream PKGBUILDs — the exact vector the scan exists to catch.
-        # The list gate only covers packages we are about to request, so scan
-        # what is already installed too, before the mutation rather than in the
-        # audit phase afterwards. Same gate update() already applies to --update.
-        # Definitions were just refreshed, so this reuses them without re-pulling.
-        check_aur_malware
+        _package_preflight
     fi
     info "phases active: $({ for _p in sources install dotfiles configure audit; do _skipped "$_p" || printf '%s ' "$_p"; done; })"
     _run_phase "sources"   phase_sources
@@ -4672,12 +4736,11 @@ bootstrap() {
     _run_phase "dotfiles"  phase_dotfiles
     _run_phase "configure" phase_configure
     _run_phase "audit"     phase_audit
-    local _rc=0
-    print_recap || _rc=$?
     _stamp_once
-    # Ran to the end (failures are in the recap and the report): no longer offered.
-    if ${FIRST_RUN:-false}; then _py first-run "done" >/dev/null || warn "could not record the first run"; fi
-    return $_rc
+    if ${FIRST_RUN:-false} && (( _FAILED == 0 )); then
+        _py first-run "done" >/dev/null || _failw first-run "could not record completed setup"
+    fi
+    print_recap
 }
 
 # Record one-time actions that finished ok (sysup --status shows the dates).
@@ -4689,7 +4752,7 @@ _stamp_once() {
             && ids+=("${_RESULT_NAMES[i]#action:}")
     done
     (( ${#ids[@]} )) || return 0
-    _py once-done "${ids[@]}" || warn "could not record one-time actions in the config"
+    _py once-done "${ids[@]}" || _failw one-time-setup "could not record one-time actions in the config"
 }
 
 # --pkg WHERE NAME...: put packages in a list. Flatpak when the name is an
@@ -4727,7 +4790,7 @@ update() {
     # --update runs paru -Syuu, which rebuilds AUR packages from upstream
     # PKGBUILDs. Gate it the same way bootstrap does, before anything is pulled.
     if _wait_online; then
-        check_aur_malware
+        _package_preflight
         refresh_mirrors
     fi
     # The install action: upgrade, then every listed package/flatpak/tool that is
@@ -4735,10 +4798,8 @@ update() {
     install_all
     check_held_updates
     check_flatpak_orphans
-    local rc=0
-    print_recap || rc=$?
     _prune_after_update
-    return "$rc"
+    print_recap
 }
 
 # End of an interactive --update (2026-12-09, user): offer the prune-unlisted
@@ -4750,7 +4811,7 @@ _prune_after_update() {
     rows=$(_py unlisted "$SYSUP_PLAN_DIR" 2>/dev/null) || return 0
     [[ -n "$rows" ]] || return 0
     _banner "$CYN" "Unlisted apps — mark to uninstall, Esc keeps everything"
-    prune_unlisted
+    prune_unlisted "$rows"
 }
 
 check() {
@@ -4758,12 +4819,8 @@ check() {
     _banner "$BLU" "sysup — check" box
     echo ""
 
-    if ! _wait_online; then
-        _record network fail "offline (DNS): audit skipped"
-        _save_last_check; print_recap; return
-    fi
-    _run_audit_checks
-    _save_last_check
+    local _CHECK_ONLY=true
+    phase_audit
     print_recap
 }
 
@@ -4897,11 +4954,15 @@ _menu() {
         first=false; _first_run_pending && first=true
         mode=$({
             printf '%s\t%s\n' update "Upgrade + install listed packages, clean caches"
-            $first && printf '%s\t%s\n' first "First run: new-machine setup (profile, packages, links…)"
             printf '%s\t%s\n' \
-                check   "Audit, report only" \
-                actions "Choose actions…" \
-                repos   "Repos to clone on this PC…"
+                check   "Check system health" \
+                apps    "Uninstall unlisted apps…" \
+                dotfiles "Dotfiles…" \
+                repos   "Repositories to clone on this PC…" \
+                profile "Profile and setup…" \
+                plan    "Preview the current plan" \
+                actions "Advanced actions…"
+            $first && printf '%s\t%s\n' first "First run or resume setup"
             # Run modifiers: Enter toggles, kept until the menu quits.
             for flag in --adopt --clean; do
                 x=" "; [[ " ${opts[*]} " == *" $flag "* ]] && x=x
@@ -4910,7 +4971,6 @@ _menu() {
                     *)       printf '%s\t[%s] clean: also wipe ~/.cache/paru and ~/.cache/yay\n' "$flag" "$x" ;;
                 esac
             done
-            printf '%s\t%s\n' profile "Profile: status, GitHub account…"
             } | fzf "${_MENU_FZF[@]}" --height=~13 --no-multi --bind="start:pos($pos)" \
                   --header='Enter: choose/toggle   q: quit') || return 0
         pos=1
@@ -4920,9 +4980,15 @@ _menu() {
             update)  _menu_run "$self" --update "${opts[@]}" || return; return 0 ;;
             check)   _menu_run "$self" --check "${opts[@]}" || return; return 0 ;;
             actions) ids=$(_menu_actions) || continue; _menu_run "$self" --actions "$ids" "${opts[@]}" || return; return 0 ;;
+            apps)    _menu_run "$self" --actions prune-unlisted "${opts[@]}" || return; return 0 ;;
+            dotfiles)
+                ids=$(_menu_dotfiles) || continue
+                _menu_run "$self" --actions "$ids" "${opts[@]}" || return
+                return 0 ;;
+            plan)    _py preview; _menu_pause ;;
             repos)   _menu_repos || continue; _menu_run "$self" --actions repos "${opts[@]}" || return; return 0 ;;
             --adopt|--clean)
-                flag=${mode%%$'\t'*}; [[ $flag == --adopt ]] && pos=5 || pos=6
+                flag=${mode%%$'\t'*}; [[ $flag == --adopt ]] && pos=9 || pos=10
                 $first && pos=$((pos + 1))
                 if [[ " ${opts[*]} " == *" $flag "* ]]; then
                     keep=(); for o in "${opts[@]}"; do [[ "$o" == "$flag" ]] || keep+=("$o"); done
@@ -4940,7 +5006,11 @@ _menu() {
 # First run (2026-12-06): bare `sysup` in a terminal starts it on a machine that never
 # had one; once it has run, the menu drops its entry (`sysup --first-run` still works).
 # A machine with one-time actions already stamped in [once] set up before this existed.
-_first_run_pending() { [[ "$(_py first-run 2>/dev/null)" == pending ]]; }
+_first_run_pending() {
+    local state
+    state=$(_py first-run 2>/dev/null) || return 1
+    [[ "$state" == pending || "$state" == in-progress ]]
+}
 
 # Start of a first run: which machine this is (profile) and the optional desktops.
 # Numbered list, no fzf needed; Enter keeps the saved profile or the hostname match.
@@ -4956,7 +5026,9 @@ _first_run_setup() {
     while :; do
         read -rp "  Profile${def:+ [$def]}: " ans || die "no answer"
         ans=${ans:-$def}
-        [[ "$ans" =~ ^[0-9]+$ ]] && (( ans >= 1 && ans <= n )) && ans=${names[ans - 1]}
+        if [[ "$ans" =~ ^[0-9]{1,6}$ ]] && (( 10#$ans >= 1 && 10#$ans <= n )); then
+            ans=${names[10#$ans - 1]}
+        fi
         [[ -n "$ans" && " ${names[*]} " == *" $ans "* ]] && break
         echo "  type a number 1-$n or a name from the list"
     done
@@ -4973,7 +5045,7 @@ _first_run_setup() {
 _first_run_ids() {
     local rows
     rows=$(_py menu "${MENU_ORDER[@]}") || return 1
-    awk -F'\t' 'BEGIN { printf "sources,install,stow-symlinks,dms-import,services" }
+    awk -F'\t' 'BEGIN { printf "sources,install,dotfiles,services,repos" }
         $4 == "never run" && $1 != "services" { printf ",%s", $1 } END { print "" }' <<< "$rows"
 }
 
@@ -4990,7 +5062,7 @@ _menu_pick() {
         --bind="enter:transform([ {1} = RUN ] && echo accept || echo toggle+down)+$dn" \
         --bind="down:down+$dn,ctrl-j:down+$dn,ctrl-n:down+$dn,tab:toggle+down+$dn" \
         --bind="up:up+$up,ctrl-k:up+$up,ctrl-p:up+$up,btab:toggle+up+$up" \
-        --bind='ctrl-r:accept' --preview="$2" --preview-window=down,4,wrap "${@:3}" \
+        --bind='ctrl-r:pos(1)+accept' --preview="$2" --preview-window=down,4,wrap "${@:3}" \
         | awk -F'\t' '$1 != "" && $1 != "RUN" { print $1 }'
 }
 
@@ -5024,6 +5096,18 @@ _menu_repos() {
     seen=$(awk -F'\t' '$1 != "" { print $1 }' <<< "$rows")
     # shellcheck disable=SC2086 # one owner/name or projects.toml name per word
     _py select-repos $keys --seen $seen
+}
+
+_menu_dotfiles() {
+    local row
+    row=$(printf '%s\t%s\n' \
+        dotfiles "Apply dotfiles and DMS settings" \
+        stow-symlinks "Refresh configuration links" \
+        dms-import "Apply DMS settings" \
+        export "Save live DMS settings to the repository" \
+        dotfiles-export "Review and upload repository changes" \
+        | fzf "${_MENU_FZF[@]}" --height=~8 --no-multi --header='Enter: choose   q: back') || return 1
+    printf '%s\n' "${row%%$'\t'*}"
 }
 
 # Profile screen: status, and the GitHub account the repo list shows. q: back.
@@ -5072,6 +5156,7 @@ usage() {
     echo "                      profile (profiles/<this>.toml), local (this machine only),"
     echo "                      remove (demote on this machine), ignore (stop reporting)"
     echo "  --status            Profile, features, one-time actions with dates, last check"
+    echo "  --plan              Preview the resolved package, service, dotfile and repository selections"
     echo "  --skip-once ID      Mark a one-time action as skipped"
     echo "  --feature NAME on|off  Optional feature for this machine (kde: Plasma next to niri)"
     echo "  --report-name [NAME]   Name shown in this machine's ntfy reports (none = anonymous)"
@@ -5111,7 +5196,7 @@ ACTION=""
 _ORIG_ARGS=("$@")
 # Config commands: no lock, no log, no plan run; they only edit config files.
 case "${1:-}" in
-    --profile|--pkg|--status|--skip-once|--feature|--report-name)
+    --profile|--pkg|--status|--plan|--skip-once|--feature|--report-name)
         (( EUID != 0 )) || die "run sysup as your user, not root"
         _cmd=$1; shift
         case "$_cmd" in
@@ -5125,6 +5210,7 @@ case "${1:-}" in
                 (( $# == 0 )) || die "unexpected arguments: $*"
                 _py choose "$_prof" ${_set:+"$_set"}; exit $? ;;
             --pkg)       _pkg_cmd "$@"; exit $? ;;
+            --plan)      (( $# == 0 )) || die "--plan takes no arguments"; _py preview; exit $? ;;
             --status)
                 (( $# == 0 )) || die "--status takes no arguments"
                 _status; exit $? ;;
@@ -5173,7 +5259,7 @@ if [[ "$ACTION" == help-actions ]]; then
     exit 0
 fi
 # A machine that never had a first run gets one from bare `sysup` (no fzf needed).
-if [[ -z "$ACTION" && -t 0 && -t 1 ]] && _first_run_pending; then
+if [[ -z "$ACTION" && -t 0 && -t 1 && "$(_py first-run 2>/dev/null)" == pending ]]; then
     info "First run on this machine (afterwards bare sysup opens the menu)"
     ACTION=--first-run
 fi
@@ -5189,10 +5275,12 @@ if [[ -z "$ACTION" ]]; then
 fi
 if [[ "$ACTION" == --first-run ]]; then
     (( EUID != 0 )) || die "run sysup as your user, not root — it calls sudo itself"
-    # Update first, so the questions use the current profiles; no second fetch below.
+    # Refresh the checkout before reading its profiles.
     _check_repo_current "${_ORIG_ARGS[@]}"
     export SYSUP_SELF_UPDATED=1
-    _first_run_setup
+    if [[ "$(_py first-run)" != "in-progress" ]]; then
+        _first_run_setup
+    fi
     SYSUP_ACTIONS=$(_first_run_ids) || die "cannot list the first-run actions (see the error above)"
     ACTION=--actions; FIRST_RUN=true
 fi
@@ -5206,7 +5294,11 @@ _check_repo_current "${_ORIG_ARGS[@]}"
 _ensure_plan
 
 case "$ACTION" in
-    --actions)           _init_runtime; INTERACTIVE=true;  bootstrap ;;
+    --actions)
+        _init_runtime
+        INTERACTIVE=true
+        if ${FIRST_RUN:-false}; then _py first-run start >/dev/null; fi
+        bootstrap ;;
     --yes|-y)            _init_runtime; INTERACTIVE=false; bootstrap ;;
     --update|-u)         _init_runtime; update ;;
     --check|-c)          _init_runtime; check ;;

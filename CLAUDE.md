@@ -13,7 +13,7 @@ does everything; its TOML side is one stdlib helper,
 ## Commands
 
 ```bash
-sysup --update / --check / --status / --help
+sysup --update / --check / --status / --plan / --help              # --plan: resolved lists, changes nothing
 sysup --first-run                                               # new-machine setup (profile + KDE questions, then the run); install.sh ends with it
 sysup --feature kde on|off                                      # local optional feature (packages.toml [feature.<name>] package sets)
 python3 -B scripts/.local/lib/sysup/sysup.py plan /tmp/plan      # write the run plan sysup reads
@@ -51,7 +51,7 @@ dots/
   packages.toml   ← package lists shared by every profile: [paru] install/remove/hold/skip, [flatpak] install
   profiles/       ← one TOML per machine type: description, hostname match, default dotset,
                     features (switches read by sysup's _has_feature), [paru]/[flatpak] install
-  projects.toml   ← [[repo]] name/url cloned into ~/Projects by the sources phase
+  projects.toml   ← [[repo]] name/url cloned into ~/Projects by the repos action (first run includes it, after ssh-key)
   build-times.tsv ← committed timing history: aur:<pkg>, @pacman-per-pkg, @flatpak-per-pkg (seconds)
   dotsets/
     viridjan/     ← my dotfile set; every subdir is a stow package except profile-named dirs:
@@ -121,7 +121,7 @@ relative to `dotsets/viridjan/` (moved there 2026-10-21).
   with "can not install conflicting packages" without it. A recorded package
   failure never aborts the phase (`install_all` returns 0; the recap sets the exit). Skipped, with a warning,
   when `_protected_conflicts` (`paru -Si` "Conflicts With") hits a protected
-  package. `[flatpak].remove` → `flatpak-remove.list`, uninstalled after installs. `_PROTECTED_PKG_RE` (kernels, firmware,
+  package. `[flatpak].remove` → `flatpak-remove.list`, uninstalled after installs; `[flatpak.replace]` `"old" = "flatpak:ID"|"paru:NAME"` waits until the replacement is installed (`_remove_flatpaks`). A failed repo upgrade skips new installs; an AUR build failure (`SYUU_FAIL_DETAIL` "AUR build failed:") doesn't. `_PROTECTED_PKG_RE` (kernels, firmware,
   ucode, limine, base, glibc, pacman, keyrings…) is never removed by any path.
 - **Other plan lists:** `systemd-enable.list`/`systemd-user.list` (`[systemd]
   enable/user`), `npm-install.list` (`[npm]`), `uv-install.list` (`[uv]`),
@@ -155,7 +155,7 @@ relative to `dotsets/viridjan/` (moved there 2026-10-21).
 - **Failure reports (2026-12-06).** `_cleanup` → `_send_report` when a run exits nonzero (not 130/143), and
   after every audit (`check()`/`phase_audit` set `_REPORT_AUDIT`, 2026-12-08: title `sysup audit on …: N failed, N warnings`,
   tag `white_check_mark` when clean → the listener notifies at normal urgency):
-  audits also run `check_local_changes`: `git diff @{u}` (minus build-times.tsv) + new text files, capped
+  audits also run `check_local_changes`: `git diff @{u}` (minus build-times.tsv) + new file NAMES only (contents would reach the public topic unfiltered, 2026-12-09), capped
   3000 lines, into the report's `== Local repo changes` section (machines that can't push, e.g. Plancia);
   `curl -T` of a `_redact`ed report (failed `_record`s, `WARNINGS`, `tail -200` log; `$HOME`→`~`, `$USER`→`<user>`,
   `SECRET_RE` from `scripts/.local/lib/sysup/secrets.sh`, also sourced by `.githooks/pre-commit`) to plan env
@@ -212,7 +212,7 @@ relative to `dotsets/viridjan/` (moved there 2026-10-21).
   `~/.config/sysup/config.toml`, override with `SYSUP_CONFIG`. `sysup.py`
   moves `~/.config/sysup/config.toml` there once (`migrate_config`; `[last]`
   dotfiles/repos → `[select]`), never over an existing new file; `vjsurface`
-  reads the old path until then. Saved atomically.
+  reads the old path until then. Saved atomically, whole file: comments are not kept (header says so).
 - **Profile rename (2026-12-08):** `desktop` → `vj_desktop`. `PROFILE_RENAMES` in sysup.py rewrites a local
   config's old name (`effective`); `dotsets/viridjan/desktop` is a compatibility symlink (symlinked dirs are
   never stow packages) until the desktop has relinked; profile `set_hostname = "vj-desktop"` → plan env
@@ -753,11 +753,13 @@ Stop Windows VM: `cd ~/Projects/dots/windows && docker compose down`
   installed runs `_menu`; otherwise help (timer, pipes, tests). `_menu` loops:
   main screen update / first run / check / actions / repos / `[x] adopt` `[ ] clean` / profile (q or Esc quits;
   no search line: `_MENU_FZF` = `--no-input --bind=q:abort`, 2026-11-25);
-  first run (`_first_run_ids`) = `--actions sources,install,stow-symlinks,dms-import,services`
+  first run (`_first_run_ids`) = `--actions sources,install,dotfiles,services,repos` (`dotfiles` = the
+  phase, accepted by `--actions` though not in `MENU_ORDER`; also the menu's Dotfiles → Apply row)
   + every one-time action whose `[once]` state is "never run" (feature-gated). 2026-12-06: `--first-run`
   starts with `_first_run_setup` (numbered profile picker from `sysup.py profiles`, KDE y/N → `sysup.py
-  feature`; moved here from install.sh) and ends by stamping local `first_run` (`sysup.py first-run done`,
-  also after failures). While `_first_run_pending` (`sysup.py first-run`: no stamp and no dated `[once]`
+  feature`; moved here from install.sh). It stamps `first_run = "in-progress"` first and the date
+  (`sysup.py first-run done`) only when nothing failed (2026-12-09); an in-progress one is resumed from the
+  menu's "First run or resume setup" row without asking the profile again. While `_first_run_pending` (`sysup.py first-run`: no stamp and no dated `[once]`
   entry — dated entries = machine set up before the stamp existed), bare `sysup` in a terminal runs it
   instead of the menu (checked before the menu/help branch); the menu shows the
   first-run row only while pending;
@@ -984,7 +986,7 @@ commands mocked and fixtures temporary.
 
 Phases use stamps in `~/.local/state/dots/` — heavy phases skip automatically if run recently: keyrings within 48h, mirror ranking within 30 days. A mirror run that fails on both arch and CachyOS is not stamped, so it retries next run.
 
-The keyrings phase wipes `/etc/pacman.d/gnupg/`, so every third-party pacman repo key must be listed in `_REPO_KEYS` (repo name → key ID): `reset_keyrings` re-imports them all right after the wipe. Each key (CachyOS `F3B607488DB35A47` + `_REPO_KEYS`) goes through `_trust_key`: populated keys are only lsigned, missing ones tried on keyserver.ubuntu.com, keys.openpgp.org, pgp.mit.edu; a failure records `keyrings` failed, the run continues and is not stamped (2026-12-08, Plancia: a keyserver outage aborted sources). Both `_syy` (mirror database sync) and `_syuu` (system upgrade) attempt one recovery for "unknown trust" using that map; unknown repo keys still require manual intervention.
+The keyrings phase wipes `/etc/pacman.d/gnupg/`, so every third-party pacman repo key must be listed in `_REPO_KEYS` (repo name → key ID): `reset_keyrings` re-imports them all right after the wipe. Each key (CachyOS `F3B607488DB35A47` + `_REPO_KEYS`) goes through `_trust_key`: populated keys are only lsigned, missing ones tried on keyserver.ubuntu.com, keys.openpgp.org, pgp.mit.edu; a failure records `keyrings` failed, the run continues and is not stamped (2026-12-08, Plancia: a keyserver outage aborted sources). Both `_syy` (mirror database sync) and `_syuu` (system upgrade) attempt one recovery for "unknown trust" using that map; a package name without a mapped key (the `-Syuu` case) gets `pacman-key --populate` + `_trust_key` on every known key (2026-12-09).
 
 ```
 sources → install → dotfiles → configure → audit
@@ -992,7 +994,7 @@ sources → install → dotfiles → configure → audit
 
 | Phase | Contains |
 |---|---|
-| `sources` | install paru, reset keyrings, surface repo, rank mirrors, add flathub remote, clone repos |
+| `sources` | install paru, reset keyrings, surface repo, rank mirrors (flathub remote: install; repos: repos action) |
 | `install` | conflict removal, demotions, disk check, AUR review, full upgrade, install pacman/flatpak/AUR packages, flatpak update, npm/uv tools, cache cleanup |
 | `dotfiles` | stow symlinks, DMS config import |
 | `configure` | system services, snapper, keyboard, greeter, keyring-pam (user-prompted); DMS plugins, install scripts, fish, claude, VMs (first-run prompted) |

@@ -21,16 +21,16 @@ curl -fsSL https://raw.githubusercontent.com/Viridjan/dots/main/install.sh | bas
 runs the first run: `sysup` asks which machine this is (numbered list of `profiles/`; Enter takes
 the one matching the hostname) and whether to add KDE Plasma, then does sources, install (orphans
 removed and the system upgraded before anything new is installed — every `sysup` upgrade does
-this), links, DMS, services, and every one-time action not done yet. Until it has run once, plain
-`sysup` starts it too; afterwards `sysup` opens the menu. install.sh installs git/python itself
+this), links, DMS, services, and pending one-time actions. It attempts selected repository
+clones after SSH setup. On a new machine, plain `sysup` starts setup. If setup is interrupted
+or records a failure, choose **First run or resume setup** from the menu. The installer installs git/python itself
 only if missing (with a full upgrade, never a partial one). Safe to re-run.
 
 ### When it's done
 
 - Reboot, then log in to the niri session at the greeter.
 - `sysup --status` lists the one-time actions still open (SSH key, fingerprint, Bitwarden…).
-- Your other repos (`projects.toml`) clone over SSH: after the SSH key action, run
-  `sysup --actions repos`.
+- If GitHub access needs manual setup, finish that step and resume setup or select **Repositories to clone on this PC**.
 - To push this repo, switch it to SSH:
   `git -C ~/Projects/dots remote set-url origin git@github.com:Viridjan/dots.git`.
 - First-run details, personal steps, optional extras: [docs/setup.md](docs/setup.md).

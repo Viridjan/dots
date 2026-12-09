@@ -558,7 +558,7 @@ class NiriValidateTests(ExtrasCase):
 printf "%s\\n" "niri $*" >> "$CALLS"
 d=$(dirname "$3"); [[ -e "$d/cfg/input.kdl" ]] && echo STAGED_INPUT >> "$CALLS"
 echo "Error:   × error loading config"; exit {rc}''')
-        return self.shell('MACHINE=desktop; _stow_niri_cfg; echo FAILED=$_FAILED')
+        return self.shell('MACHINE=desktop; _stow_niri_cfg || true; echo FAILED=$_FAILED')
 
     def test_invalid_config_leaves_links_unchanged(self):
         r = self.run_niri(1)

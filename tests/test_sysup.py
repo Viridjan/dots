@@ -36,6 +36,7 @@ class FixtureCase(unittest.TestCase):
         self.mock("codex", "exit 0")
         self.mock("getent", "exit 0")  # DNS up unless a test says otherwise
         self.env = {**os.environ, "HOME": str(self.home), "PATH": str(self.bin),
+                    "SYSUP_DOTS": str(self.home / "Projects/dots"),
                     "HOSTNAME": "desktop", "XDG_STATE_HOME": str(self.home / ".state"),
                     "CALLS": str(self.root / "calls"), "SCRIPT": str(SCRIPT)}
         self.env.pop("BASH_ENV", None)
@@ -128,11 +129,58 @@ reset_keyrings
         self.assertIn("sudo pacman-key --lsign-key F3B607488DB35A47", r.stdout)
         self.assertIn("STAMPED", r.stdout)
 
+    def test_failed_upgrade_skips_dependent_packages_and_keeps_cleanup(self):
+        r = self.shell("""
+for helper in _pacman_verbose_lists _pacman_download_timeout _ensure_locales \
+    _system_hardening _remove_orphans _remove_conflicts _demote_packages \
+    _check_disk_space _review_aur_updates _estimate_aur_builds _dms_versions \
+    _restart_dms_if_changed; do
+    eval "$helper() { :; }"
+done
+_syuu() { return 1; }
+_sync_pinned() { echo PIN_INSTALL; }
+_install_list() { echo PACKAGE_INSTALL; }
+clean_caches() { echo CLEANUP; }
+install_all
+print_recap
+""")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("CLEANUP", r.stdout)
+        self.assertNotIn("PACKAGE_INSTALL", r.stdout)
+        self.assertNotIn("PIN_INSTALL", r.stdout)
+
+    def test_aur_build_failure_still_installs_new_packages(self):
+        # The repo upgrade finished; only an AUR package failed to build.
+        r = self.shell("""
+for helper in _pacman_verbose_lists _pacman_download_timeout _ensure_locales \
+    _system_hardening _remove_orphans _remove_conflicts _demote_packages \
+    _check_disk_space _review_aur_updates _estimate_aur_builds _dms_versions \
+    _restart_dms_if_changed; do
+    eval "$helper() { :; }"
+done
+_syuu() { SYUU_FAIL_DETAIL="AUR build failed: foo-git"; return 1; }
+_install_list() { echo PACKAGE_INSTALL; }
+clean_caches() { :; }
+install_all
+""")
+        self.assertIn("PACKAGE_INSTALL", r.stdout, r.stdout + r.stderr)
+
+    def test_unknown_trust_without_mapped_key_refreshes_keyrings(self):
+        r = self.shell("""
+sudo() { echo "SUDO $*" >> "$CALLS"; }
+_trust_key() { echo "TRUST $1" >> "$CALLS"; }
+_fix_untrusted_keys 'error: somepkg: signature from "X <x@y>" is unknown trust' && echo FIXED
+""")
+        calls = (self.root / "calls").read_text()
+        self.assertIn("SUDO pacman-key --populate", calls)
+        self.assertIn("TRUST F3B607488DB35A47", calls)
+        self.assertIn("FIXED", r.stdout)
+
     def test_update_failure_reaches_nonzero_recap(self):
         r = self.shell('''
 _init_runtime
 detect_machine() { :; }
-check_aur_malware() { :; }
+_package_preflight() { :; }
 refresh_mirrors() { :; }
 _syuu() { return 42; }
 flatpak_update() { :; }
@@ -479,6 +527,21 @@ phase_configure
         for name in names:
             self.assertEqual((live / (name + '.kdl')).read_text(), 'repo ' + name)
 
+    def test_combined_dotfiles_and_repos_follow_dependency_order(self):
+        r = self.shell("""
+CONFIGURE_PROMPTED=true
+CONFIGURE_ITEMS=$'repos\nssh-key\nservices\ndotfiles\nstow-symlinks\ndms-import\nexport'
+export_live_settings() { echo SAVE; }
+deploy_dotfiles() { echo LINK; }
+dms_import() { echo DMS; }
+enable_services() { echo SERVICES; }
+setup_ssh_key() { echo SSH; }
+prepare_projects() { echo REPOS; }
+phase_configure
+""")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(r.stdout.splitlines(), ["SAVE", "LINK", "DMS", "SERVICES", "SSH", "REPOS"])
+
     def test_stow_selection_does_not_import_dms(self):
         r = self.shell('''
 CONFIGURE_PROMPTED=true
@@ -518,7 +581,7 @@ sudo() { echo "REMOVAL: $*"; }
 manage_kernels <<< linux-cachyos-lts
 ''')
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn('REMOVAL: pacman -R linux-cachyos-lts linux-cachyos-lts-headers', r.stdout)
+        self.assertIn('REMOVAL: pacman -R -- linux-cachyos-lts linux-cachyos-lts-headers', r.stdout)
 
     def test_successful_install_and_cleanup(self):
         repo = self.fixture_repo()
@@ -1145,7 +1208,7 @@ fi
     def test_update_preserves_failure_detail(self):
         r = self.shell('''
 detect_machine() { :; }
-check_aur_malware() { :; }
+_package_preflight() { :; }
 refresh_mirrors() { :; }
 _install_list() { :; }
 _syuu() { SYUU_FAIL_DETAIL="AUR build failed: example"; return 1; }
@@ -1244,7 +1307,7 @@ class ReviewFollowupTests(FixtureCase):
     def test_first_run_ids_add_never_run_once_actions(self):
         # fish is "never run" in MENU_PY; sources has no state
         r = self.shell(self.MENU_PY + '_first_run_ids')
-        self.assertEqual(r.stdout.strip(), "sources,install,stow-symlinks,dms-import,services,fish")
+        self.assertEqual(r.stdout.strip(), "sources,install,dotfiles,services,repos,fish")
 
     def test_menu_offers_first_run_only_while_pending(self):
         pending = self.MENU_PY.replace('_py() { [ "$1" = menu ] || return 1',
@@ -1260,7 +1323,7 @@ class ReviewFollowupTests(FixtureCase):
     def test_first_run_check_precedes_bare_menu(self):
         # It sat after the bare-sysup branch, which always exits: dead code (2026-12-06).
         src = Path(SCRIPT).read_text()
-        self.assertLess(src.index("&& _first_run_pending; then"),
+        self.assertLess(src.index('== pending ]]; then'),
                         src.index("# Bare sysup: menu in a terminal"))
 
     def test_menu_options_toggle_and_pass_through(self):
@@ -1530,13 +1593,29 @@ class RunPlanTests(FixtureCase):
         self.assertNotIn("uninstall -y --noninteractive absent.App", calls)
 
 
+    def test_flatpak_migration_waits_for_replacement(self):
+        self.plan("flatpak-remove.list",
+                  "org.Old.App\tflatpak\torg.New.App\norg.Other.App\tparu\tnew-package\n")
+        self.mock("flatpak", """
+case "$*" in
+    "info org.New.App") exit 1 ;;
+    uninstall*) echo "$*" >> "$CALLS" ;;
+esac
+""")
+        self.mock("pacman", '[[ "$*" == "-Q -- new-package" ]]')
+        r = self.shell("_remove_flatpaks; print_recap")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("waiting for org.New.App", r.stdout)
+        self.assertEqual(Path(self.env["CALLS"]).read_text(),
+                         "uninstall -y --noninteractive org.Other.App\n")
+
     def test_update_removes_only_installed_conflicts_and_demotes(self):
         self.plan("paru-remove.list", "gone\nhere\n")
         self.plan("flatpak-install.list", "")
         self.mock("flatpak", "exit 0")
         self.mock("pacman", '[[ "$1" == -Qq ]] && { [[ "$2" == here ]] && echo here || exit 1; }; exit 0')
         self.mock("sudo", 'echo "sudo $*" >> "$CALLS"')
-        r = self.shell('detect_machine() { :; }\ncheck_aur_malware() { :; }\n'
+        r = self.shell('detect_machine() { :; }\n_package_preflight() { :; }\n'
                        'refresh_mirrors() { :; }\n_demote_packages() { echo DEMOTED; }\n'
                        '_check_disk_space() { :; }\n_review_aur_updates() { :; }\n'
                        '_estimate_aur_builds() { :; }\n_syuu() { return 0; }\n'
@@ -1587,6 +1666,14 @@ class ActionsTests(FixtureCase):
         self.assertIn("RAN_FISH", r.stdout)
         self.assertNotIn("BAD_INSTALLERS", r.stdout)
         self.assertIn("action:fish\tok", result.read_text())
+
+    def test_dotfiles_phase_id_is_accepted(self):
+        # First run and the Dotfiles menu pass `dotfiles` (a phase, not a menu ID).
+        r = self.shell(self.STUBS + 'deploy_dotfiles() { echo RAN_DEPLOY; }\ndms_import() { echo RAN_DMS; }\n'
+                       'SYSUP_ACTIONS=dotfiles\nbootstrap')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("RAN_DEPLOY", r.stdout)
+        self.assertIn("RAN_DMS", r.stdout)
 
     def test_unknown_action_dies(self):
         r = self.shell(self.STUBS + 'SYSUP_ACTIONS="fish,bogus"\nbootstrap; echo BAD_CONTINUED')
@@ -2329,6 +2416,58 @@ class PruneUnlistedTests(FixtureCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual((self.root / "calls").read_text(), "PRUNE\n")
 
+    def test_update_reports_picker_failure(self):
+        r = self.shell("""
+detect_machine() { :; }
+_wait_online() { return 1; }
+install_all() { :; }
+check_held_updates() { :; }
+check_flatpak_orphans() { :; }
+_prune_after_update() { _failw prune-unlisted "could not uninstall app"; }
+update
+""")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("could not uninstall app", r.stdout.split("Results")[-1])
+
+    def test_offline_audit_runs_local_checks(self):
+        r = self.shell("""
+_wait_online() { return 1; }
+AUDIT_CHECKS=(local_check)
+local_check() { echo LOCAL; }
+check
+""")
+        self.assertIn("LOCAL", r.stdout)
+
+    def test_update_checks_requested_and_installed_packages_before_install(self):
+        r = self.shell("""
+detect_machine() { :; }
+_wait_online() { return 0; }
+_check_packages_against_malware() { echo REQUESTED; }
+check_aur_malware() { echo INSTALLED; }
+refresh_mirrors() { :; }
+install_all() { echo INSTALL; }
+check_held_updates() { :; }
+check_flatpak_orphans() { :; }
+update
+""")
+        self.assertEqual([line for line in r.stdout.splitlines()
+                          if line in ("REQUESTED", "INSTALLED", "INSTALL")],
+                         ["REQUESTED", "INSTALLED", "INSTALL"])
+
+    def test_offline_audit_does_not_attempt_rebuild(self):
+        self.mock("checkrebuild", "printf 'foreign\tsafe-pkg\n'")
+        r = self.shell("""
+_NET_STATE=offline
+AUDIT_REBUILD=true
+AUDIT_CHECKS=(check_held_updates check_rebuilds)
+_held_packages() { echo held; }
+_run_audit_checks
+print_recap
+""")
+        self.assertIn("held-updates", r.stdout)
+        self.assertIn("offline", r.stdout)
+        self.assertFalse(Path(self.env["CALLS"]).exists())
+
     def test_update_never_prunes_without_terminal_or_with_nothing_unlisted(self):
         for kw in ({"tty": False}, {"interactive": "false"}):
             self.run_update_with_unlisted("paru\\tgimp\\n", **kw)
@@ -2372,7 +2511,8 @@ class LocalChangesTests(FixtureCase):
         body = Path(self.env["CALLS"] + ".body").read_text()
         self.assertIn("== Local repo changes", body)
         self.assertIn("+set a 2", body)
-        self.assertIn("+echo new", body)
+        self.assertIn("fish/new.fish", body)
+        self.assertNotIn("echo new", body)   # new files: name only (public topic)
 
 
 class ListedOrphanTests(FixtureCase):
