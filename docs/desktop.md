@@ -112,8 +112,9 @@ The audit (`sysup --check`, or action `audit`) reports, never removes:
   the shared, profile, or local lists are not falsely reported as unlisted.
 - apps with a launcher and no recorded use in 60 days
 
-To clear many at once (a fresh install brings lots), run `sysup --actions prune-unlisted`: one
-list of every unlisted app. Apps start marked, system-looking packages (drivers, bootloader,
+`sysup --update` in a terminal ends with this list whenever unlisted apps exist (Esc keeps
+everything; the weekly timer and `--yes` never remove anything). On its own: `sysup --actions
+prune-unlisted`. One list of every unlisted app. Apps start marked, system-looking packages (drivers, bootloader,
 CachyOS settings, audio, firmware tools) start unmarked; kernels and other protected packages are
 never offered. Marked ones are uninstalled (pacman packages only when nothing needs them, then
 their unused dependencies), unmarked ones go to the local ignore list and stop being reported.

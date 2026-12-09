@@ -2315,6 +2315,27 @@ class PruneUnlistedTests(FixtureCase):
         self.assertNotIn("linux", calls)                               # protected: never offered
 
 
+    def run_update_with_unlisted(self, unlisted, tty=True, interactive="true"):
+        self.mock("fzf", "exit 0")
+        return self.shell(
+            f"INTERACTIVE={interactive}\n_fix_tty() {{ {'return 0' if tty else 'return 1'}; }}\n"
+            "detect_machine() { :; }\n_wait_online() { return 1; }\ninstall_all() { :; }\n"
+            "check_held_updates() { :; }\ncheck_flatpak_orphans() { :; }\n"
+            f"_py() {{ [[ $1 == unlisted ]] && printf '{unlisted}'; return 0; }}\n"
+            "prune_unlisted() { echo PRUNE >> \"$CALLS\"; }\nupdate")
+
+    def test_update_offers_picker_when_unlisted_apps_exist(self):
+        r = self.run_update_with_unlisted("paru\\tgimp\\n")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual((self.root / "calls").read_text(), "PRUNE\n")
+
+    def test_update_never_prunes_without_terminal_or_with_nothing_unlisted(self):
+        for kw in ({"tty": False}, {"interactive": "false"}):
+            self.run_update_with_unlisted("paru\\tgimp\\n", **kw)
+        self.run_update_with_unlisted("")
+        self.assertFalse((self.root / "calls").exists())
+
+
 class HostnameTests(FixtureCase):
     def test_sets_profile_hostname_once(self):
         self.mock("hostnamectl", 'echo desktop')

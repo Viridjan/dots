@@ -946,7 +946,8 @@ Stop Windows VM: `cd ~/Projects/dots/windows && docker compose down`
   `_install_list` / the flatpak loop also record `@pacman-per-pkg` /
   `@flatpak-per-pkg` (one average per call). Commit the file to share history.
 - **Unlisted/unused apps** (`check_unused_apps` → `sysup.py unused PLANDIR [DAYS]`)
-  warns, never removes. Bulk cleanup = action `prune-unlisted` (2026-12-08, Plancia): `sysup.py unlisted`
+  warns, never removes. Bulk cleanup = action `prune-unlisted` (2026-12-08, Plancia; since 2026-12-09 also the end of an
+interactive `--update`: `_prune_after_update`, after the recap, only with a terminal + fzf, not `--yes`/timer, silent when nothing is unlisted): `sysup.py unlisted`
   rows in `_menu_pick`, apps pre-marked, `_SYSTEM_PKG_RE` matches unmarked, protected skipped; marked paru →
   `_demote_packages` (temp plan dir), flatpak → uninstall; unmarked → `sysup.py add ignore`. Unlisted = every explicit package/flatpak
   in no plan list (incl. remove/demote/`ignore.list`); idle = only apps with a
