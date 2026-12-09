@@ -69,3 +69,4 @@
 - [Plancia first run](plancia-first-run.md) — 2026-12-08 fresh-install fixes (greeter, dms.service, keyserver, stow, rebase); Plancia now boots niri
 - [profile names + lists](profile-names-lists.md) — vj_desktop/vj-desktop rename, Plancia no-dev-logins, unlisted → [paru].keep / drop
 - [fixes in sysup](feedback-fixes-in-sysup.md) — report findings (sysup or Codex) become sysup steps, not manual commands
+- [unlisted apps](feedback-unlisted-apps.md) — unlisted apps go eventually: picker unmarked, unmarked stay unlisted; --plan shows only installed removals
