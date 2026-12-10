@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# mirror-screen: show the built-in screen on the external one (projector, TV), full screen.
+# Run again (Mod+P, the Display key or the "Mirror screen" launcher entry) to stop.
+# niri has no output mirroring of its own; wl-mirror draws a live copy of one output
+# in a window, which this script puts full screen on the other output.
+#   mirror-screen [SOURCE]   SOURCE = output to copy (default: the built-in eDP one, else the focused one)
+set -euo pipefail
+
+if pkill -x wl-mirror; then exit 0; fi   # running: this press stops it
+
+say() { notify-send -a "Mirror screen" "$1" 2>/dev/null || echo "$1" >&2; }
+command -v wl-mirror >/dev/null || { say "wl-mirror is not installed — run: sysup --actions install"; exit 1; }
+
+outs=$(niri msg -j outputs)
+src=${1:-$(jq -r 'keys[] | select(startswith("eDP"))' <<<"$outs" | head -n1)}
+[[ -n "$src" ]] || src=$(niri msg -j focused-output | jq -r .name)
+dst=$(jq -r --arg s "$src" 'keys[] | select(. != $s)' <<<"$outs" | head -n1)
+[[ -n "$dst" ]] || { say "No second screen connected"; exit 1; }
+
+wl-mirror "$src" >/dev/null 2>&1 &
+disown
+id=""
+for _ in $(seq 50); do   # up to 5 s for the window to appear
+    id=$(niri msg -j windows | jq -r '.[] | select(.app_id == "at.yrlf.wl_mirror") | .id' | head -n1)
+    [[ -n "$id" ]] && break
+    sleep 0.1
+done
+[[ -n "$id" ]] || { say "wl-mirror did not open a window"; exit 1; }
+niri msg action move-window-to-monitor --id "$id" "$dst"
+niri msg action fullscreen-window --id "$id"
+niri msg action focus-monitor "$src"   # keep working on the built-in screen
+say "Mirroring $src on $dst — press Mod+P again to stop"

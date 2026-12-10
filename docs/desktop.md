@@ -47,6 +47,12 @@ Where new apps open (`launcher-ws`, started in `config.kdl`):
   `pdf-overlay next | prev | goto N | opacity X | toggle | close`.
 - `shortcuts [REGEX]` lists every configured shortcut (niri, fish, app key configs).
 
+### Projector / second screen
+
+niri can't mirror screens itself. **⌘P** (or the laptop's Display key, or "Mirror screen" in the
+launcher) shows the built-in screen full screen on the other one, using `wl-mirror`; press it again
+to stop. You keep working on the built-in screen.
+
 ## Gaming
 
 ### Steam game launchers

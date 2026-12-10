@@ -31,6 +31,7 @@ install = [
     # Wayland / niri desktop stack
     "niri",  # the session; CachyOS niri installs ship it, other bases may not (2026-12-08)
     "xwayland-satellite",
+    "wl-mirror",  # mirror-screen (Mod+P): duplicate a screen on a projector; niri can't mirror outputs
     "xdg-desktop-portal-gtk",
     "xdg-desktop-portal-gnome",
     "gnome-keyring",

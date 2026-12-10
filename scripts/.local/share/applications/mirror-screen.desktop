@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Mirror screen
+Comment=Show this screen on the projector or external monitor (run again to stop)
+Exec=mirror-screen
+Icon=video-display
+Categories=Utility;
+Keywords=projector;duplicate;mirror;display;

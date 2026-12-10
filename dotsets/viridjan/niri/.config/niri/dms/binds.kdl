@@ -166,4 +166,7 @@ binds {
     // === System Controls ===
     Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
     Mod+Shift+P { power-off-monitors; }
+    // Projector: mirror the built-in screen full screen on the other output; again = stop
+    Mod+P hotkey-overlay-title="Mirror screen to projector" { spawn "mirror-screen"; }
+    XF86Display { spawn "mirror-screen"; }
 }
