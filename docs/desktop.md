@@ -53,6 +53,11 @@ niri can't mirror screens itself. **⌘P** (or the laptop's Display key, or "Mir
 launcher) shows the built-in screen full screen on the other one, using `wl-mirror`; press it again
 to stop. You keep working on the built-in screen.
 
+It also starts by itself: plugging in a second screen (or logging in with one connected) mirrors
+straight away, and unplugging it stops. ⌘P still turns it off while the screen stays connected.
+The watcher is `mirror-screen --watch`, started at login from `packages.toml` `[autostart]`; to turn
+it off on one machine, add it to `[autostart] remove` in `~/.config/sysup/config.toml`.
+
 ## Gaming
 
 ### Steam game launchers

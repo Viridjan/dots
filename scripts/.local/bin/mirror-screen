@@ -4,7 +4,23 @@
 # niri has no output mirroring of its own; wl-mirror draws a live copy of one output
 # in a window, which this script puts full screen on the other output.
 #   mirror-screen [SOURCE]   SOURCE = output to copy (default: the built-in eDP one, else the focused one)
+#   mirror-screen --watch    login watcher: a second screen connecting starts the mirror, the last
+#                            external one leaving stops it (manual toggling in between is kept)
 set -euo pipefail
+
+if [[ ${1:-} == --watch ]]; then
+    # shortcut: polls every 2 s (niri's event stream has no output events), fine for a hotplug
+    prev=1   # a screen already connected at login counts as new
+    while sleep 2; do
+        n=$(niri msg -j outputs 2>/dev/null | jq length) || continue
+        if (( n > 1 && prev <= 1 )); then
+            pgrep -x wl-mirror >/dev/null || "$0" || true
+        elif (( n <= 1 && prev > 1 )); then
+            pkill -x wl-mirror || true
+        fi
+        prev=$n
+    done
+fi
 
 if pkill -x wl-mirror; then exit 0; fi   # running: this press stops it
 

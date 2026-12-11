@@ -396,7 +396,9 @@ allow = [
 [autostart]
 # Login commands on every profile (niri spawn-sh-at-startup); profiles add theirs,
 # local config.toml [autostart] add/remove adjusts one machine.
-apps = []
+apps = [
+    "mirror-screen --watch",   # second screen plugged in → mirror the built-in one (projector)
+]
 
 [report]
 # Failure reports: a failed sysup run PUTs a redacted summary + log tail here (no account).

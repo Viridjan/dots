@@ -1092,7 +1092,7 @@ Failed npm/uv installs now print their output tail and put the last line in the 
 | Media keys (Play/Pause/Next/Prev) | `playerctl --player=spotify` (bypasses DMS's generic mpris picker so it doesn't hand control to Brave/other players) | dms/binds.kdl |
 | Keybinds cheatsheet | ⌘G | dms/binds.kdl |
 | Toggle bar | ⌘⇧Space | dms/binds.kdl |
-| Mirror screen (projector) | ⌘P or XF86Display → `mirror-screen` (2026-12-10): `wl-mirror` of the eDP output (else the focused one), moved full screen to the other output by window id; again = stop. Also launcher entry "Mirror screen" | dms/binds.kdl, scripts |
+| Mirror screen (projector) | ⌘P or XF86Display → `mirror-screen` (2026-12-10): `wl-mirror` of the eDP output (else the focused one), moved full screen to the other output by window id; again = stop. Also launcher entry "Mirror screen". Automatic (2026-12-11, user): `mirror-screen --watch` (shared `[autostart]`) polls `niri msg -j outputs` every 2 s; 1→2+ outputs (also at login) starts it, back to 1 kills wl-mirror | dms/binds.kdl, scripts |
 | Workspace-previous keybind | ⌘⇥ (Tab) | dms/binds.kdl (ported from the deleted cfg/keybinds.kdl, 2026-08-24) |
 
 DMS actions from keybinds spawn `dms ipc call <target> <fn>` — the `call` subcommand is required (e.g. `dms ipc call powermenu toggle`, `dms ipc call lock lock`). Omitting `call` silently no-ops.
