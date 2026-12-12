@@ -165,6 +165,7 @@ install = [
     "fastfetch",
     "plocate",
     "pv",
+    "rclone",
     "xdotool",
     "xorg-xwininfo",
     "yad",
