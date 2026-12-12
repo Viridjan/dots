@@ -1458,6 +1458,7 @@ _upgrade_system() {
     _pacman_download_timeout
     _ensure_locales
     _system_hardening
+    _fake_joysticks_off
     _remove_orphans      # before the upgrade: orphans make it fail (2026-12-06)
     _remove_conflicts
     _demote_packages
@@ -2890,6 +2891,27 @@ _system_hardening() {
     ok "hardening applied: ${changed[*]}"
 }
 
+# Devices that claim to be joysticks but aren't. Unity games (Silksong, 2026-12-12) take
+# the first js device as the gamepad, so the desktop's RGB chip (js0) hid the 8BitDo.
+# The rule matches by USB id, so it is inert on machines without the device.
+_FAKE_JOYSTICK_RULES='# sysup (_fake_joysticks_off): not game controllers
+# ASRock LED Controller (motherboard RGB)
+SUBSYSTEM=="input", ATTRS{idVendor}=="26ce", ATTRS{idProduct}=="01a2", ENV{ID_INPUT_JOYSTICK}="", ENV{ID_INPUT_KEY}=""
+SUBSYSTEM=="input", KERNEL=="js*", ATTRS{idVendor}=="26ce", ATTRS{idProduct}=="01a2", MODE="0000"
+'
+
+_fake_joysticks_off() {
+    local f=${SYSUP_ETC:-/etc}/udev/rules.d/71-dots-not-joysticks.rules
+    [[ "$(cat "$f" 2>/dev/null || true)"$'\n' == "$_FAKE_JOYSTICK_RULES" ]] && return 0
+    if sudo mkdir -p "${f%/*}" && printf '%s' "$_FAKE_JOYSTICK_RULES" | sudo tee "$f" >/dev/null; then
+        sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=input \
+            || warn "udev: reload failed (rule applies at next boot)"
+        ok "udev: RGB/LED controllers no longer count as joysticks"
+    else
+        warn "udev: could not write $f"
+    fi
+}
+
 optimize_system() {
     section "system optimisations"
 
@@ -2969,6 +2991,9 @@ optimize_system() {
 
     # 9. No boot splash: text boot instead of the CachyOS Plymouth screen (user, 2026-12-07).
     _no_boot_splash
+
+    # 10. Devices that pretend to be joysticks (also before every upgrade).
+    _fake_joysticks_off
 
     return 0
 }

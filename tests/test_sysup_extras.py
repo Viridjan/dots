@@ -221,6 +221,22 @@ class HardeningTests(ExtrasCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertFalse(Path(self.env["CALLS"]).exists(), r.stdout)
 
+    def test_fake_joystick_rule_written_once_and_udev_reloaded(self):
+        etc = self.root / "etc"
+        self.env["SYSUP_ETC"] = str(etc)
+        self.mock("sudo", '"$@"')
+        self.mock("udevadm", 'echo "udevadm $*" >> "$CALLS"')
+        for tool in ("mkdir", "tee"):
+            self.mock(tool, f'exec /usr/bin/{tool} "$@"')
+        r = self.shell("_fake_joysticks_off")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        rule = (etc / "udev/rules.d/71-dots-not-joysticks.rules").read_text()
+        self.assertIn('ATTRS{idVendor}=="26ce", ATTRS{idProduct}=="01a2", ENV{ID_INPUT_JOYSTICK}=""', rule)
+        self.assertIn("udevadm control --reload-rules", Path(self.env["CALLS"]).read_text())
+        Path(self.env["CALLS"]).unlink()
+        r = self.shell("_fake_joysticks_off")
+        self.assertFalse(Path(self.env["CALLS"]).exists(), r.stdout)
+
     def test_user_owned_greetd_config_goes_back_to_root(self):
         # DMS's autologin toggle mv's its temp file into place: viridjan-owned, 0600.
         etc = self.root / "etc"
@@ -427,6 +443,7 @@ lsblk() { echo LVM2_member; }
 _pacman_verbose_lists() { :; }
 _pacman_download_timeout() { :; }
 _system_hardening() { :; }
+_fake_joysticks_off() { :; }
 sudo() {
     if [[ "$1" == tee ]]; then cat > "$TIMER_OUTPUT"; fi
     return 0

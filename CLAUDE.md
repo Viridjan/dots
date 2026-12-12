@@ -397,6 +397,8 @@ sysup --actions automount
 # every limine-update goes through _limine_update: output de-ANSI'd/one line (its WARNINGs → warn), and a config
 # it reports as conflicting (/boot/EFI/limine/limine.conf, read when firmware starts \EFI\limine\limine_x64.efi)
 # is moved to <file>.sysup-old, then it reruns
+# _fake_joysticks_off (2026-12-12, also before every upgrade): /etc/udev/rules.d/71-dots-not-joysticks.rules drops
+# ID_INPUT_JOYSTICK from the ASRock LED Controller (26ce:01a2, desktop RGB = js0): Unity games (Silksong) took it as the gamepad
 sysup --actions optimize
 
 # Add pam_gnome_keyring.so to /etc/pam.d/greetd (idempotent; fixes keyring unlock prompt)
